@@ -417,7 +417,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
   --x:0px;display:flex;align-items:center;gap:10px;height:100%;padding:12px;
   transform:translateX(var(--x));will-change:transform;
 }
-.reel-track.spinning{transition:transform 3.4s cubic-bezier(.12,.75,.08,1)}
+.reel-track.spinning{transition:transform 4.2s cubic-bezier(.05,.82,.08,1)}
 .reel-tile{
   flex:0 0 108px;height:108px;border-radius:16px;border:1px solid rgba(255,255,255,.12);
   background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(0,0,0,.35));
@@ -691,10 +691,10 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 <div class="toast-stack" id="toastStack"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="games.js?v=10"></script>
-<script src="turbo-meta.js?v=10"></script>
-<script src="turbo-car3d.js?v=10"></script>
-<script src="arcade-hub.js?v=10"></script>
+<script src="games.js?v=11"></script>
+<script src="turbo-meta.js?v=11"></script>
+<script src="turbo-car3d.js?v=11"></script>
+<script src="arcade-hub.js?v=11"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -1465,7 +1465,7 @@ function buildReelTrack(highlightIndex){
       track.appendChild(tile);
     });
   }
-  const idle = highlightIndex != null ? highlightIndex : 3;
+  const idle = highlightIndex != null ? highlightIndex : 1; /* commun au repos */
   track.style.setProperty('--x', reelOffsetFor(idle) + 'px');
 }
 function reelOffsetFor(index){
@@ -1617,7 +1617,12 @@ $('btnSpinWheel').onclick = () => {
   buildReelTrack();
   const track = $('reelTrack');
   const targetX = reelOffsetFor(result.index);
+  /* Départ plus à gauche → course rapide vers la droite, puis freinage */
+  const startX = targetX - REEL_TILE * TurboMeta.WHEEL.length * 6;
   $('wheelLabel').textContent = 'Le bandeau défile…';
+  track.classList.remove('spinning');
+  track.style.setProperty('--x', startX + 'px');
+  void track.offsetWidth;
   requestAnimationFrame(() => {
     track.classList.add('spinning');
     track.style.setProperty('--x', targetX + 'px');
@@ -1627,14 +1632,13 @@ $('btnSpinWheel').onclick = () => {
     turboProgress = TurboMeta.loadProgress();
     const r = result.reward;
     buildReelTrack(result.index);
-    track.style.setProperty('--x', reelOffsetFor(result.index) + 'px');
     if (r.type === 'coins'){
       showReveal('Tirage', `+${r.amount} ¢`, 'Crédit ajouté', prizeVisual(r));
     } else {
       showReveal('Tirage', `Boîte ${TurboMeta.BOX_NAMES[r.amount]}`, 'Ajoutée à ton inventaire', prizeVisual(r));
     }
     renderQuestsView();
-  }, 3600);
+  }, 4300);
 };
 
 const launchMsg = params.get('msg');

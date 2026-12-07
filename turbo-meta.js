@@ -82,16 +82,26 @@
     return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   }
   const SHOP_PRICES = [80, 160, 320, 600]; /* par rareté */
+  /* Ordre : rares collées aux communs (near-miss). weight = chance relative. */
   const WHEEL = [
-    { type: 'coins', amount: 40, label: '40 ¢', color: '#8fa3c7' },
-    { type: 'coins', amount: 80, label: '80 ¢', color: '#4c9bff' },
-    { type: 'box', amount: 0, label: 'Boîte C', color: '#b8c4d6' },
-    { type: 'coins', amount: 120, label: '120 ¢', color: '#3ddc84' },
-    { type: 'box', amount: 1, label: 'Boîte R', color: '#4c9bff' },
-    { type: 'coins', amount: 200, label: '200 ¢', color: '#ffc400' },
-    { type: 'box', amount: 2, label: 'Boîte É', color: '#c46bff' },
-    { type: 'coins', amount: 60, label: '60 ¢', color: '#ff9a3c' },
+    { type: 'coins', amount: 40, label: '40 ¢', color: '#8fa3c7', weight: 26 },
+    { type: 'coins', amount: 60, label: '60 ¢', color: '#ff9a3c', weight: 22 },
+    { type: 'box', amount: 2, label: 'Boîte É', color: '#c46bff', weight: 2 },
+    { type: 'coins', amount: 80, label: '80 ¢', color: '#4c9bff', weight: 16 },
+    { type: 'box', amount: 0, label: 'Boîte C', color: '#b8c4d6', weight: 14 },
+    { type: 'box', amount: 1, label: 'Boîte R', color: '#4c9bff', weight: 5 },
+    { type: 'coins', amount: 120, label: '120 ¢', color: '#3ddc84', weight: 12 },
+    { type: 'coins', amount: 200, label: '200 ¢', color: '#ffc400', weight: 3 },
   ];
+  function pickWheelIndex() {
+    const total = WHEEL.reduce((sum, item) => sum + (item.weight || 1), 0);
+    let roll = Math.random() * total;
+    for (let i = 0; i < WHEEL.length; i++) {
+      roll -= WHEEL[i].weight || 1;
+      if (roll <= 0) return i;
+    }
+    return WHEEL.length - 1;
+  }
 
   function playerKey() {
     try {
@@ -278,7 +288,7 @@
   }
   function spinWheel(progress) {
     if (!canSpinWheel(progress)) return { ok: false, reason: 'already' };
-    const index = Math.floor(Math.random() * WHEEL.length);
+    const index = pickWheelIndex();
     const reward = WHEEL[index];
     progress.wheelDay = today();
     if (reward.type === 'coins') progress.coins = (progress.coins || 0) + reward.amount;
