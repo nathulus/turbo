@@ -238,16 +238,23 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 
 .players-backdrop{
   position:fixed;inset:0;z-index:29;background:rgba(3,6,12,.45);
-  opacity:0;pointer-events:none;transition:opacity .2s ease;
+  display:none;
 }
-.players-backdrop.open{opacity:1;pointer-events:auto}
+.players-backdrop.open{display:block}
 .players-drawer{
   position:fixed;top:0;right:0;bottom:0;z-index:30;width:min(360px,100%);
   background:rgba(9,13,22,.98);border-left:1px solid var(--line);
-  display:flex;flex-direction:column;transform:translateX(105%);
-  transition:transform .22s ease;
+  display:none;flex-direction:column;
+  transform:translateX(100%);
 }
-.players-drawer.open{transform:translateX(0)}
+.players-drawer.open{
+  display:flex;
+  animation:playersIn .2s ease forwards;
+}
+@keyframes playersIn{
+  from{transform:translateX(100%)}
+  to{transform:translateX(0)}
+}
 .players-head{
   display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
   padding:18px 16px 14px;border-bottom:1px solid var(--line);
@@ -476,6 +483,7 @@ const GAME_LABELS = Object.fromEntries(GAMES.map(g => [g.id, g.name]));
 let hub = null;
 let hubOnline = [];
 let pendingMatch = false;
+let playersOpen = false;
 
 function toast(text, err){
   const el = document.createElement('div');
@@ -569,6 +577,7 @@ function renderPlayers(){
 }
 
 function openPlayers(){
+  playersOpen = true;
   $('playersDrawer').classList.add('open');
   $('playersBackdrop').classList.add('open');
   $('btnPlayers').classList.add('on');
@@ -576,6 +585,7 @@ function openPlayers(){
   renderPlayers();
 }
 function closePlayers(){
+  playersOpen = false;
   $('playersDrawer').classList.remove('open');
   $('playersBackdrop').classList.remove('open');
   $('btnPlayers').classList.remove('on');
@@ -631,12 +641,20 @@ function bindHub(name){
           $('meChip').classList.remove('hide');
           $('meName').textContent = detail.name;
           hubOnline = detail.online || [];
-          renderPlayers();
+          if (playersOpen) renderPlayers();
+          else {
+            const others = hubOnline.filter(u => u.id !== detail.id);
+            $('onlineCount').textContent = String(others.length);
+          }
           return;
         }
         if (type === 'presence'){
           hubOnline = detail || [];
-          renderPlayers();
+          if (playersOpen) renderPlayers();
+          else {
+            const others = hubOnline.filter(u => !hub || u.id !== hub.id);
+            $('onlineCount').textContent = String(others.length);
+          }
           return;
         }
         if (type === 'disconnected'){
@@ -730,11 +748,12 @@ $('btnPlayers').onclick = () => {
     toast('Entre ton pseudo pour voir les joueurs.', true);
     return;
   }
-  if ($('playersDrawer').classList.contains('open')) closePlayers();
+  if (playersOpen) closePlayers();
   else openPlayers();
 };
 $('playersClose').onclick = closePlayers;
 $('playersBackdrop').onclick = closePlayers;
+closePlayers();
 $('gateEnter').onclick = () => {
   const n = ($('gatePseudo').value || '').trim().slice(0, 12);
   if (n.length < 2){ toast('Pseudo trop court (2 caractères min).', true); return; }
