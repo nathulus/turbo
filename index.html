@@ -2078,9 +2078,12 @@ function draw(dt){
   $('boost').style.background = `conic-gradient(#ffb020 ${b*3.6}deg,#ffffff22 0)`;
 }
 let last = performance.now(), acc = 0;
-function loop(now){
-  const dt = Math.min((now-last)/1000, .05); last = now;
-  if (!paused || netMode === 'guest'){ acc += dt; while (acc >= 1/120){ update(1/120); acc -= 1/120; } }
+function stepFrame(now, render){
+  const dt = Math.min((now - last) / 1000, render ? .05 : .1);
+  last = now;
+  /* en ligne : la simu continue même si l'onglet est en arrière-plan */
+  const runSim = netMode !== 'solo' ? (!paused || netMode === 'guest') : (!paused && !document.hidden);
+  if (runSim){ acc += dt; while (acc >= 1/120){ update(1/120); acc -= 1/120; } }
   if (socket && socket.readyState === 1 && netMode !== 'solo'){
     heartTimer += dt;
     if (heartTimer >= 12){
@@ -2095,9 +2098,32 @@ function loop(now){
     netAcc += dt;
     if (netAcc >= 1/20){ netAcc = 0; toAll(packSnap()); }
   }
-  draw(dt);
+  if (render) draw(dt);
+}
+function loop(now){
+  stepFrame(now, true);
   requestAnimationFrame(loop);
 }
+/* Worker : les timers classiques sont trop freinés en arrière-plan par Chrome */
+let bgWorker = null;
+try {
+  const src = 'setInterval(function(){ postMessage(0); }, 25);';
+  bgWorker = new Worker(URL.createObjectURL(new Blob([src], { type: 'application/javascript' })));
+  bgWorker.onmessage = () => {
+    if (!document.hidden) return;
+    if (netMode === 'solo' || state === 'menu') return;
+    stepFrame(performance.now(), false);
+  };
+} catch(e){
+  setInterval(() => {
+    if (!document.hidden) return;
+    if (netMode === 'solo' || state === 'menu') return;
+    stepFrame(performance.now(), false);
+  }, 50);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) last = performance.now(); /* évite un gros saut au retour */
+});
 kickoff(); state = 'menu'; $('msg').textContent = '';
 requestAnimationFrame(loop);
 </script>
