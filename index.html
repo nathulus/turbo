@@ -197,6 +197,93 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
   font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:rgba(0,0,0,.55);border:1px solid var(--line);
 }
 .tile .badge.onl{color:#9dffc0;border-color:#3ddc8455}
+
+.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.btn-players{
+  border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 55%,#1a2438),color-mix(in srgb,var(--accent) 25%,#0a1020));
+  color:#fff;border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:800;font-size:13px;
+  letter-spacing:.1em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;
+  box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 28%,transparent);
+}
+.btn-players:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn-players:disabled{opacity:.55;cursor:pointer;filter:none;transform:none}
+.btn-players .count{
+  min-width:1.4em;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.35);
+  font-size:11px;font-weight:800;
+}
+.me-chip{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.overlay{
+  position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
+  padding:18px;background:rgba(3,6,12,.82);backdrop-filter:blur(12px);
+}
+.overlay.hide{display:none!important}
+.modal{
+  width:min(440px,100%);background:rgba(10,14,24,.96);border:1px solid var(--line);
+  border-radius:18px;padding:22px;box-shadow:0 24px 60px #000a;display:grid;gap:14px;
+}
+.modal h2{font-family:Orbitron,sans-serif;font-size:18px;letter-spacing:.08em;text-transform:uppercase}
+.modal p{color:var(--muted);font-weight:600;line-height:1.4}
+.modal-actions{display:flex;gap:8px;flex-wrap:wrap}
+.modal-actions .cta{flex:1;min-width:120px}
+.btn-ghost{
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
+  border-radius:12px;padding:12px 14px;cursor:pointer;font-weight:700;flex:1;min-width:120px;
+}
+.btn-ghost:hover{background:rgba(255,255,255,.08)}
+
+.players-drawer{
+  position:fixed;top:0;right:0;bottom:0;z-index:30;width:min(380px,100%);
+  background:rgba(8,12,22,.97);border-left:1px solid var(--line);
+  box-shadow:-18px 0 48px #0008;display:flex;flex-direction:column;transform:translateX(105%);
+  transition:transform .22s ease;
+}
+.players-drawer.open{transform:translateX(0)}
+.players-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:18px 18px 12px;border-bottom:1px solid var(--line);
+}
+.players-head h2{font-family:Orbitron,sans-serif;font-size:15px;letter-spacing:.1em;text-transform:uppercase}
+.players-body{flex:1;overflow:auto;padding:12px 14px 20px;display:grid;gap:8px;align-content:start}
+.player-card{
+  display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;
+  padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);
+}
+.player-card .who{min-width:0}
+.player-card .name{font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player-card .meta{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+.player-card .acts{display:flex;flex-direction:column;gap:6px}
+.player-card .acts button{
+  border:1px solid var(--line);background:rgba(0,0,0,.35);color:#fff;border-radius:8px;
+  padding:7px 10px;cursor:pointer;font-weight:700;font-size:12px;white-space:nowrap;
+}
+.player-card .acts button.primary{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 75%,#fff),var(--accent));
+  color:#041018;border-color:transparent;
+}
+.player-card .acts button:disabled{opacity:.35;cursor:not-allowed}
+.toast-stack{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;
+  display:grid;gap:8px;width:min(420px,calc(100% - 24px));pointer-events:none;
+}
+.toast-stack .toast{
+  pointer-events:auto;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(10,14,24,.95);font-weight:700;box-shadow:0 12px 30px #0008;
+}
+.toast-stack .toast.err{border-color:#ff7a7a66;color:#ffb4b4}
+.prompt-stack{
+  position:fixed;right:18px;bottom:18px;z-index:45;width:min(360px,calc(100% - 24px));
+  display:grid;gap:10px;
+}
+.prompt{
+  background:rgba(10,14,24,.97);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));
+  border-radius:14px;padding:14px;display:grid;gap:10px;box-shadow:0 16px 40px #000a;
+}
+.prompt strong{font-size:15px}
+.prompt span{color:var(--muted);font-size:13px;font-weight:600}
+.prompt .row{display:flex;gap:8px}
+.prompt .row button{flex:1}
 </style>
 </head>
 <body>
@@ -205,7 +292,13 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
   <div class="ui">
     <header class="top">
       <div class="brand"><em>Arcade</em> Hub<small>Game Launcher</small></div>
-      <div class="chip"><i></i> En ligne</div>
+      <div class="top-actions">
+        <div class="chip me-chip hide" id="meChip"><i></i> <span id="meName">—</span></div>
+        <button type="button" class="btn-players" id="btnPlayers">
+          Joueurs <span class="count" id="onlineCount">0</span>
+        </button>
+        <div class="chip" id="netChip"><i></i> <span id="netChipLabel">Hors ligne</span></div>
+      </div>
     </header>
 
     <div class="main" id="main">
@@ -278,10 +371,38 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
   </div>
 </div>
 
+<div class="overlay" id="pseudoGate">
+  <div class="modal">
+    <h2>Bienvenue</h2>
+    <p>Choisis ton pseudo pour voir qui est en ligne et inviter des joueurs.</p>
+    <label>Pseudo
+      <input id="gatePseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username">
+    </label>
+    <div class="modal-actions">
+      <button type="button" class="cta" id="gateEnter">Entrer dans le hub</button>
+    </div>
+  </div>
+</div>
+
+<aside class="players-drawer" id="playersDrawer" aria-hidden="true">
+  <div class="players-head">
+    <div>
+      <h2>Joueurs</h2>
+      <p class="hint" id="playersHint" style="margin-top:4px">Connectés en temps réel</p>
+    </div>
+    <button type="button" class="btn-ghost" id="playersClose" style="flex:0;min-width:0;padding:8px 12px">Fermer</button>
+  </div>
+  <div class="players-body" id="playersList"></div>
+</aside>
+
+<div class="prompt-stack" id="promptStack"></div>
+<div class="toast-stack" id="toastStack"></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="games.js"></script>
 <script src="turbo-meta.js"></script>
 <script src="turbo-car3d.js"></script>
+<script src="arcade-hub.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -315,12 +436,281 @@ function destroyCarPreview(){
   carView = null;
 }
 
-try {
-  const saved = localStorage.getItem('arcade-pseudo');
-  if (saved) $('pseudo').value = saved;
-} catch(e){}
+function loadSavedPseudo(){
+  try { return (localStorage.getItem('arcade-pseudo') || '').trim().slice(0, 12); }
+  catch(e){ return ''; }
+}
+const savedPseudo = loadSavedPseudo();
+if (savedPseudo){
+  $('pseudo').value = savedPseudo;
+  $('gatePseudo').value = savedPseudo;
+}
 
 function currentGame(){ return getGame(selectedId); }
+
+const GAME_LABELS = Object.fromEntries(GAMES.map(g => [g.id, g.name]));
+let hub = null;
+let hubOnline = [];
+let pendingMatch = false;
+
+function toast(text, err){
+  const el = document.createElement('div');
+  el.className = 'toast' + (err ? ' err' : '');
+  el.textContent = text;
+  $('toastStack').appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+
+function statusLabel(u){
+  if (u.status === 'lobby') return 'Salon ouvert' + (u.game ? ` · ${GAME_LABELS[u.game] || u.game}` : '');
+  if (u.status === 'playing') return 'En match' + (u.game ? ` · ${GAME_LABELS[u.game] || u.game}` : '');
+  return 'Disponible';
+}
+
+function renderPlayers(){
+  const list = $('playersList');
+  const others = hubOnline.filter(u => !hub || u.id !== hub.id);
+  $('onlineCount').textContent = String(others.length);
+  $('playersHint').textContent = others.length
+    ? `${others.length} joueur${others.length > 1 ? 's' : ''} en ligne`
+    : 'Personne d’autre en ligne pour l’instant';
+  list.innerHTML = '';
+  if (!others.length){
+    const empty = document.createElement('p');
+    empty.className = 'hint';
+    empty.textContent = 'Invite un ami à ouvrir Arcade Hub — il apparaîtra ici.';
+    list.appendChild(empty);
+    return;
+  }
+  for (const u of others){
+    const card = document.createElement('div');
+    card.className = 'player-card';
+    const canInvite = u.status === 'idle';
+    const canJoin = u.status === 'lobby' && !!u.roomCode;
+    card.innerHTML = `
+      <div class="who">
+        <div class="name">${u.name}</div>
+        <div class="meta">${statusLabel(u)}${u.roomCode ? ' · ' + u.roomCode : ''}</div>
+      </div>
+      <div class="acts"></div>
+    `;
+    const acts = card.querySelector('.acts');
+    if (canInvite){
+      const inv = document.createElement('button');
+      inv.type = 'button';
+      inv.className = 'primary';
+      inv.textContent = 'Inviter';
+      inv.onclick = () => {
+        const g = currentGame();
+        if (!g.online){
+          toast('Sélectionne un jeu multijoueur pour inviter.', true);
+          return;
+        }
+        hub.invite(u.id, g.id, readSettings());
+        toast(`Invitation envoyée à ${u.name}`);
+      };
+      acts.appendChild(inv);
+    }
+    if (canJoin){
+      const join = document.createElement('button');
+      join.type = 'button';
+      join.className = 'primary';
+      join.textContent = 'Rejoindre';
+      join.onclick = () => {
+        hub.requestJoin(u.id);
+        toast(`Demande envoyée à ${u.name}`);
+      };
+      acts.appendChild(join);
+    }
+    if (!canInvite && !canJoin){
+      const wait = document.createElement('button');
+      wait.type = 'button';
+      wait.textContent = u.status === 'playing' ? 'En match' : 'Occupé';
+      wait.disabled = true;
+      acts.appendChild(wait);
+    }
+    list.appendChild(card);
+  }
+}
+
+function openPlayers(){
+  $('playersDrawer').classList.add('open');
+  $('playersDrawer').setAttribute('aria-hidden', 'false');
+  renderPlayers();
+}
+function closePlayers(){
+  $('playersDrawer').classList.remove('open');
+  $('playersDrawer').setAttribute('aria-hidden', 'true');
+}
+
+function pushPrompt(html, onMount){
+  const box = document.createElement('div');
+  box.className = 'prompt';
+  box.innerHTML = html;
+  $('promptStack').appendChild(box);
+  if (onMount) onMount(box);
+  return box;
+}
+
+function launchMatch(msg){
+  if (pendingMatch) return;
+  pendingMatch = true;
+  const game = getGame(msg.game) || getGame('turbo-foot');
+  const settings = msg.settings || {};
+  const delay = Math.max(0, msg.delayMs | 0);
+  const go = () => {
+    try {
+      const q = new URLSearchParams({
+        from: 'launcher',
+        pseudo: pseudo(),
+        ...settings,
+      });
+      if (msg.role === 'host'){
+        q.set('host', '1');
+        q.set('code', msg.code);
+      } else {
+        q.set('join', msg.code);
+      }
+      location.href = game.file + '?' + q.toString();
+    } catch (e) {
+      pendingMatch = false;
+      toast(e.message || 'Impossible de lancer le match.', true);
+    }
+  };
+  toast(msg.role === 'host'
+    ? `Match avec ${msg.with?.name || 'joueur'} — création du salon…`
+    : `Match avec ${msg.with?.name || 'hôte'} — connexion…`);
+  setTimeout(go, delay);
+}
+
+function bindHub(name){
+  if (!window.ArcadeHub) return;
+  if (!hub){
+    hub = ArcadeHub.createHub({
+      onEvent(type, detail){
+        if (type === 'welcome'){
+          $('meChip').classList.remove('hide');
+          $('meName').textContent = detail.name;
+          $('btnPlayers').disabled = false;
+          $('netChipLabel').textContent = 'Hub connecté';
+          hubOnline = detail.online || [];
+          renderPlayers();
+          openPlayers();
+          return;
+        }
+        if (type === 'presence'){
+          hubOnline = detail || [];
+          renderPlayers();
+          return;
+        }
+        if (type === 'disconnected'){
+          $('netChipLabel').textContent = 'Reconnexion…';
+          return;
+        }
+        if (type === 'error'){
+          toast(detail.text || 'Erreur hub', true);
+          return;
+        }
+        if (type === 'invite'){
+          const gname = GAME_LABELS[detail.game] || detail.game;
+          pushPrompt(`
+            <strong>Invitation de ${detail.from.name}</strong>
+            <span>${gname} — accepter pour lancer une partie ensemble.</span>
+            <div class="row">
+              <button type="button" class="btn-ghost" data-act="no">Refuser</button>
+              <button type="button" class="cta" data-act="yes" style="padding:12px">Accepter</button>
+            </div>
+          `, (box) => {
+            box.querySelector('[data-act="no"]').onclick = () => {
+              hub.respondInvite(detail.inviteId, false);
+              box.remove();
+            };
+            box.querySelector('[data-act="yes"]').onclick = () => {
+              hub.respondInvite(detail.inviteId, true);
+              box.remove();
+              toast('Invitation acceptée…');
+            };
+          });
+          return;
+        }
+        if (type === 'invite-declined'){
+          if (!detail.self) toast(`${detail.by} a refusé l’invitation.`, true);
+          return;
+        }
+        if (type === 'invite-cancelled'){
+          toast(detail.reason || 'Invitation annulée.', true);
+          return;
+        }
+        if (type === 'join-request'){
+          pushPrompt(`
+            <strong>${detail.from.name} veut rejoindre</strong>
+            <span>Salon ${detail.code} — accepter pour le faire entrer.</span>
+            <div class="row">
+              <button type="button" class="btn-ghost" data-act="no">Refuser</button>
+              <button type="button" class="cta" data-act="yes" style="padding:12px">Accepter</button>
+            </div>
+          `, (box) => {
+            box.querySelector('[data-act="no"]').onclick = () => {
+              hub.respondJoin(detail.requestId, false);
+              box.remove();
+            };
+            box.querySelector('[data-act="yes"]').onclick = () => {
+              hub.respondJoin(detail.requestId, true);
+              box.remove();
+              toast(`${detail.from.name} peut rejoindre.`);
+            };
+          });
+          return;
+        }
+        if (type === 'join-declined'){
+          toast(`${detail.by || 'L’hôte'} a refusé ta demande.`, true);
+          return;
+        }
+        if (type === 'join-accepted'){
+          toast('Demande acceptée — connexion…');
+          return;
+        }
+        if (type === 'match-ready'){
+          launchMatch(detail);
+        }
+      }
+    });
+  }
+  hub.connect(name);
+}
+
+function enterHub(name){
+  const n = (name || '').trim().slice(0, 12) || 'Joueur';
+  try { localStorage.setItem('arcade-pseudo', n); } catch(e){}
+  $('pseudo').value = n;
+  $('gatePseudo').value = n;
+  $('pseudoGate').classList.add('hide');
+  bindHub(n);
+}
+
+$('btnPlayers').onclick = () => {
+  if (!hub || !hub.connected){
+    $('pseudoGate').classList.remove('hide');
+    setTimeout(() => $('gatePseudo').focus(), 50);
+    toast('Entre ton pseudo pour voir les joueurs.', true);
+    return;
+  }
+  if ($('playersDrawer').classList.contains('open')) closePlayers();
+  else openPlayers();
+};
+$('playersClose').onclick = closePlayers;
+$('gateEnter').onclick = () => {
+  const n = ($('gatePseudo').value || '').trim().slice(0, 12);
+  if (n.length < 2){ toast('Pseudo trop court (2 caractères min).', true); return; }
+  enterHub(n);
+};
+$('gatePseudo').addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ e.preventDefault(); $('gateEnter').click(); }
+});
+$('pseudo').addEventListener('change', () => {
+  const n = pseudo();
+  if (hub) hub.connect(n);
+});
 
 function setStatus(text, err){
   $('status').textContent = text || '';
@@ -678,6 +1068,11 @@ renderGames();
 renderFeature();
 renderSettings();
 syncLayout();
+
+/* Toujours afficher le popup pseudo au chargement si pas encore connecté au hub */
+$('pseudoGate').classList.remove('hide');
+if (savedPseudo) $('gatePseudo').value = savedPseudo;
+setTimeout(() => $('gatePseudo').focus(), 80);
 </script>
 </body>
 </html>

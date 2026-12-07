@@ -166,6 +166,7 @@ button:active{transform:none}
   <div id="waitTitle">Préparation…</div>
   <div class="code" id="waitCode" style="display:none">----</div>
   <div class="sub" id="waitSub">Connexion au salon</div>
+  <div id="waitPrompts" style="display:grid;gap:8px;width:min(360px,90vw);margin-top:8px"></div>
   <button id="waitStart" class="alt" style="display:none">▶ Lancer le match</button>
   <button id="waitBack" class="alt">⬅ Arcade</button>
 </div>
@@ -978,18 +979,41 @@ function applyLobby(data){
   renderLobby($('lobbyList'));
   renderLobby($('lobbyListJoin'));
 }
+function hubHello(status){
+  if (!socket || socket.readyState !== 1) return;
+  try {
+    socket.send(JSON.stringify({
+      type: 'hub-hello',
+      name: myPseudo(),
+      status: status || (roomId ? (state === 'menu' ? 'lobby' : 'playing') : 'idle'),
+      game: 'turbo-foot',
+      roomCode: roomId || null,
+    }));
+  } catch(e){}
+}
+function pushWaitPrompt(html, bind){
+  const box = document.createElement('div');
+  box.style.cssText = 'background:rgba(8,12,22,.92);border:1px solid rgba(76,155,255,.45);border-radius:12px;padding:12px;display:grid;gap:8px;text-align:left';
+  box.innerHTML = html;
+  const host = $('waitPrompts');
+  if (host) host.appendChild(box);
+  if (bind) bind(box);
+  return box;
+}
 function onSocketMessage(msg){
   if (!msg || !msg.type) return;
-  if (msg.type === 'pong') return;
+  if (msg.type === 'pong' || msg.type === 'hub-welcome' || msg.type === 'hub-presence') return;
   if (msg.type === 'created'){
     roomId = msg.code; myId = msg.id; mySlot = msg.slot|0; netMode = 'host';
     $('roomCode').textContent = roomId;
     $('maxPlayers').disabled = true;
+    hubHello('lobby');
     applyLobby(msg.lobby);
     return;
   }
   if (msg.type === 'joined'){
     roomId = msg.code; myId = msg.id; mySlot = msg.slot|0; netMode = 'guest';
+    hubHello('lobby');
     applyLobby(msg.lobby);
     toHost({ type:'look', slot: mySlot, config: slimConfig(config), name: myPseudo() });
     return;
@@ -998,6 +1022,28 @@ function onSocketMessage(msg){
   if (msg.type === 'peer-left' || msg.type === 'host-left'){
     if (state !== 'menu') goHome(msg.text || 'Un joueur a quitté.', true);
     else { $('netStatus').textContent = msg.text || 'Déconnecté.'; setNetUI('off'); closePeer(); }
+    return;
+  }
+  if (msg.type === 'hub-join-request'){
+    if (netMode !== 'host') return;
+    pushWaitPrompt(`
+      <strong style="font-size:14px">${msg.from.name} veut rejoindre</strong>
+      <span style="opacity:.75;font-size:13px;font-weight:600">Accepte pour l’ajouter au salon ${msg.code || roomId}.</span>
+      <div style="display:flex;gap:8px">
+        <button type="button" data-act="no" class="alt" style="flex:1;margin:0">Refuser</button>
+        <button type="button" data-act="yes" class="alt" style="flex:1;margin:0;background:#3ddc84;color:#041018;border:0">Accepter</button>
+      </div>
+    `, (box) => {
+      box.querySelector('[data-act="no"]').onclick = () => {
+        try { socket.send(JSON.stringify({ type:'hub-join-response', requestId: msg.requestId, accept:false })); } catch(e){}
+        box.remove();
+      };
+      box.querySelector('[data-act="yes"]').onclick = () => {
+        try { socket.send(JSON.stringify({ type:'hub-join-response', requestId: msg.requestId, accept:true })); } catch(e){}
+        box.remove();
+        $('waitSub').textContent = `${msg.from.name} peut rejoindre…`;
+      };
+    });
     return;
   }
   if (msg.type === 'error'){ $('netStatus').textContent = msg.text || 'Erreur réseau.'; return; }
@@ -1274,12 +1320,22 @@ function beginHost(){
   $('netStatus').textContent = 'Choisis le nombre de joueurs, puis ouvre le salon.';
 }
 function openRoom(){
-  roomId = makeCode(); $('roomCode').textContent = roomId;
+  const q = new URLSearchParams(location.search);
+  const fixed = (q.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  roomId = fixed.length === 4 ? fixed : makeCode();
+  $('roomCode').textContent = roomId;
   $('netStatus').textContent = 'Connexion au serveur…';
   $('openRoom').style.display = 'none';
   openSocket(() => {
     try {
-      socket.send(JSON.stringify({ type:'create', code: roomId, name: myPseudo(), max: +$('maxPlayers').value === 4 ? 4 : 2 }));
+      hubHello('idle');
+      socket.send(JSON.stringify({
+        type: 'create',
+        code: roomId,
+        name: myPseudo(),
+        max: +$('maxPlayers').value === 4 ? 4 : 2,
+        game: 'turbo-foot',
+      }));
       $('roomReady').style.display = 'block';
       $('maxPlayers').disabled = true;
     } catch(e){ $('netStatus').textContent = 'Échec de création de salon.'; $('openRoom').style.display = 'block'; }
@@ -1296,7 +1352,10 @@ function doJoin(){
   closePeer(); setNetUI('join'); roomId = code; $('joinCode').value = code;
   $('netStatus').textContent = 'Connexion…';
   openSocket(() => {
-    try { socket.send(JSON.stringify({ type:'join', code, name: myPseudo() })); }
+    try {
+      hubHello('idle');
+      socket.send(JSON.stringify({ type:'join', code, name: myPseudo() }));
+    }
     catch(e){ $('netStatus').textContent = 'Échec de connexion.'; }
   });
 }
