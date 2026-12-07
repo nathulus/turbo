@@ -116,7 +116,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #partyPanel{
   height:100%;max-height:100%;overflow:auto;contain:layout paint;
   display:flex;flex-direction:column;
+  position:relative;z-index:3;background:rgba(8,12,20,.92);
 }
+.main.lobby-open{grid-template-columns:minmax(0,1fr)}
+.main.lobby-open #turboShop{display:none!important}
 #partyPanel .panel-body{flex:1;min-height:0;display:flex;flex-direction:column}
 #hostPane,#joinPane{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
 #hostPane[hidden],#joinPane[hidden]{display:none!important}
@@ -129,8 +132,11 @@ button:disabled{opacity:.4;cursor:not-allowed}
   .top-actions{width:100%;justify-content:flex-start}
   .top-nav{flex:1;min-width:0;overflow:auto;justify-content:flex-start;-webkit-overflow-scrolling:touch}
   .btn-nav,.btn-players,.balance-btn{min-height:42px}
-  .main,.main.turbo{grid-template-columns:1fr;overflow:visible;align-items:stretch;gap:12px}
-  #partyPanel{max-height:none;height:auto}
+  .main,.main.turbo,.main.lobby-open{grid-template-columns:1fr;overflow:visible;align-items:stretch;gap:12px}
+  #partyPanel{max-height:none;height:auto;overflow:visible}
+  #lobbyPane.show{overflow:visible}
+  #turboShop{height:auto;max-height:42vh}
+  .car-preview,.car-preview.lg{min-height:160px;max-height:280px;flex:0 0 auto}
   .hero h1{font-size:clamp(40px,14vw,72px)}
   .hero p{font-size:15px}
   .library{margin-inline:-4px;padding:12px 10px 10px}
@@ -205,7 +211,9 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 #turboShop{
   background:transparent;border:0;padding:0;box-shadow:none;
   min-height:0;height:100%;overflow:hidden;gap:10px;justify-content:flex-start;
+  position:relative;z-index:1;isolation:isolate;contain:layout paint;
 }
+#turboShop canvas{display:block;max-width:100%!important;max-height:100%!important}
 .shop-head{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .shop-head h2{margin:0;font-size:12px;letter-spacing:.14em}
 .shop-head h1{
@@ -265,8 +273,12 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .codeBox{display:none;padding:12px;border-radius:12px;border:1px dashed var(--line);text-align:center;background:rgba(0,0,0,.25)}
 .codeBox.show{display:block}
 .codeBox .code{font-family:Bebas Neue,sans-serif;font-size:34px;letter-spacing:.2em;color:var(--accent)}
-#lobbyPane{display:none;flex-direction:column;gap:12px;flex:1;min-height:0}
+#lobbyPane{display:none;flex-direction:column;gap:12px;flex:1;min-height:0;overflow:auto}
 #lobbyPane.show{display:flex}
+#lobbyPane .status,#partyPanel > .panel-body > #partyHint{
+  position:relative;z-index:1;
+}
+#partyHint{order:99;margin-top:4px}
 #lobbyPlayers{display:grid;gap:8px}
 #lobbyPlayers .player{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-weight:700;font-size:13px}
 #lobbyPlayers .tag{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--muted)}
@@ -1140,7 +1152,7 @@ function bindHub(name){
             ready: type === 'room-created',
           };
           if (hub && hub.room) hub.room.hostId = partyLobby.hostId;
-          renderPartyLobby();
+          syncLayout();
           setStatus(type === 'room-created' ? 'Salon ouvert — partage le code' : 'Salon rejoint');
           return;
         }
@@ -1180,8 +1192,9 @@ function isHostInLobby(){
 function clearPartyLobby(){
   partyLobby = null;
   if (hub) hub.room = null;
-  renderPartyLobby();
+  syncLayout();
   applyModeUI();
+  renderPartyLobby();
 }
 
 function lobbySettingsValues(){
@@ -1456,9 +1469,10 @@ function syncLayout(){
   const noGame = !selectedId;
   const online = noGame || !!g.online;
   const isBoard = PARTY_BOARD.has(g.id);
-  $('main').classList.toggle('turbo', isTurbo);
+  $('main').classList.toggle('turbo', isTurbo && !partyLobby);
+  $('main').classList.toggle('lobby-open', !!partyLobby);
   $('hero').classList.toggle('hide', isTurbo);
-  $('turboShop').classList.toggle('hide', !isTurbo);
+  $('turboShop').classList.toggle('hide', !isTurbo || !!partyLobby);
   $('partyTitle').textContent = online ? 'Salon' : 'Solo';
   $('modeTabs').classList.toggle('show', online && !partyLobby);
   $('tabJoin').disabled = !online;
@@ -1473,14 +1487,16 @@ function syncLayout(){
     hint.style.cssText = 'margin:0;font-size:12px;font-weight:600;color:var(--muted);line-height:1.35';
     $('partyPanel').querySelector('.panel-body').appendChild(hint);
   }
-  hint.textContent = partyLobby
-    ? (isHostInLobby()
-      ? 'Partage le code, choisis le jeu en bas, puis lance.'
-      : 'Quand l’hôte a choisi le jeu, mets-toi prêt.')
-    : (online
+  if (partyLobby){
+    hint.textContent = '';
+    hint.hidden = true;
+  } else {
+    hint.hidden = false;
+    hint.textContent = online
       ? 'Crée un salon, puis choisis le jeu dans la sélection.'
-      : 'Partie solo sur cet appareil.');
-  if (isTurbo){
+      : 'Partie solo sur cet appareil.';
+  }
+  if (isTurbo && !partyLobby){
     closeTurboCustomize();
     turboProgress = TurboMeta.loadProgress();
     turboCar = TurboMeta.loadCar(turboProgress);
@@ -1544,7 +1560,7 @@ function selectGame(id){
     renderFeature();
     renderSettings();
     syncLayout();
-    setStatus('Jeu du salon : ' + g.name);
+    setStatus('');
     return;
   }
   if (partyLobby && partyLobby.game && partyLobby.game !== id && partyLobby.game !== 'pending'){
