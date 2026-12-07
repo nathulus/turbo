@@ -4,15 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Arcade Hub</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#070a12; --text:#f4f7ff; --muted:#8f9bb8;
-  --accent:#4c9bff; --accent2:#ff9a3c;
-  --panel:rgba(9,13,22,.88); --line:rgba(255,255,255,.1);
-  --ok:#3ddc84; --radius:14px; --soft:rgba(255,255,255,.035);
+  --bg:#050914; --text:#f4f7ff; --muted:#8f9bb8;
+  --accent:#3d8dff; --accent2:#ff8a2b;
+  --panel:rgba(8,12,22,.92); --line:rgba(255,255,255,.11);
+  --ok:#3ddc84; --radius:14px; --soft:rgba(255,255,255,.04);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:Rajdhani,system-ui,sans-serif}
@@ -41,7 +43,26 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .ui{
   position:relative;z-index:1;width:min(1240px,100%);margin:0 auto;
   padding:18px clamp(16px,3vw,28px) 22px;display:grid;
-  grid-template-rows:auto minmax(0,1fr) auto;gap:16px;min-height:100dvh;
+  grid-template-rows:auto auto minmax(0,1fr) auto;gap:14px;min-height:100dvh;
+}
+
+.howto{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  padding:10px 12px;border:1px solid var(--line);border-radius:12px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent),rgba(0,0,0,.25));
+}
+.howto-item{
+  display:flex;align-items:center;gap:10px;min-width:0;
+  font-size:13px;font-weight:700;color:#d7e3ff;
+}
+.howto-item b{
+  flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--accent) 80%,#fff);color:#041018;font-size:12px;
+}
+.howto-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:700px){
+  .howto{grid-template-columns:1fr}
+  .howto-item span{white-space:normal}
 }
 
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -96,6 +117,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   backdrop-filter:blur(18px);padding:16px;display:flex;flex-direction:column;gap:14px;
   box-shadow:0 16px 40px #0006;max-height:min(78dvh,820px);overflow:auto;
   animation:rise .5s ease .05s both;
+  border-top:3px solid color-mix(in srgb,var(--accent) 75%,transparent);
 }
 .panel-head{display:grid;gap:4px}
 .panel h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
@@ -369,6 +391,12 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
       </div>
     </header>
 
+    <div class="howto" id="howto">
+      <div class="howto-item"><b>1</b><span>Choisis un jeu</span></div>
+      <div class="howto-item"><b>2</b><span>Crée ou rejoins</span></div>
+      <div class="howto-item"><b>3</b><span>Invite via En ligne</span></div>
+    </div>
+
     <div class="main" id="main">
       <section class="hero" id="hero">
         <div class="meta" id="meta"></div>
@@ -491,10 +519,10 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 <div class="toast-stack" id="toastStack"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="games.js"></script>
-<script src="turbo-meta.js"></script>
-<script src="turbo-car3d.js"></script>
-<script src="arcade-hub.js"></script>
+<script src="games.js?v=3"></script>
+<script src="turbo-meta.js?v=3"></script>
+<script src="turbo-car3d.js?v=3"></script>
+<script src="arcade-hub.js?v=3"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -1016,7 +1044,10 @@ function setMode(next){
   applyModeUI();
   renderSettings();
   setStatus('');
-  syncLayout();
+  const online = !!currentGame().online;
+  $('heroPlay').textContent = online
+    ? (mode === 'join' ? 'Rejoindre' : 'Créer le salon')
+    : 'Lancer';
 }
 
 $('tabHost').onclick = () => setMode('host');
