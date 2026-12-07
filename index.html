@@ -127,16 +127,32 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 
 .shop-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px}
 .shop-head h1{
-  font-family:Orbitron,sans-serif;font-size:clamp(20px,2.8vw,28px);letter-spacing:.04em;text-transform:uppercase;
+  font-family:Orbitron,sans-serif;font-size:clamp(22px,3vw,34px);letter-spacing:.04em;text-transform:uppercase;
 }
 .shop-stats{color:var(--muted);font-size:12px;font-weight:700}
 .car-preview{
   position:relative;width:100%;aspect-ratio:16/10;border-radius:12px;overflow:hidden;
   border:1px solid var(--line);background:#0a1024;box-shadow:inset 0 0 40px #0008;
 }
+.car-preview.lg{
+  aspect-ratio:16/11;min-height:min(48dvh,420px);border:0;border-radius:16px;
+  background:radial-gradient(ellipse at 50% 70%,#142038 0%,#070d1a 70%);
+  box-shadow:inset 0 -40px 80px #0008,0 18px 40px #0005;
+}
 .car-preview .hint-abs{
-  position:absolute;left:10px;bottom:8px;z-index:2;font-size:11px;font-weight:700;
+  position:absolute;left:12px;bottom:10px;z-index:2;font-size:11px;font-weight:700;
   color:#9aa8c7;pointer-events:none;text-shadow:0 1px 4px #000;
+}
+.turbo-actions{display:flex;gap:8px;flex-wrap:wrap}
+.turbo-actions button{
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
+  border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:800;font-size:12px;
+  letter-spacing:.06em;text-transform:uppercase;
+}
+.turbo-actions button:hover{background:rgba(255,255,255,.08)}
+.turbo-actions button.on{
+  background:color-mix(in srgb,var(--accent) 24%,transparent);
+  border-color:color-mix(in srgb,var(--accent) 45%,transparent);
 }
 .subtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:2px;padding:4px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid var(--line)}
 .subtabs button{
@@ -144,6 +160,16 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
   border-radius:8px;padding:9px;cursor:pointer;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;
 }
 .subtabs button.on{background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--text)}
+.players-me{
+  margin:0 12px 4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);
+  display:grid;gap:8px;
+}
+.players-me .row{display:flex;gap:8px}
+.players-me .row input{flex:1}
+.players-me .row button{
+  border:0;border-radius:10px;padding:0 14px;cursor:pointer;font-weight:800;
+  background:color-mix(in srgb,var(--accent) 80%,#fff);color:#041018;
+}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px}
 .chip-row button{
   border:2px solid transparent;background:#161e30;color:#fff;border-radius:8px;padding:7px 10px;
@@ -348,28 +374,30 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
         <div class="shop-head">
           <div>
             <h2>Turbo Foot</h2>
-            <h1>Garage</h1>
+            <h1>Ma voiture</h1>
           </div>
           <div class="shop-stats" id="shopStats"></div>
         </div>
-        <div class="car-preview" id="carPreview">
+        <div class="car-preview lg" id="carPreview">
           <span class="hint-abs">Glisse pour tourner</span>
         </div>
-        <div class="subtabs" id="shopTabs">
-          <button type="button" class="on" data-shop="garage">Voiture</button>
-          <button type="button" data-shop="loot">Boîtes</button>
+        <div class="turbo-actions">
+          <button type="button" id="btnCustomize">Personnaliser</button>
+          <button type="button" id="btnLootBoxes">Boîtes</button>
         </div>
-        <div id="turboGaragePane" class="section"></div>
-        <div id="turboLootPane" class="section hide"></div>
+        <div id="turboCustomize" class="hide">
+          <div class="subtabs" id="shopTabs">
+            <button type="button" class="on" data-shop="garage">Voiture</button>
+            <button type="button" data-shop="loot">Boîtes</button>
+          </div>
+          <div id="turboGaragePane" class="section"></div>
+          <div id="turboLootPane" class="section hide"></div>
+        </div>
       </aside>
 
       <aside class="panel" id="partyPanel">
         <h2 id="partyTitle">Jouer</h2>
         <div class="panel-body">
-          <label id="pseudoWrap">Pseudo
-            <input id="pseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username">
-          </label>
-
           <div class="tabs" id="modeTabs">
             <button type="button" class="on" id="tabHost">Créer</button>
             <button type="button" id="tabJoin">Code</button>
@@ -429,6 +457,14 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
     </div>
     <button type="button" class="btn-icon" id="playersClose" aria-label="Fermer">×</button>
   </div>
+  <div class="players-me">
+    <label>Mon pseudo
+      <div class="row">
+        <input id="editPseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username">
+        <button type="button" id="savePseudo">OK</button>
+      </div>
+    </label>
+  </div>
   <div class="players-body" id="playersList"></div>
 </aside>
 
@@ -456,7 +492,7 @@ let carView = null;
 function ensureCarPreview(){
   if (carView || !window.TurboCar3D || !window.THREE) return;
   const el = $('carPreview');
-  if (!el || el.classList.contains('hide')) return;
+  if (!el || $('turboShop').classList.contains('hide')) return;
   try {
     carView = TurboCar3D.mount(el, () => turboCar);
   } catch (e) {
@@ -477,10 +513,10 @@ function loadSavedPseudo(){
   try { return (localStorage.getItem('arcade-pseudo') || '').trim().slice(0, 12); }
   catch(e){ return ''; }
 }
-const savedPseudo = loadSavedPseudo();
-if (savedPseudo){
-  $('pseudo').value = savedPseudo;
-  $('gatePseudo').value = savedPseudo;
+let playerPseudo = loadSavedPseudo();
+if (playerPseudo){
+  $('gatePseudo').value = playerPseudo;
+  $('editPseudo').value = playerPseudo;
 }
 
 function currentGame(){ return getGame(selectedId); }
@@ -584,6 +620,7 @@ function renderPlayers(){
 
 function openPlayers(){
   playersOpen = true;
+  $('editPseudo').value = pseudo();
   $('playersDrawer').classList.add('open');
   $('playersBackdrop').classList.add('open');
   $('btnPlayers').classList.add('on');
@@ -738,11 +775,18 @@ function bindHub(name){
   hub.connect(name);
 }
 
-function enterHub(name){
+function setPlayerPseudo(name, reconnect){
   const n = (name || '').trim().slice(0, 12) || 'Joueur';
+  playerPseudo = n;
   try { localStorage.setItem('arcade-pseudo', n); } catch(e){}
-  $('pseudo').value = n;
   $('gatePseudo').value = n;
+  $('editPseudo').value = n;
+  $('meName').textContent = n;
+  if (reconnect && hub) hub.connect(n);
+  return n;
+}
+function enterHub(name){
+  const n = setPlayerPseudo(name, false);
   $('pseudoGate').classList.add('hide');
   bindHub(n);
 }
@@ -769,14 +813,37 @@ $('gateEnter').onclick = () => {
 $('gatePseudo').addEventListener('keydown', e => {
   if (e.key === 'Enter'){ e.preventDefault(); $('gateEnter').click(); }
 });
-$('pseudo').addEventListener('change', () => {
-  const n = pseudo();
-  if (hub) hub.connect(n);
+$('savePseudo').onclick = () => {
+  const n = ($('editPseudo').value || '').trim().slice(0, 12);
+  if (n.length < 2){ toast('Pseudo trop court (2 caractères min).', true); return; }
+  setPlayerPseudo(n, true);
+  toast('Pseudo mis à jour.');
+};
+$('editPseudo').addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ e.preventDefault(); $('savePseudo').click(); }
 });
 
 function setStatus(text, err){
   $('status').textContent = text || '';
   $('status').className = 'status' + (err ? ' err' : '');
+}
+
+function closeTurboCustomize(){
+  $('turboCustomize').classList.add('hide');
+  $('btnCustomize').classList.remove('on');
+  $('btnLootBoxes').classList.remove('on');
+}
+function openTurboCustomize(tab){
+  shopTab = tab || 'garage';
+  $('turboCustomize').classList.remove('hide');
+  $('btnCustomize').classList.toggle('on', shopTab === 'garage');
+  $('btnLootBoxes').classList.toggle('on', shopTab === 'loot');
+  turboProgress = TurboMeta.loadProgress();
+  turboCar = TurboMeta.loadCar(turboProgress);
+  renderShopStats();
+  if (shopTab === 'garage') renderTurboGarage();
+  if (shopTab === 'loot') renderTurboLoot();
+  updateShopTabs();
 }
 
 function syncLayout(){
@@ -791,15 +858,12 @@ function syncLayout(){
   $('tabJoin').disabled = !online;
   if (!online && mode !== 'host'){ mode = 'host'; }
   $('btnHost').textContent = online ? 'Créer' : 'Jouer';
-  $('pseudoWrap').classList.toggle('hide', !online);
   applyModeUI();
   if (isTurbo){
+    closeTurboCustomize();
     turboProgress = TurboMeta.loadProgress();
     turboCar = TurboMeta.loadCar(turboProgress);
     renderShopStats();
-    renderTurboGarage();
-    renderTurboLoot();
-    updateShopTabs();
     requestAnimationFrame(() => refreshCarPreview());
   } else {
     destroyCarPreview();
@@ -916,10 +980,7 @@ function readSettings(){
 }
 
 function pseudo(){
-  const n = ($('pseudo').value || '').trim().slice(0, 12) || 'Joueur';
-  try { localStorage.setItem('arcade-pseudo', n); } catch(e){}
-  $('pseudo').value = n;
-  return n;
+  return playerPseudo || loadSavedPseudo() || 'Joueur';
 }
 
 function buildGameUrl(extra){
@@ -977,16 +1038,24 @@ function updateShopTabs(){
   $('turboLootPane').classList.toggle('hide', shopTab !== 'loot');
 }
 
+$('btnCustomize').onclick = () => {
+  if (!$('turboCustomize').classList.contains('hide') && shopTab === 'garage'){
+    closeTurboCustomize();
+    return;
+  }
+  openTurboCustomize('garage');
+};
+$('btnLootBoxes').onclick = () => {
+  if (!$('turboCustomize').classList.contains('hide') && shopTab === 'loot'){
+    closeTurboCustomize();
+    return;
+  }
+  openTurboCustomize('loot');
+};
 $('shopTabs').onclick = (e) => {
   const btn = e.target.closest('button[data-shop]');
   if (!btn) return;
-  shopTab = btn.dataset.shop;
-  turboProgress = TurboMeta.loadProgress();
-  turboCar = TurboMeta.loadCar(turboProgress);
-  renderShopStats();
-  if (shopTab === 'garage') renderTurboGarage();
-  if (shopTab === 'loot') renderTurboLoot();
-  updateShopTabs();
+  openTurboCustomize(btn.dataset.shop);
 };
 
 function renderTurboGarage(){
@@ -1129,8 +1198,8 @@ renderFeature();
 renderSettings();
 syncLayout();
 
-if (savedPseudo){
-  enterHub(savedPseudo);
+if (playerPseudo){
+  enterHub(playerPseudo);
 } else {
   $('pseudoGate').classList.remove('hide');
   setTimeout(() => $('gatePseudo').focus(), 80);
