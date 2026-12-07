@@ -9,15 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#06080f;
-  --text:#f3f6ff;
-  --muted:#93a0bd;
-  --accent:#4c9bff;
-  --accent2:#ff9a3c;
-  --panel:rgba(10,14,24,.82);
-  --line:rgba(255,255,255,.12);
-  --ok:#3ddc84;
-  --radius:16px;
+  --bg:#06080f; --text:#f3f6ff; --muted:#93a0bd;
+  --accent:#4c9bff; --accent2:#ff9a3c;
+  --panel:rgba(10,14,24,.84); --line:rgba(255,255,255,.12);
+  --ok:#3ddc84; --radius:16px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:Rajdhani,system-ui,sans-serif}
@@ -26,49 +21,34 @@ button,input,select{font:inherit}
 button:disabled{opacity:.4;cursor:not-allowed}
 .hide{display:none!important}
 
-.stage{
-  position:relative;min-height:100dvh;width:100%;
-  display:flex;flex-direction:column;isolation:isolate;
-}
-
+.stage{position:relative;min-height:100dvh;width:100%;display:flex;flex-direction:column;isolation:isolate}
 .bg{
   position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:#0a101c center 30%/cover no-repeat;
-  transition:filter .35s ease;
-  filter:saturate(1.1) contrast(1.05);
+  background:#0a101c center 30%/cover no-repeat;filter:saturate(1.1) contrast(1.05);
 }
 .bg::before,.bg::after{content:"";position:absolute;inset:0}
 .bg::before{
   background:
-    linear-gradient(105deg, #06080ff5 0%, #06080fcc 36%, #06080f66 58%, #06080ff0 100%),
-    linear-gradient(180deg, #06080f88 0%, transparent 26%, #06080f 86%);
+    linear-gradient(105deg,#06080ff5 0%,#06080fcc 36%,#06080f66 58%,#06080ff0 100%),
+    linear-gradient(180deg,#06080f88 0%,transparent 26%,#06080f 86%);
 }
 .bg::after{
-  background:radial-gradient(ellipse 70% 50% at 70% 35%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%);
-  opacity:.9;
+  background:radial-gradient(ellipse 70% 50% at 70% 35%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%);
 }
 
 .ui{
-  position:relative;z-index:1;
-  width:min(1240px,100%);
-  margin:0 auto;
-  padding:20px clamp(16px,3vw,28px) 24px;
-  display:grid;
-  grid-template-rows:auto minmax(0,1fr) auto;
-  gap:18px;
-  min-height:100dvh;
+  position:relative;z-index:1;width:min(1280px,100%);margin:0 auto;
+  padding:20px clamp(16px,3vw,28px) 24px;display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;gap:18px;min-height:100dvh;
 }
 
-.top{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{
-  font-family:Orbitron,sans-serif;font-weight:900;
-  font-size:clamp(20px,2.6vw,28px);letter-spacing:.12em;text-transform:uppercase;line-height:1;
+  font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(20px,2.6vw,28px);
+  letter-spacing:.12em;text-transform:uppercase;line-height:1;
 }
 .brand em{
-  font-style:normal;
-  background:linear-gradient(100deg,var(--accent),#fff 45%,var(--accent2));
+  font-style:normal;background:linear-gradient(100deg,var(--accent),#fff 45%,var(--accent2));
   -webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .brand small{
@@ -76,52 +56,41 @@ button:disabled{opacity:.4;cursor:not-allowed}
   font-size:11px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase;
 }
 .chip{
-  display:inline-flex;align-items:center;gap:8px;padding:7px 12px;
-  border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.4);
-  color:var(--muted);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--line);
+  border-radius:999px;background:rgba(0,0,0,.4);color:var(--muted);font-weight:700;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;
 }
 .chip i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
 
 .main{
-  display:grid;
-  grid-template-columns:minmax(0,1.2fr) minmax(280px,360px);
-  gap:20px;
-  align-items:stretch;
-  min-height:0;
+  display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,380px);
+  gap:18px;align-items:stretch;min-height:0;
 }
-@media (max-width:900px){
-  .main{grid-template-columns:1fr}
+.main.turbo{grid-template-columns:minmax(0,1.45fr) minmax(300px,380px)}
+@media (max-width:980px){
+  .main,.main.turbo{grid-template-columns:1fr}
 }
 
-.hero{
-  display:flex;flex-direction:column;justify-content:flex-end;gap:12px;
-  min-width:0;padding:8px 4px 4px;
-}
+.hero{display:flex;flex-direction:column;justify-content:flex-end;gap:12px;min-width:0;padding:8px 4px}
 .meta{display:flex;flex-wrap:wrap;gap:8px}
 .pill{
   padding:5px 10px;border-radius:999px;font-weight:700;font-size:12px;letter-spacing:.08em;
-  text-transform:uppercase;border:1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-  background:color-mix(in srgb, var(--accent) 16%, transparent);
+  text-transform:uppercase;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
+  background:color-mix(in srgb,var(--accent) 16%,transparent);
 }
 .pill.soft{border-color:var(--line);background:rgba(255,255,255,.05);color:var(--muted)}
 .hero h1{
-  font-family:Orbitron,sans-serif;font-weight:900;
-  font-size:clamp(34px,5.5vw,64px);line-height:.95;letter-spacing:.02em;
-  text-transform:uppercase;text-shadow:0 8px 28px #000a;
+  font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(34px,5.5vw,64px);
+  line-height:.95;letter-spacing:.02em;text-transform:uppercase;text-shadow:0 8px 28px #000a;
 }
-.hero p{
-  max-width:42ch;color:#d7dff3;font-size:clamp(15px,1.7vw,18px);
-  font-weight:600;line-height:1.4;text-shadow:0 2px 12px #0008;
-}
+.hero p{max-width:42ch;color:#d7dff3;font-size:clamp(15px,1.7vw,18px);font-weight:600;line-height:1.4}
 
 .panel{
   background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
   backdrop-filter:blur(16px);padding:16px;display:flex;flex-direction:column;gap:12px;
-  box-shadow:0 18px 48px #0007;max-height:min(78dvh,760px);overflow:auto;
+  box-shadow:0 18px 48px #0007;max-height:min(78dvh,820px);overflow:auto;
 }
-.panel h2{
-  font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;
-}
+.panel h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
 .panel-body{display:flex;flex-direction:column;gap:12px}
 
 label{display:grid;gap:6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -129,12 +98,9 @@ input,select{
   width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
   background:rgba(0,0,0,.4);color:var(--text);outline:none;
 }
-input:focus,select:focus{
-  border-color:var(--accent);
-  box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 #settings{display:grid;gap:10px}
+
 .tabs{display:none;grid-template-columns:1fr 1fr;gap:8px}
 .tabs.show{display:grid}
 .tabs button{
@@ -150,19 +116,22 @@ input:focus,select:focus{
 .cta{
   width:100%;border:0;border-radius:12px;padding:13px 14px;cursor:pointer;
   font-family:Orbitron,sans-serif;font-weight:800;font-size:14px;letter-spacing:.1em;text-transform:uppercase;
-  color:#041018;background:linear-gradient(180deg,#fff, color-mix(in srgb, var(--accent) 65%, #fff));
-  box-shadow:0 10px 28px color-mix(in srgb, var(--accent) 30%, transparent);
-  transition:transform .12s ease, filter .12s ease;
+  color:#041018;background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--accent) 65%,#fff));
+  box-shadow:0 10px 28px color-mix(in srgb,var(--accent) 30%,transparent);
 }
-.cta:hover{transform:translateY(-1px);filter:brightness(1.04)}
-.cta:active{transform:none}
-.subtabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.cta:hover{filter:brightness(1.04);transform:translateY(-1px)}
+
+.shop-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px}
+.shop-head h1{
+  font-family:Orbitron,sans-serif;font-size:clamp(22px,3vw,32px);letter-spacing:.04em;text-transform:uppercase;
+}
+.shop-stats{color:var(--muted);font-size:13px;font-weight:700}
+.subtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
 .subtabs button{
   border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
-  border-radius:8px;padding:8px;cursor:pointer;font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;
+  border-radius:8px;padding:9px;cursor:pointer;font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;
 }
-.subtabs button.on{background:color-mix(in srgb,var(--accent) 28%, transparent);border-color:color-mix(in srgb,var(--accent) 55%, transparent)}
-.turbo-box{display:grid;gap:10px}
+.subtabs button.on{background:color-mix(in srgb,var(--accent) 28%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px}
 .chip-row button{
   border:2px solid transparent;background:#1a2438;color:#fff;border-radius:8px;padding:7px 10px;
@@ -171,12 +140,23 @@ input:focus,select:focus{
 .chip-row button.sw{width:28px;height:28px;padding:0;border-radius:50%}
 .chip-row button.on{border-color:#fff}
 .chip-row button.locked{opacity:.35;cursor:not-allowed}
-.crate-row{display:grid;gap:8px}
+.crate-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:640px){.crate-row{grid-template-columns:1fr}}
 .crate-row button{
   border:1px solid var(--line);background:rgba(0,0,0,.35);color:#fff;border-radius:10px;
-  padding:10px 12px;cursor:pointer;font-weight:700;text-align:left;
+  padding:12px 10px;cursor:pointer;font-weight:700;text-align:left;min-height:74px;
 }
-.prize{min-height:1.2em;font-weight:800;font-size:14px}
+.crate-row button b{display:block;font-size:13px}
+.crate-row button small{display:block;margin-top:4px;opacity:.75;font-size:12px}
+.prize{min-height:1.3em;font-weight:800;font-size:14px}
+.owned-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.owned-item{
+  border:1px solid var(--line);border-radius:10px;padding:10px;background:rgba(0,0,0,.28);
+  font-size:12px;font-weight:700;
+}
+.owned-item span{display:block;margin-top:4px;font-size:11px;color:var(--muted);font-weight:600}
+.section{display:grid;gap:10px;margin-top:4px}
+.section > h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 
 .hint{font-size:13px;color:var(--muted);line-height:1.35;font-weight:600}
 .status{min-height:1.15em;font-size:13px;font-weight:700;color:var(--ok)}
@@ -185,61 +165,28 @@ input:focus,select:focus{
 .codeBox .code{font-family:Orbitron,sans-serif;font-size:28px;letter-spacing:.24em;color:var(--accent);margin-top:4px}
 
 .library{display:grid;gap:10px}
-.library-head{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-}
-.library-head span{
-  font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
-}
+.library-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.library-head span{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .library-head em{font-style:normal;color:var(--muted);font-size:12px;font-weight:600}
-
-.rail{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:12px;
-}
+.rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 @media (max-width:900px){
-  .rail{
-    grid-template-columns:none;
-    grid-auto-flow:column;
-    grid-auto-columns:minmax(200px,70vw);
-    overflow-x:auto;
-    padding-bottom:6px;
-    scroll-snap-type:x mandatory;
-    scrollbar-width:thin;
-  }
+  .rail{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(200px,70vw);overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;scrollbar-width:thin}
 }
-
 .tile{
-  position:relative;border:1px solid var(--line);padding:0;cursor:pointer;
-  border-radius:14px;overflow:hidden;aspect-ratio:16/10;color:#fff;text-align:left;
-  background:#0b1220;transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
-  box-shadow:0 8px 22px #0005;scroll-snap-align:start;
+  position:relative;border:1px solid var(--line);padding:0;cursor:pointer;border-radius:14px;overflow:hidden;
+  aspect-ratio:16/10;color:#fff;text-align:left;background:#0b1220;
+  transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease;box-shadow:0 8px 22px #0005;scroll-snap-align:start;
 }
-.tile img{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;
-  display:block;
-}
-.tile::before{
-  content:"";position:absolute;inset:0;z-index:1;
-  background:linear-gradient(180deg, rgba(0,0,0,.05) 20%, rgba(0,0,0,.82) 100%);
-}
-.tile:hover{transform:translateY(-3px);border-color:color-mix(in srgb, var(--gaccent, var(--accent)) 55%, #fff)}
-.tile.on{
-  border-color:var(--gaccent, var(--accent));
-  box-shadow:0 0 0 1px color-mix(in srgb, var(--gaccent, var(--accent)) 45%, transparent), 0 14px 30px #0008;
-  transform:translateY(-3px);
-}
-.tile.disabled{opacity:.4;cursor:not-allowed;transform:none}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+.tile::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.05) 20%,rgba(0,0,0,.82) 100%)}
+.tile:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--gaccent,var(--accent)) 55%,#fff)}
+.tile.on{border-color:var(--gaccent,var(--accent));box-shadow:0 0 0 1px color-mix(in srgb,var(--gaccent,var(--accent)) 45%,transparent),0 14px 30px #0008;transform:translateY(-3px)}
 .tile .info{position:absolute;left:12px;right:12px;bottom:11px;z-index:2}
-.tile b{
-  display:block;font-family:Orbitron,sans-serif;font-size:12px;letter-spacing:.05em;text-transform:uppercase;
-}
+.tile b{display:block;font-family:Orbitron,sans-serif;font-size:12px;letter-spacing:.05em;text-transform:uppercase}
 .tile small{display:block;margin-top:3px;color:#c7d2ee;font-size:12px;font-weight:600}
 .tile .badge{
-  position:absolute;top:10px;left:10px;z-index:2;
-  padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
-  background:rgba(0,0,0,.55);border:1px solid var(--line);
+  position:absolute;top:10px;left:10px;z-index:2;padding:3px 8px;border-radius:999px;font-size:10px;
+  font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:rgba(0,0,0,.55);border:1px solid var(--line);
 }
 .tile .badge.onl{color:#9dffc0;border-color:#3ddc8455}
 </style>
@@ -247,22 +194,37 @@ input:focus,select:focus{
 <body>
 <div class="stage">
   <div class="bg" id="bg"></div>
-
   <div class="ui">
     <header class="top">
       <div class="brand"><em>Arcade</em> Hub<small>Game Launcher</small></div>
       <div class="chip"><i></i> En ligne</div>
     </header>
 
-    <div class="main">
-      <section class="hero">
+    <div class="main" id="main">
+      <section class="hero" id="hero">
         <div class="meta" id="meta"></div>
         <h1 id="title">—</h1>
         <p id="blurb">Choisis un jeu dans ta bibliothèque.</p>
       </section>
 
-      <aside class="panel">
-        <h2>Partie</h2>
+      <aside class="panel hide" id="turboShop">
+        <div class="shop-head">
+          <div>
+            <h2>Garage Turbo</h2>
+            <h1>Ma voiture</h1>
+          </div>
+          <div class="shop-stats" id="shopStats"></div>
+        </div>
+        <div class="subtabs" id="shopTabs">
+          <button type="button" class="on" data-shop="garage">Voiture</button>
+          <button type="button" data-shop="loot">Boîtes & objets</button>
+        </div>
+        <div id="turboGaragePane" class="section"></div>
+        <div id="turboLootPane" class="section hide"></div>
+      </aside>
+
+      <aside class="panel" id="partyPanel">
+        <h2 id="partyTitle">Partie</h2>
         <div class="panel-body">
           <label id="pseudoWrap">Pseudo
             <input id="pseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username">
@@ -289,17 +251,6 @@ input:focus,select:focus{
             <button class="cta" id="btnJoin" type="button">Rejoindre</button>
           </div>
 
-          <div id="turboExtras" class="hide turbo-box">
-            <div class="subtabs" id="turboSubtabs">
-              <button type="button" class="on" data-pane="match">Match</button>
-              <button type="button" data-pane="garage">Garage</button>
-              <button type="button" data-pane="loot">Boîtes</button>
-            </div>
-            <div id="turboMatchPane"></div>
-            <div id="turboGaragePane" class="hide"></div>
-            <div id="turboLootPane" class="hide"></div>
-          </div>
-
           <div class="status" id="status"></div>
           <p class="hint" id="gameHint"></p>
         </div>
@@ -323,7 +274,7 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let selectedId = params.get('game') || (GAMES.find(g => !g.disabled) || GAMES[0]).id;
 let mode = 'host';
-let turboPane = 'match';
+let shopTab = 'garage';
 let garageTab = 'Voiture';
 const settingValues = {};
 let turboProgress = TurboMeta.loadProgress();
@@ -342,40 +293,35 @@ function setStatus(text, err){
   $('status').className = 'status' + (err ? ' err' : '');
 }
 
-function syncOnlineUI(){
+function syncLayout(){
   const g = currentGame();
-  const online = !!g.online;
   const isTurbo = g.id === 'turbo-foot';
-  $('modeTabs').classList.toggle('show', online && (!isTurbo || turboPane === 'match'));
+  const online = !!g.online;
+  $('main').classList.toggle('turbo', isTurbo);
+  $('hero').classList.toggle('hide', isTurbo);
+  $('turboShop').classList.toggle('hide', !isTurbo);
+  $('partyTitle').textContent = isTurbo ? 'Créer / Rejoindre' : 'Partie';
+  $('modeTabs').classList.toggle('show', online);
   $('tabJoin').disabled = !online;
-  if (!online && mode !== 'host'){
-    mode = 'host';
-    applyModeUI();
-  }
+  if (!online && mode !== 'host'){ mode = 'host'; }
   $('btnHost').textContent = online ? 'Créer le salon' : 'Jouer';
-  $('pseudoWrap').classList.toggle('hide', !online || (isTurbo && turboPane !== 'match'));
-  $('hostPane').classList.toggle('hide', isTurbo && turboPane !== 'match');
-  $('joinPane').classList.toggle('hide', isTurbo ? (turboPane !== 'match' || mode !== 'join') : mode !== 'join');
-  if (!isTurbo){
-    $('hostPane').hidden = mode !== 'host';
-    $('joinPane').hidden = mode !== 'join';
-  }
-  $('turboExtras').classList.toggle('hide', !isTurbo);
+  $('pseudoWrap').classList.toggle('hide', !online);
+  applyModeUI();
   if (isTurbo){
+    turboProgress = TurboMeta.loadProgress();
+    turboCar = TurboMeta.loadCar(turboProgress);
+    renderShopStats();
     renderTurboGarage();
     renderTurboLoot();
-    updateTurboPaneVisibility();
+    updateShopTabs();
   }
 }
 
 function applyModeUI(){
   $('tabHost').classList.toggle('on', mode === 'host');
   $('tabJoin').classList.toggle('on', mode === 'join');
-  const isTurbo = currentGame().id === 'turbo-foot';
-  if (!isTurbo || turboPane === 'match'){
-    $('hostPane').hidden = mode !== 'host';
-    $('joinPane').hidden = mode !== 'join';
-  }
+  $('hostPane').hidden = mode !== 'host';
+  $('joinPane').hidden = mode !== 'join';
   $('codeBox').style.display = 'none';
 }
 
@@ -389,9 +335,7 @@ function renderFeature(){
     <span class="pill soft">${g.online ? 'Multijoueur' : 'Solo'}</span>
     <span class="pill soft">${g.players || '—'} joueur(s)</span>
   `;
-  $('gameHint').textContent = g.disabled
-    ? 'Jeu indisponible pour le moment.'
-    : g.tagline;
+  $('gameHint').textContent = g.disabled ? 'Jeu indisponible pour le moment.' : g.tagline;
   $('libCount').textContent = `${GAMES.length} jeux`;
   document.documentElement.style.setProperty('--accent', g.accent || '#4c9bff');
   document.documentElement.style.setProperty('--accent2', g.accent2 || '#ff9a3c');
@@ -406,8 +350,7 @@ function selectGame(id){
   renderGames();
   renderFeature();
   renderSettings();
-  applyModeUI();
-  syncOnlineUI();
+  syncLayout();
   setStatus('');
 }
 
@@ -496,12 +439,7 @@ function buildGameUrl(extra){
   const g = currentGame();
   if (!g.file) throw new Error('Jeu indisponible');
   rememberSettings();
-  const q = new URLSearchParams({
-    from: 'launcher',
-    pseudo: pseudo(),
-    ...readSettings(),
-    ...extra,
-  });
+  const q = new URLSearchParams({ from:'launcher', pseudo:pseudo(), ...readSettings(), ...extra });
   return g.file + '?' + q.toString();
 }
 
@@ -509,7 +447,6 @@ function setMode(next){
   mode = next;
   applyModeUI();
   renderSettings();
-  syncOnlineUI();
   setStatus('');
 }
 
@@ -522,11 +459,8 @@ $('tabJoin').onclick = () => {
 $('btnHost').onclick = () => {
   const g = currentGame();
   if (g.disabled || !g.file){ setStatus('Choisis un jeu disponible.', true); return; }
-  try {
-    location.href = buildGameUrl({ host: '1' });
-  } catch(e){
-    setStatus(e.message || 'Impossible de lancer.', true);
-  }
+  try { location.href = buildGameUrl({ host:'1' }); }
+  catch(e){ setStatus(e.message || 'Impossible de lancer.', true); }
 };
 
 $('btnJoin').onclick = () => {
@@ -535,52 +469,37 @@ $('btnJoin').onclick = () => {
   if (!g.online){ setStatus('Ce jeu est solo — pas de code de partie.', true); return; }
   const code = ($('joinCode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0, 4);
   if (code.length !== 4){ setStatus('Le code doit faire 4 caractères.', true); return; }
-  try {
-    location.href = buildGameUrl({ join: code });
-  } catch(e){
-    setStatus(e.message || 'Impossible de rejoindre.', true);
-  }
+  try { location.href = buildGameUrl({ join: code }); }
+  catch(e){ setStatus(e.message || 'Impossible de rejoindre.', true); }
 };
 
 $('joinCode').addEventListener('keydown', e => {
   if (e.key === 'Enter'){ e.preventDefault(); $('btnJoin').click(); }
 });
 
-function updateTurboPaneVisibility(){
-  for (const btn of $('turboSubtabs').querySelectorAll('button')){
-    btn.classList.toggle('on', btn.dataset.pane === turboPane);
-  }
-  $('turboMatchPane').classList.toggle('hide', turboPane !== 'match');
-  $('turboGaragePane').classList.toggle('hide', turboPane !== 'garage');
-  $('turboLootPane').classList.toggle('hide', turboPane !== 'loot');
-  $('turboMatchPane').innerHTML = `<p class="hint">Règle le match, personnalise ta voiture dans Garage, ouvre tes boîtes, puis lance.</p>
-    <p class="hint">Collection : ${turboProgress.owned.length} / ${TurboMeta.LOOT.length} · Boîtes : ${turboProgress.boxes.reduce((a,b)=>a+b,0)}</p>`;
+function renderShopStats(){
+  const boxes = turboProgress.boxes.reduce((a,b)=>a+b,0);
+  $('shopStats').textContent = `${turboProgress.owned.length}/${TurboMeta.LOOT.length} objets · ${boxes} boîte(s)`;
 }
 
-function setTurboPane(pane){
-  turboPane = pane;
-  updateTurboPaneVisibility();
-  applyModeUI();
-  const online = !!currentGame().online;
-  $('modeTabs').classList.toggle('show', online && turboPane === 'match');
-  $('pseudoWrap').classList.toggle('hide', !online || turboPane !== 'match');
-  $('hostPane').classList.toggle('hide', turboPane !== 'match');
-  if (turboPane === 'match'){
-    $('hostPane').hidden = mode !== 'host';
-    $('joinPane').hidden = mode !== 'join';
-  } else {
-    $('joinPane').hidden = true;
+function updateShopTabs(){
+  for (const btn of $('shopTabs').querySelectorAll('button')){
+    btn.classList.toggle('on', btn.dataset.shop === shopTab);
   }
+  $('turboGaragePane').classList.toggle('hide', shopTab !== 'garage');
+  $('turboLootPane').classList.toggle('hide', shopTab !== 'loot');
 }
 
-$('turboSubtabs').onclick = (e) => {
-  const btn = e.target.closest('button[data-pane]');
+$('shopTabs').onclick = (e) => {
+  const btn = e.target.closest('button[data-shop]');
   if (!btn) return;
+  shopTab = btn.dataset.shop;
   turboProgress = TurboMeta.loadProgress();
   turboCar = TurboMeta.loadCar(turboProgress);
-  setTurboPane(btn.dataset.pane);
-  if (btn.dataset.pane === 'garage') renderTurboGarage();
-  if (btn.dataset.pane === 'loot') renderTurboLoot();
+  renderShopStats();
+  if (shopTab === 'garage') renderTurboGarage();
+  if (shopTab === 'loot') renderTurboLoot();
+  updateShopTabs();
 };
 
 function renderTurboGarage(){
@@ -611,11 +530,9 @@ function renderTurboGarage(){
       btn.type = 'button';
       if (!name){
         btn.className = 'sw';
-        btn.style.background = '#' + Number(value).toString(16).padStart(6, '0');
+        btn.style.background = '#' + Number(value).toString(16).padStart(6,'0');
         btn.title = label;
-      } else {
-        btn.textContent = (open ? '' : '🔒 ') + name;
-      }
+      } else btn.textContent = (open ? '' : '🔒 ') + name;
       if (!open) btn.classList.add('locked');
       if (turboCar[key] === value) btn.classList.add('on');
       btn.onclick = () => {
@@ -639,11 +556,16 @@ function renderTurboGarage(){
 function renderTurboLoot(){
   const box = $('turboLootPane');
   box.innerHTML = '';
+
   const prize = document.createElement('div');
   prize.className = 'prize';
   prize.id = 'turboPrize';
   prize.textContent = 'Ouvre une boîte pour gagner un objet.';
   box.appendChild(prize);
+
+  const cratesTitle = document.createElement('h3');
+  cratesTitle.textContent = 'Mes boîtes';
+  box.appendChild(cratesTitle);
 
   const row = document.createElement('div');
   row.className = 'crate-row';
@@ -652,16 +574,46 @@ function renderTurboLoot(){
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.style.borderColor = TurboMeta.RARITY[i].color;
-    btn.textContent = `Boîte ${name} × ${n}`;
+    btn.innerHTML = `<b>Boîte ${name}</b><small>× ${n} disponible${n>1?'s':''}</small>`;
     btn.disabled = lootBusy || n <= 0 || turboProgress.owned.length >= TurboMeta.LOOT.length;
     btn.onclick = () => openTurboBox(i);
     row.appendChild(btn);
   });
   box.appendChild(row);
-  const owned = document.createElement('p');
-  owned.className = 'hint';
-  owned.textContent = `Collection : ${turboProgress.owned.length} / ${TurboMeta.LOOT.length}. Les défis en match donnent des boîtes.`;
-  box.appendChild(owned);
+
+  const ownedTitle = document.createElement('h3');
+  ownedTitle.textContent = 'Objets débloqués';
+  ownedTitle.style.marginTop = '8px';
+  box.appendChild(ownedTitle);
+
+  const grid = document.createElement('div');
+  grid.className = 'owned-grid';
+  const ownedItems = TurboMeta.LOOT.filter(i => turboProgress.owned.includes(i.id));
+  if (!ownedItems.length){
+    const empty = document.createElement('p');
+    empty.className = 'hint';
+    empty.textContent = 'Aucun objet loot pour l’instant — gagne des boîtes en match.';
+    box.appendChild(empty);
+  } else {
+    for (const item of ownedItems){
+      const card = document.createElement('div');
+      card.className = 'owned-item';
+      card.innerHTML = `${item.name}<span style="color:${TurboMeta.RARITY[item.rarity].color}">${TurboMeta.RARITY[item.rarity].name}</span>`;
+      const equip = document.createElement('button');
+      equip.type = 'button';
+      equip.textContent = 'Équiper';
+      equip.style.cssText = 'margin-top:8px;width:100%;border:1px solid var(--line);background:#1a2438;color:#fff;border-radius:8px;padding:7px;cursor:pointer;font-weight:700';
+      equip.onclick = () => {
+        turboCar[item.type === 'color' ? 'paint' : item.type] = item.value;
+        TurboMeta.saveCar(turboCar);
+        setStatus(`${item.name} équipé.`);
+        renderTurboGarage();
+      };
+      card.appendChild(equip);
+      grid.appendChild(card);
+    }
+    box.appendChild(grid);
+  }
 }
 
 function openTurboBox(i){
@@ -674,20 +626,8 @@ function openTurboBox(i){
   TurboMeta.saveProgress(turboProgress);
   const rarity = TurboMeta.RARITY[item.rarity];
   $('turboPrize').innerHTML = `<span style="color:${rarity.color}">${rarity.name}</span> · ${item.name}`;
-  const equip = document.createElement('button');
-  equip.type = 'button';
-  equip.className = 'cta';
-  equip.style.marginTop = '8px';
-  equip.textContent = 'Équiper';
-  equip.onclick = () => {
-    turboCar[item.type === 'color' ? 'paint' : item.type] = item.value;
-    TurboMeta.saveCar(turboCar);
-    equip.textContent = 'Équipé';
-    equip.disabled = true;
-    setStatus('Objet équipé sur la voiture.');
-  };
-  $('turboPrize').appendChild(equip);
   lootBusy = false;
+  renderShopStats();
   renderTurboLoot();
   setStatus('Boîte ouverte !');
 }
@@ -698,8 +638,7 @@ if (launchMsg) setStatus(launchMsg);
 renderGames();
 renderFeature();
 renderSettings();
-applyModeUI();
-syncOnlineUI();
+syncLayout();
 </script>
 </body>
 </html>
