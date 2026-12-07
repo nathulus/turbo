@@ -3,35 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1c120c">
+<meta name="theme-color" content="#1a120c">
 <title>Dames</title>
 <style>
-html,body{height:100%;margin:0;background:#1c120c;color:#f5ebe0;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;user-select:none;padding:12px;padding-top:max(12px,env(safe-area-inset-top));box-sizing:border-box}
-.hub{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;font:700 13px system-ui;color:#fff;text-decoration:none;background:#2c1c12;padding:8px 12px;border-radius:10px;z-index:5}
-h1{margin:0}
-#status{font-weight:700;min-height:1.3em;text-align:center}
-.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,480px);border-radius:10px;overflow:hidden;box-shadow:0 12px 30px #0008}
-.sq{aspect-ratio:1;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
-.sq.light{background:#c9a27a}.sq.dark{background:#4a2f1c}
-.sq.sel{outline:3px solid #ffe08a;outline-offset:-3px}
-.sq.move{box-shadow:inset 0 0 0 999px #6db36a55}
-.piece{width:68%;height:68%;border-radius:50%;box-shadow:0 4px 10px #0007}
-.piece.w{background:radial-gradient(circle at 35% 30%,#fff,#cfcfcf)}
-.piece.b{background:radial-gradient(circle at 35% 30%,#555,#171717)}
-.piece.king::after{content:"♛";display:grid;place-items:center;height:100%;font-size:1.1em;color:#e8c44a}
+:root{
+  --bg:#140e0a; --panel:#221810; --light:#d7b48a; --dark:#5a3a22;
+  --w1:#f6f1ea; --w2:#cfc6ba; --b1:#3a3a3a; --b2:#121212;
+  --gold:#e8c44a; --ok:#6db36a; --text:#f5ebe0; --muted:#b9a690;
+}
+*{box-sizing:border-box}
+html,body{
+  height:100%;margin:0;color:var(--text);font-family:system-ui,sans-serif;
+  background:radial-gradient(ellipse 80% 50% at 50% -10%,#3a241555,transparent 55%),linear-gradient(180deg,#1c140e,#120c08);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;user-select:none;padding:14px;
+  padding-top:max(14px,env(safe-area-inset-top));
+  padding-bottom:max(14px,env(safe-area-inset-bottom));
+}
+.hub{
+  position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;z-index:5;
+  font:700 13px system-ui;color:#fff;text-decoration:none;background:#2c1c12;padding:8px 12px;border-radius:10px
+}
+.wrap{width:min(92vw,460px);display:grid;gap:12px}
+h1{margin:0;text-align:center;font-size:clamp(28px,7vw,36px);letter-spacing:.04em}
+.you,.turn{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:10px 14px;border-radius:14px;font-weight:800;text-align:center;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+}
+.turn{min-height:52px;font-size:clamp(15px,4vw,18px);transition:.2s}
+.turn.must{border-color:#e8c44a88;background:linear-gradient(180deg,#5a481066,#2a220866);box-shadow:0 0 20px #e8c44a22}
+.turn .disc{width:22px;height:22px;border-radius:50%;flex-shrink:0;box-shadow:inset 0 -3px 0 #0005,0 2px 6px #0006}
+.turn.w .disc{background:radial-gradient(circle at 35% 30%,#fff,var(--w2))}
+.turn.b .disc{background:radial-gradient(circle at 35% 30%,#666,var(--b2))}
+.hint{margin:0;text-align:center;font-size:13px;font-weight:700;color:var(--muted);min-height:1.2em}
+.frame{
+  background:linear-gradient(180deg,#6a4528,#3d2816);padding:12px;border-radius:18px;
+  box-shadow:0 16px 36px #0008, inset 0 1px 0 #fff2;
+}
+.board{
+  display:grid;grid-template-columns:repeat(8,1fr);border-radius:10px;overflow:hidden;
+  box-shadow:inset 0 0 0 2px #0004;
+}
+.sq{aspect-ratio:1;display:grid;place-items:center;position:relative;touch-action:manipulation}
+.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}
+.sq.playable{cursor:pointer}
+.sq.must::before{
+  content:"";position:absolute;inset:10%;border-radius:50%;
+  box-shadow:0 0 0 2px #e8c44a,0 0 12px #e8c44a88;pointer-events:none;animation:pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse{50%{opacity:.45}}
+.sq.sel{outline:3px solid #ffe08a;outline-offset:-3px;z-index:1}
+.sq.dest::after{
+  content:"";width:28%;height:28%;border-radius:50%;background:#6db36acc;
+  box-shadow:0 0 0 2px #9fe09a88;pointer-events:none
+}
+.sq.dest.eat::after{width:70%;height:70%;background:transparent;box-shadow:inset 0 0 0 3px #ef4444cc,0 0 10px #ef444466}
+.piece{
+  width:72%;height:72%;border-radius:50%;position:relative;z-index:1;
+  box-shadow:0 4px 10px #0007, inset 0 3px 0 #fff3, inset 0 -4px 0 #0004;
+  pointer-events:none;
+}
+.piece.w{background:radial-gradient(circle at 35% 28%,var(--w1),var(--w2) 55%,#9f9588)}
+.piece.b{background:radial-gradient(circle at 35% 28%,#5a5a5a,var(--b1) 45%,var(--b2))}
+.piece.king::after{
+  content:"";position:absolute;inset:28%;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffe08a,var(--gold) 60%,#a87b12);
+  box-shadow:0 1px 3px #0006;
+}
 .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-button{font:inherit;border:0;border-radius:10px;padding:12px 14px;cursor:pointer;font-weight:800;background:#e8c44a;color:#221;min-height:44px}
+button.act{
+  font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;
+  font-weight:800;background:var(--gold);color:#221;min-height:44px
+}
 button.ghost{background:#3a2a1c;color:#fff}
+@media(max-width:420px){
+  .frame{padding:8px;border-radius:14px}
+  .turn{min-height:48px;font-size:15px}
+}
 </style>
 </head>
 <body>
 <a class="hub" href="../index.html">⬅ Lanceur</a>
-<h1>Dames</h1>
-<div id="status">Blancs à jouer</div>
-<div class="board" id="board"></div>
-<div class="actions">
-  <button id="restart">Nouvelle partie</button>
-  <button class="ghost" id="modeBtn">Mode : IA</button>
+<div class="wrap">
+  <h1>Dames</h1>
+  <div class="you" id="youBox">Toi = Blancs</div>
+  <div class="turn w" id="turnBox"><span class="disc"></span><span id="status">Blancs à jouer</span></div>
+  <p class="hint" id="hint">Touche un pion, puis une case verte</p>
+  <div class="frame"><div class="board" id="board"></div></div>
+  <div class="actions">
+    <button class="act" id="restart">Nouvelle partie</button>
+    <button class="act ghost" id="modeBtn">Mode : IA</button>
+  </div>
 </div>
 <script src="party-net.js"></script>
 <script>
@@ -39,137 +102,216 @@ const q=new URLSearchParams(location.search);
 const session=PartyNet.loadSession();
 const online=!!(q.get('code')&&q.get('id'))||!!(session&&session.game==='dames');
 let mode=online?'online':(q.get('mode')==='hotseat'?'hotseat':'ai');
-let board,turn,sel,moves,over,net=null,mySide='w',isHost=false;
+let board,turn,sel,moves,over,mustCapture=false,chain=false;
+let net=null,mySide='w',isHost=false;
 const $=id=>document.getElementById(id);
+
 function freshBoard(){
   return Array.from({length:8},(_,r)=>Array.from({length:8},(_,c)=>{
-    if((r+c)%2===0)return null;
-    if(r<3)return {side:'b',king:false};
-    if(r>4)return {side:'w',king:false};
+    if((r+c)%2===0) return null;
+    if(r<3) return {side:'b',king:false};
+    if(r>4) return {side:'w',king:false};
     return null;
   }));
 }
-function dirs(p){return p.king?[[1,1],[1,-1],[-1,1],[-1,-1]]:p.side==='w'?[[-1,1],[-1,-1]]:[[1,1],[1,-1]]}
 function inB(r,c){return r>=0&&c>=0&&r<8&&c<8}
+function moveDirs(p){
+  if(p.king) return [[1,1],[1,-1],[-1,1],[-1,-1]];
+  return p.side==='w'?[[-1,1],[-1,-1]]:[[1,1],[1,-1]];
+}
+/* Prise : dans toutes les diagonales (règle française) */
+function capDirs(p){ return [[1,1],[1,-1],[-1,1],[-1,-1]]; }
+
 function capturesFrom(r,c,p,b=board){
   const out=[];
-  for(const [dr,dc] of dirs(p)){
-    const mr=r+dr,mc=c+dc,lr=r+2*dr,lc=c+2*dc;
-    if(!inB(lr,lc)||b[lr][lc])continue;
+  for(const [dr,dc] of capDirs(p)){
+    const mr=r+dr, mc=c+dc, lr=r+2*dr, lc=c+2*dc;
+    if(!inB(lr,lc) || b[lr][lc]) continue;
     const mid=b[mr][mc];
-    if(mid&&mid.side!==p.side)out.push({r:lr,c:lc,cap:[mr,mc]});
+    if(mid && mid.side!==p.side) out.push({r:lr,c:lc,cap:[mr,mc]});
   }
   return out;
 }
 function simpleFrom(r,c,p,b=board){
   const out=[];
-  for(const [dr,dc] of dirs(p)){
-    const nr=r+dr,nc=c+dc;
-    if(inB(nr,nc)&&!b[nr][nc])out.push({r:nr,c:nc,cap:null});
+  for(const [dr,dc] of moveDirs(p)){
+    const nr=r+dr, nc=c+dc;
+    if(inB(nr,nc) && !b[nr][nc]) out.push({r:nr,c:nc,cap:null});
   }
   return out;
 }
 function allMoves(side,b=board){
-  const caps=[],soft=[];
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-    const p=b[r][c];if(!p||p.side!==side)continue;
-    for(const m of capturesFrom(r,c,p,b))caps.push({fr:r,fc:c,...m});
-    for(const m of simpleFrom(r,c,p,b))soft.push({fr:r,fc:c,...m});
+  const caps=[], soft=[];
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
+    const p=b[r][c]; if(!p||p.side!==side) continue;
+    for(const m of capturesFrom(r,c,p,b)) caps.push({fr:r,fc:c,...m});
+    for(const m of simpleFrom(r,c,p,b)) soft.push({fr:r,fc:c,...m});
   }
-  return caps.length?caps:soft;
+  /* Prise obligatoire */
+  return caps.length ? caps : soft;
 }
 function apply(m,b=board){
   const p=b[m.fr][m.fc];
-  b[m.r][m.c]=p;b[m.fr][m.fc]=null;
-  if(m.cap)b[m.cap[0]][m.cap[1]]=null;
-  if((p.side==='w'&&m.r===0)||(p.side==='b'&&m.r===7))p.king=true;
+  b[m.r][m.c]=p; b[m.fr][m.fc]=null;
+  if(m.cap) b[m.cap[0]][m.cap[1]]=null;
+  if((p.side==='w'&&m.r===0)||(p.side==='b'&&m.r===7)) p.king=true;
 }
-function count(side){return board.flat().filter(p=>p&&p.side===side).length}
-function cloneBoard(b){return b.map(row=>row.map(p=>p?{...p}:null))}
+function count(side){ return board.flat().filter(p=>p&&p.side===side).length }
+function sideName(s){ return s==='w'?'Blancs':'Noirs' }
+
 function sync(){
-  if(!online||!net)return;
+  if(!online||!net) return;
   const payload={t:'dm',board,turn,over};
   if(isHost) net.send({type:'toAll',payload});
   else net.send({type:'toHost',payload});
 }
+
 function afterTurn(){
-  if(!count(turn==='w'?'b':'w')){over=(turn==='w'?'Blancs':'Noirs')+' gagnent !';return}
+  chain=false;
+  if(!count(turn==='w'?'b':'w')){ over=sideName(turn)+' gagnent !'; return; }
   turn=turn==='w'?'b':'w';
-  if(!allMoves(turn).length){over=(turn==='w'?'Noirs':'Blancs')+' gagnent ! (bloqué)';return}
-  if(mode==='ai'&&turn==='b'&&!over)setTimeout(aiTurn,180);
+  if(!allMoves(turn).length){ over=sideName(turn==='w'?'b':'w')+' gagnent !'; return; }
+  if(mode==='ai'&&turn==='b'&&!over) setTimeout(aiTurn,220);
 }
+
 function aiTurn(){
-  const list=allMoves('b');if(!list.length){afterTurn();render();return}
+  const list=allMoves('b');
+  if(!list.length){ afterTurn(); updateUI(); return; }
   list.sort((a,b)=>(b.cap?1:0)-(a.cap?1:0));
-  const pick=list[Math.floor(Math.random()*Math.min(3,list.length))];
+  let pick=list[Math.floor(Math.random()*Math.min(3,list.length))];
   apply(pick);
-  if(pick.cap){
+  while(pick.cap){
     const more=capturesFrom(pick.r,pick.c,board[pick.r][pick.c]).map(m=>({fr:pick.r,fc:pick.c,...m}));
-    if(more.length) apply(more[0]);
+    if(!more.length) break;
+    pick=more[0];
+    apply(pick);
   }
-  afterTurn();render();
+  afterTurn(); updateUI();
 }
-function statusText(){
-  if(over)return over;
-  if(mode==='online') return turn===mySide?'À toi':'Adversaire…';
-  return (turn==='w'?'Blancs':'Noirs')+' à jouer';
+
+function updateYou(){
+  const box=$('youBox');
+  if(mode==='online') box.textContent='Tu joues · '+(mySide==='w'?'Blancs':'Noirs');
+  else if(mode==='ai') box.textContent='Toi = Blancs · IA = Noirs';
+  else box.textContent='2 joueurs sur cet appareil';
 }
-function render(){
-  const el=$('board');el.innerHTML='';
-  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+
+function updateUI(){
+  const legal=over?[]:allMoves(turn);
+  mustCapture=legal.some(m=>m.cap);
+  const box=$('turnBox');
+  const st=$('status');
+  const hint=$('hint');
+  box.className='turn '+(turn==='w'?'w':'b')+(mustCapture&&!over?' must':'');
+  if(over){
+    st.textContent=over;
+    hint.textContent='';
+  } else if(mode==='online'){
+    st.textContent=turn===mySide?'À toi':'Adversaire…';
+    hint.textContent=turn!==mySide?'Attends ton tour'
+      :(mustCapture?'Prise obligatoire — touche un pion marqué':'Touche un pion, puis une case') ;
+  } else if(mode==='ai'&&turn==='b'){
+    st.textContent='IA réfléchit…';
+    hint.textContent='';
+  } else {
+    st.textContent=sideName(turn)+(mustCapture?' · prise obligatoire':' à jouer');
+    hint.textContent=mustCapture
+      ? 'Tu dois manger — choisis un pion entouré d’or'
+      : (chain ? 'Continue la prise !' : 'Touche un pion, puis une case verte');
+  }
+  render(legal);
+}
+
+function render(legal){
+  legal=legal||(over?[]:allMoves(turn));
+  const mustSet=new Set(legal.filter(m=>m.cap).map(m=>m.fr+','+m.fc));
+  const canSelect=new Set(legal.map(m=>m.fr+','+m.fc));
+  const el=$('board'); el.innerHTML='';
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++){
     const d=document.createElement('div');
-    d.className='sq '+((r+c)%2?'dark':'light');
-    if(sel&&sel[0]===r&&sel[1]===c)d.classList.add('sel');
-    if(moves.some(m=>m.r===r&&m.c===c))d.classList.add('move');
+    const dark=(r+c)%2===1;
+    d.className='sq '+(dark?'dark':'light');
+    if(sel&&sel[0]===r&&sel[1]===c) d.classList.add('sel');
+    const dest=moves.find(m=>m.r===r&&m.c===c);
+    if(dest){ d.classList.add('dest'); if(dest.cap) d.classList.add('eat'); }
+    const key=r+','+c;
+    if(!over && canSelect.has(key) && !(mode==='ai'&&turn==='b') && !(mode==='online'&&turn!==mySide)){
+      d.classList.add('playable');
+      if(mustSet.has(key)) d.classList.add('must');
+    }
     const p=board[r][c];
-    if(p){const s=document.createElement('div');s.className='piece '+(p.side==='w'?'w':'b')+(p.king?' king':'');d.appendChild(s)}
+    if(p){
+      const s=document.createElement('div');
+      s.className='piece '+(p.side==='w'?'w':'b')+(p.king?' king':'');
+      d.appendChild(s);
+    }
     d.onclick=()=>click(r,c);
     el.appendChild(d);
   }
-  $('status').textContent=statusText();
 }
+
 function click(r,c){
-  if(over||(mode==='ai'&&turn==='b'))return;
-  if(mode==='online'&&turn!==mySide)return;
+  if(over||(mode==='ai'&&turn==='b')) return;
+  if(mode==='online'&&turn!==mySide) return;
   const legal=allMoves(turn);
   const hit=moves.find(m=>m.r===r&&m.c===c);
   if(sel&&hit){
     apply(hit);
     if(hit.cap){
       const more=capturesFrom(hit.r,hit.c,board[hit.r][hit.c]).map(m=>({fr:hit.r,fc:hit.c,...m}));
-      if(more.length){sel=[hit.r,hit.c];moves=more;render();sync();return}
+      if(more.length){
+        sel=[hit.r,hit.c]; moves=more; chain=true;
+        updateUI(); sync(); return;
+      }
     }
-    sel=null;moves=[];afterTurn();render();sync();return;
+    sel=null; moves=[]; chain=false;
+    afterTurn(); updateUI(); sync(); return;
   }
+  /* Pendant une rafale, on ne change pas de pion */
+  if(chain) return;
   const p=board[r][c];
   if(p&&p.side===turn){
-    sel=[r,c];
-    moves=legal.filter(m=>m.fr===r&&m.fc===c);
-    render();
-  } else {sel=null;moves=[];render()}
+    const mine=legal.filter(m=>m.fr===r&&m.fc===c);
+    if(!mine.length){
+      $('hint').textContent=mustCapture
+        ? 'Ce pion ne peut pas manger — choisis un pion marqué'
+        : 'Ce pion ne peut pas bouger';
+      return;
+    }
+    sel=[r,c]; moves=mine; updateUI(); return;
+  }
+  if(!chain){ sel=null; moves=[]; updateUI(); }
 }
+
 function fresh(){
-  board=freshBoard();turn='w';sel=null;moves=[];over='';render();
+  board=freshBoard(); turn='w'; sel=null; moves=[]; over=''; chain=false;
+  updateYou(); updateUI();
   if(online&&isHost) sync();
 }
+
 function onNet(msg){
   if(msg.type==='from'&&msg.payload&&msg.payload.t==='dm'){
-    const p=msg.payload;board=p.board;turn=p.turn;over=p.over||'';sel=null;moves=[];render();
+    const p=msg.payload;
+    board=p.board; turn=p.turn; over=p.over||'';
+    sel=null; moves=[]; chain=false;
+    updateUI();
     if(isHost) net.send({type:'toAll',payload:p});
   }
   if(msg.type==='from'&&msg.payload&&msg.payload.t==='need'&&isHost) sync();
   if(msg.type==='rejoined'){
     isHost=msg.id===msg.hostId||msg.slot===0;
     mySide=isHost?'w':'b';
+    updateYou();
     if(isHost){
       net.send({type:'started'});
       setTimeout(()=>fresh(),450);
     } else {
-      $('status').textContent='Connecté · les blancs commencent';
+      $('status').textContent='Connecté…';
       setTimeout(()=>net.send({type:'toHost',payload:{t:'need'}}),300);
     }
   }
 }
+
 if(online){
   $('restart').style.display='none';
   $('modeBtn').style.display='none';
@@ -181,11 +323,15 @@ if(online){
     name:q.get('pseudo')||s.name||'Joueur',
     onMessage:onNet,
   });
-  board=freshBoard();turn='w';sel=null;moves=[];over='';render();
-  $('status').textContent='Connexion…';
+  board=freshBoard(); turn='w'; sel=null; moves=[]; over='';
+  updateYou(); $('status').textContent='Connexion…'; render([]);
 } else {
   $('restart').onclick=fresh;
-  $('modeBtn').onclick=()=>{mode=mode==='ai'?'hotseat':'ai';$('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');fresh()};
+  $('modeBtn').onclick=()=>{
+    mode=mode==='ai'?'hotseat':'ai';
+    $('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');
+    fresh();
+  };
   $('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');
   fresh();
 }
