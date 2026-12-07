@@ -71,12 +71,6 @@ h1{margin:0;text-align:center;font-size:clamp(28px,7vw,36px);letter-spacing:.04e
   background:radial-gradient(circle at 35% 30%,#ffe08a,var(--gold) 60%,#a87b12);
   box-shadow:0 1px 3px #0006;
 }
-.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-button.act{
-  font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;
-  font-weight:800;background:var(--gold);color:#221;min-height:44px
-}
-button.ghost{background:#3a2a1c;color:#fff}
 @media(max-width:420px){
   .frame{padding:8px;border-radius:14px}
   .turn{min-height:48px;font-size:15px}
@@ -91,10 +85,6 @@ button.ghost{background:#3a2a1c;color:#fff}
   <div class="turn w" id="turnBox"><span class="disc"></span><span id="status">Blancs à jouer</span></div>
   <p class="hint" id="hint">Touche un pion, puis une case verte</p>
   <div class="frame"><div class="board" id="board"></div></div>
-  <div class="actions">
-    <button class="act" id="restart">Nouvelle partie</button>
-    <button class="act ghost" id="modeBtn">Mode : IA</button>
-  </div>
 </div>
 <script src="party-net.js"></script>
 <script>
@@ -313,8 +303,6 @@ function onNet(msg){
 }
 
 if(online){
-  $('restart').style.display='none';
-  $('modeBtn').style.display='none';
   const s=session||{};
   net=PartyNet.connectParty({
     rejoin:true,
@@ -326,13 +314,6 @@ if(online){
   board=freshBoard(); turn='w'; sel=null; moves=[]; over='';
   updateYou(); $('status').textContent='Connexion…'; render([]);
 } else {
-  $('restart').onclick=fresh;
-  $('modeBtn').onclick=()=>{
-    mode=mode==='ai'?'hotseat':'ai';
-    $('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');
-    fresh();
-  };
-  $('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');
   fresh();
 }
 </script>

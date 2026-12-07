@@ -825,7 +825,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 <div class="toast-stack" id="toastStack"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="games.js?v=13"></script>
+<script src="games.js?v=16"></script>
 <script src="turbo-meta.js?v=15"></script>
 <script src="turbo-car3d.js?v=12"></script>
 <script src="arcade-hub.js?v=15"></script>
@@ -1525,6 +1525,7 @@ function syncLayout(){
   if (!online && mode !== 'host'){ mode = 'host'; }
   $('btnHost').textContent = online ? 'Créer un salon' : 'Jouer';
   $('btnSolo').hidden = !isBoard || !!partyLobby || noGame;
+  updateSoloBtnLabel();
   applyModeUI();
   let hint = $('partyHint');
   if (!hint){
@@ -1651,6 +1652,13 @@ function rememberSettings(){
   }
 }
 
+function updateSoloBtnLabel(){
+  const btn = $('btnSolo');
+  if (!btn || btn.hidden) return;
+  const settings = readSettings();
+  btn.textContent = settings.mode === 'hotseat' ? 'Partie solo (2 joueurs)' : 'Partie solo (IA)';
+}
+
 function renderSettings(){
   const g = currentGame();
   const box = $('settings');
@@ -1662,6 +1670,7 @@ function renderSettings(){
   const saved = settingValues[g.id] || {};
   if (!g.settings || !g.settings.length){
     box.innerHTML = '<p class="hint">Aucun réglage — lance directement.</p>';
+    updateSoloBtnLabel();
     return;
   }
   const hostFields = g.settings.filter(s => mode === 'host' || !s.hostOnly);
@@ -1684,10 +1693,14 @@ function renderSettings(){
       input.id = 'set_' + s.key;
       input.value = value;
     }
-    input.addEventListener('change', rememberSettings);
+    input.addEventListener('change', () => {
+      rememberSettings();
+      updateSoloBtnLabel();
+    });
     label.appendChild(input);
     box.appendChild(label);
   }
+  updateSoloBtnLabel();
 }
 
 function readSettings(){
@@ -1806,8 +1819,10 @@ $('btnSolo').onclick = () => {
   const g = currentGame();
   if (!PARTY_BOARD.has(g.id)) return;
   try {
+    rememberSettings();
+    const settings = readSettings();
     trackLaunch(g, {});
-    location.href = buildGameUrl({ mode: 'ai' });
+    location.href = buildGameUrl({ mode: settings.mode || 'ai' });
   } catch(e){ setStatus(e.message || 'Impossible de lancer.', true); }
 };
 

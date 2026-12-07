@@ -138,7 +138,18 @@ window.GAMES = [
     online: true,
     players: '2',
     genre: 'Réflexion',
-    settings: [],
+    settings: [
+      {
+        key: 'mode',
+        label: 'Mode solo',
+        type: 'select',
+        options: [
+          { value: 'ai', label: 'Contre l’IA' },
+          { value: 'hotseat', label: '2 joueurs (même écran)' },
+        ],
+        default: 'ai',
+      },
+    ],
   },
   {
     id: 'echecs',
@@ -152,7 +163,18 @@ window.GAMES = [
     online: true,
     players: '2',
     genre: 'Réflexion',
-    settings: [],
+    settings: [
+      {
+        key: 'mode',
+        label: 'Mode solo',
+        type: 'select',
+        options: [
+          { value: 'ai', label: 'Contre l’IA' },
+          { value: 'hotseat', label: '2 joueurs (même écran)' },
+        ],
+        default: 'ai',
+      },
+    ],
   },
   {
     id: 'dames',
@@ -166,7 +188,18 @@ window.GAMES = [
     online: true,
     players: '2',
     genre: 'Réflexion',
-    settings: [],
+    settings: [
+      {
+        key: 'mode',
+        label: 'Mode solo',
+        type: 'select',
+        options: [
+          { value: 'ai', label: 'Contre l’IA' },
+          { value: 'hotseat', label: '2 joueurs (même écran)' },
+        ],
+        default: 'ai',
+      },
+    ],
   },
   {
     id: 'solitaire',

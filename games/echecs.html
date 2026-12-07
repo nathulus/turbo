@@ -16,9 +16,6 @@ h1{margin:0}
 .sq.sel{outline:3px solid #ffe566;outline-offset:-3px}
 .sq.move{box-shadow:inset 0 0 0 999px #6db36a55}
 .sq.last{box-shadow:inset 0 0 0 999px #e8c44a44}
-.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-button{font:inherit;border:0;border-radius:10px;padding:12px 14px;cursor:pointer;font-weight:800;background:#e8c44a;color:#221;min-height:44px}
-button.ghost{background:#3a2d22;color:#fff}
 </style>
 </head>
 <body>
@@ -26,10 +23,6 @@ button.ghost{background:#3a2d22;color:#fff}
 <h1>Échecs</h1>
 <div id="status">Blancs à jouer</div>
 <div class="board" id="board"></div>
-<div class="actions">
-  <button id="restart">Nouvelle partie</button>
-  <button class="ghost" id="modeBtn">Mode : IA</button>
-</div>
 <script src="party-net.js"></script>
 <script>
 const U={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
@@ -201,8 +194,6 @@ function onNet(msg){
   }
 }
 if(online){
-  $('restart').style.display='none';
-  $('modeBtn').style.display='none';
   const s=session||{};
   net=PartyNet.connectParty({
     rejoin:true,
@@ -214,9 +205,6 @@ if(online){
   board=startPos();turn='w';sel=null;moves=[];over='';last=null;render();
   $('status').textContent='Connexion…';
 } else {
-  $('restart').onclick=fresh;
-  $('modeBtn').onclick=()=>{mode=mode==='ai'?'hotseat':'ai';$('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');fresh()};
-  $('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');
   fresh();
 }
 </script>
