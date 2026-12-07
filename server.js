@@ -85,17 +85,27 @@ function broadcastPresence() {
   }
 }
 
+const PARTY_GAMES = new Set(['puissance-4', 'echecs', 'dames']);
+
 function lobbyOf(room) {
   return {
     max: room.max,
     started: room.started,
-    players: room.players.map((p) => ({ id: p.id, name: p.name, slot: p.slot })),
+    game: room.game || 'turbo-foot',
+    players: room.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      slot: p.slot,
+      ready: !!p.ready,
+      connected: !p.disconnected,
+    })),
   };
 }
 
 function broadcast(room, data, exceptWs) {
   for (const p of room.players) {
-    if (p.ws !== exceptWs) send(p.ws, data);
+    if (!p.ws || p.ws === exceptWs || p.disconnected) continue;
+    send(p.ws, data);
   }
 }
 
@@ -144,6 +154,24 @@ function leave(ws) {
   const idx = room.players.findIndex((p) => p.ws === ws);
   if (idx < 0) return;
   const leaving = room.players[idx];
+  /* Pendant une partie démarrée : garde le slot pour rejoin (navigation salon → jeu) */
+  if (room.started && leaving.id) {
+    leaving.disconnected = true;
+    leaving.ws = null;
+    ws.roomCode = null;
+    broadcast(room, { type: 'lobby', lobby: lobbyOf(room) });
+    clearTimeout(leaving.rejoinTimer);
+    leaving.rejoinTimer = setTimeout(() => {
+      const r = rooms.get(code);
+      if (!r) return;
+      const i = r.players.findIndex((p) => p.id === leaving.id);
+      if (i < 0 || !r.players[i].disconnected) return;
+      r.players.splice(i, 1);
+      if (!r.players.length) rooms.delete(code);
+      else broadcast(r, { type: 'lobby', lobby: lobbyOf(r) });
+    }, 45000);
+    return;
+  }
   room.players.splice(idx, 1);
   ws.roomCode = null;
   ws.playerId = null;
@@ -376,14 +404,15 @@ wss.on('connection', (ws) => {
         code = makeCode();
       }
       const id = 'p' + (nextId++);
-      const player = { id, name, ws, slot: 0 };
+      const player = { id, name, ws, slot: 0, ready: false };
+      const wantGame = String(msg.game || 'turbo-foot');
       const room = {
         code,
-        max,
+        max: PARTY_GAMES.has(wantGame) ? 2 : max,
         started: false,
         hostId: id,
         players: [player],
-        game: msg.game || 'turbo-foot',
+        game: wantGame,
       };
       rooms.set(code, room);
       ws.roomCode = code;
@@ -416,7 +445,7 @@ wss.on('connection', (ws) => {
         return;
       }
       const id = 'p' + (nextId++);
-      const player = { id, name, ws, slot };
+      const player = { id, name, ws, slot, ready: false };
       room.players.push(player);
       ws.roomCode = code;
       ws.playerId = id;
@@ -426,11 +455,110 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    if (msg.type === 'rejoin') {
+      const code = String(msg.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+      const id = String(msg.id || '');
+      const room = rooms.get(code);
+      if (!room) {
+        send(ws, { type: 'error', text: 'Salon introuvable.' });
+        return;
+      }
+      const player = room.players.find((p) => p.id === id);
+      if (!player) {
+        send(ws, { type: 'error', text: 'Joueur introuvable dans le salon.' });
+        return;
+      }
+      clearTimeout(player.rejoinTimer);
+      if (player.ws && player.ws !== ws && player.ws.readyState === 1) {
+        try { player.ws.close(); } catch (_) {}
+      }
+      player.ws = ws;
+      player.disconnected = false;
+      player.name = cleanName(msg.name || player.name);
+      ws.roomCode = code;
+      ws.playerId = id;
+      if (ws.hubId) setPresence(ws, { status: room.started ? 'playing' : 'lobby', roomCode: code, game: room.game });
+      send(ws, { type: 'rejoined', code, id, slot: player.slot, lobby: lobbyOf(room), game: room.game, started: room.started, hostId: room.hostId });
+      broadcast(room, { type: 'lobby', lobby: lobbyOf(room) }, ws);
+      return;
+    }
+
+    if (msg.type === 'set-game') {
+      const room = rooms.get(ws.roomCode);
+      if (!room || room.started) return;
+      const me = room.players.find((p) => p.ws === ws);
+      if (!me || me.id !== room.hostId) return;
+      const game = String(msg.game || '');
+      if (!PARTY_GAMES.has(game) && game !== 'turbo-foot') {
+        send(ws, { type: 'error', text: 'Jeu non supporté en salon.' });
+        return;
+      }
+      room.game = game;
+      for (const p of room.players) p.ready = p.id === room.hostId ? true : false;
+      if (ws.hubId) setPresence(ws, { status: 'lobby', roomCode: room.code, game });
+      broadcast(room, { type: 'lobby', lobby: lobbyOf(room) });
+      return;
+    }
+
+    if (msg.type === 'ready') {
+      const room = rooms.get(ws.roomCode);
+      if (!room || room.started) return;
+      const me = room.players.find((p) => p.ws === ws);
+      if (!me) return;
+      me.ready = !!msg.ready;
+      broadcast(room, { type: 'lobby', lobby: lobbyOf(room) });
+      return;
+    }
+
+    if (msg.type === 'start-party') {
+      const room = rooms.get(ws.roomCode);
+      if (!room || room.started) return;
+      const me = room.players.find((p) => p.ws === ws);
+      if (!me || me.id !== room.hostId) return;
+      if (room.players.length < 2) {
+        send(ws, { type: 'error', text: 'Il faut 2 joueurs.' });
+        return;
+      }
+      if (!PARTY_GAMES.has(room.game)) {
+        send(ws, { type: 'error', text: 'Choisis Puissance 4, Échecs ou Dames.' });
+        return;
+      }
+      const guestsReady = room.players.every((p) => p.id === room.hostId || p.ready);
+      if (!guestsReady) {
+        send(ws, { type: 'error', text: 'Les joueurs doivent être prêts.' });
+        return;
+      }
+      room.started = true;
+      for (const p of room.players) {
+        if (p.ws && p.ws.hubId) {
+          const u = online.get(p.ws.hubId);
+          if (u) {
+            u.status = 'playing';
+            u.roomCode = room.code;
+            u.game = room.game;
+          }
+        }
+      }
+      broadcastPresence();
+      for (const p of room.players) {
+        send(p.ws, {
+          type: 'party-go',
+          code: room.code,
+          game: room.game,
+          id: p.id,
+          slot: p.slot,
+          hostId: room.hostId,
+          players: room.players.map((x) => ({ id: x.id, name: x.name, slot: x.slot })),
+        });
+      }
+      return;
+    }
+
     if (msg.type === 'toHost') {
       const room = rooms.get(ws.roomCode);
       if (!room) return;
       const host = room.players.find((p) => p.id === room.hostId);
-      if (!host) return;
+      if (!host || !host.ws) return;
       send(host.ws, {
         type: 'from',
         from: ws.playerId,
@@ -456,11 +584,12 @@ wss.on('connection', (ws) => {
       if (!me || me.id !== room.hostId) return;
       room.started = true;
       for (const p of room.players) {
-        if (p.ws.hubId) {
+        if (p.ws && p.ws.hubId) {
           const u = online.get(p.ws.hubId);
           if (u) {
             u.status = 'playing';
             u.roomCode = room.code;
+            u.game = room.game;
           }
         }
       }

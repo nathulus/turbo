@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1630">
 <title>Puissance 4</title>
 <style>
-html,body{height:100%;margin:0;background:#0a1630;color:#e8eefc;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;user-select:none}
-.hub{position:fixed;top:12px;left:12px;font:700 13px system-ui;color:#fff;text-decoration:none;background:#132247;padding:8px 12px;border-radius:10px}
+html,body{height:100%;margin:0;background:#0a1630;color:#e8eefc;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;user-select:none;padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom));box-sizing:border-box}
+.hub{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;font:700 13px system-ui;color:#fff;text-decoration:none;background:#132247;padding:8px 12px;border-radius:10px;z-index:5}
 h1{margin:0;letter-spacing:.04em}
-#status{min-height:1.4em;font-weight:700}
-.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;background:#1d4ed8;padding:14px;border-radius:18px;width:min(92vw,420px);box-shadow:0 16px 40px #0007}
-.cell{aspect-ratio:1;border-radius:50%;background:#0b1f4a;cursor:pointer;border:0;padding:0}
+#status{min-height:1.4em;font-weight:700;text-align:center}
+.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1.5vw,8px);background:#1d4ed8;padding:clamp(10px,3vw,14px);border-radius:18px;width:min(92vw,420px);box-shadow:0 16px 40px #0007}
+.cell{aspect-ratio:1;border-radius:50%;background:#0b1f4a;cursor:pointer;border:0;padding:0;min-height:36px}
 .cell.r{background:#ef4444}.cell.y{background:#fbbf24}
-.cell:hover{filter:brightness(1.15)}
-.actions{display:flex;gap:8px}
-button.act{font:inherit;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:800;background:#fbbf24;color:#111}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button.act{font:inherit;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;font-weight:800;background:#fbbf24;color:#111;min-height:44px}
 button.ghost{background:#24345f;color:#fff}
 </style>
 </head>
@@ -27,17 +27,31 @@ button.ghost{background:#24345f;color:#fff}
   <button class="act" id="restart">Nouvelle partie</button>
   <button class="act ghost" id="modeBtn">Mode : IA</button>
 </div>
+<script src="party-net.js"></script>
 <script>
 const COLS=7,ROWS=6;
 const q=new URLSearchParams(location.search);
-let mode=q.get('mode')==='hotseat'?'hotseat':'ai';
+const session=PartyNet.loadSession();
+const online=!!(q.get('code')&&q.get('id'))||!!(session&&session.game==='puissance-4');
+let mode=online?'online':(q.get('mode')==='hotseat'?'hotseat':'ai');
 let board,turn,over,lock;
+let net=null,mySlot=0,isHost=false;
 const $=id=>document.getElementById(id);
-function fresh(){
+function fresh(silent){
   board=Array.from({length:ROWS},()=>Array(COLS).fill(0));
   turn=1;over=false;lock=false;
-  $('status').textContent=mode==='ai'?'À toi · rouge':'Joueur 1 · rouge';
+  statusLine();
   render();
+  if(online&&isHost&&!silent) broadcastState();
+}
+function statusLine(){
+  if(over)return;
+  if(mode==='online'){
+    const mine=mySlot===0?1:2;
+    $('status').textContent=turn===mine?'À toi':'Adversaire…';
+    return;
+  }
+  $('status').textContent=mode==='ai'?(turn===1?'À toi · rouge':'IA…'):(turn===1?'Joueur 1 · rouge':'Joueur 2 · jaune');
 }
 function render(){
   const el=$('board');el.innerHTML='';
@@ -82,13 +96,11 @@ function evalBoard(p){
   for(let c=0;c<COLS;c++)for(let r=0;r<ROWS-3;r++)s+=scoreWindow([0,1,2,3].map(i=>board[r+i][c]),p);
   for(let r=0;r<ROWS-3;r++)for(let c=0;c<COLS-3;c++)s+=scoreWindow([0,1,2,3].map(i=>board[r+i][c+i]),p);
   for(let r=3;r<ROWS;r++)for(let c=0;c<COLS-3;c++)s+=scoreWindow([0,1,2,3].map(i=>board[r-i][c+i]),p);
-  for(let r=0;r<ROWS;r++)if(board[r][3]===p)s+=6;
   return s;
 }
 function validCols(){return [...Array(COLS).keys()].filter(c=>!board[0][c])}
 function minimax(depth,alpha,beta,maxi){
-  const p=2;
-  if(wins(2))return 1e6+depth;if(wins(1))return -1e6-depth;if(full()||depth===0)return evalBoard(p);
+  if(wins(2))return 1e6+depth;if(wins(1))return -1e6-depth;if(full()||depth===0)return evalBoard(2);
   const cols=validCols();
   if(maxi){
     let best=-Infinity;
@@ -114,8 +126,26 @@ function aiMove(){
   return choice;
 }
 function finish(msg){over=true;$('status').textContent=msg;render()}
+function applyCol(col,p,fromNet){
+  if(over||board[0][col])return false;
+  const row=drop(col,p);if(row<0)return false;
+  render();
+  if(wins(p)){finish(p===1?'Rouge gagne !':'Jaune gagne !');return true}
+  if(full()){finish('Match nul');return true}
+  turn=3-p;
+  statusLine();
+  if(!fromNet&&online) broadcastState(col);
+  return true;
+}
 function play(col){
-  if(over||lock||board[0][col])return;
+  if(over||lock)return;
+  if(mode==='online'){
+    const mine=mySlot===0?1:2;
+    if(turn!==mine)return;
+    applyCol(col,mine,false);
+    return;
+  }
+  if(board[0][col])return;
   const row=drop(col,turn);if(row<0)return;
   render();
   if(wins(turn))return finish(turn===1?'Rouge gagne !':'Jaune gagne !');
@@ -129,18 +159,54 @@ function play(col){
       if(full())return finish('Match nul');
       turn=1;lock=false;$('status').textContent='À toi · rouge';
     },180);
-  } else {
-    $('status').textContent=turn===1?(mode==='ai'?'À toi · rouge':'Joueur 1 · rouge'):'Joueur 2 · jaune';
-  }
+  } else statusLine();
 }
-$('restart').onclick=fresh;
-$('modeBtn').onclick=()=>{
-  mode=mode==='ai'?'hotseat':'ai';
+function broadcastState(lastCol){
+  if(!net)return;
+  const payload={t:'p4',board,turn,over,lastCol,status:$('status').textContent};
+  if(isHost) net.send({type:'toAll',payload});
+  else net.send({type:'toHost',payload});
+}
+function onNet(msg){
+  if(msg.type==='from'&&msg.payload&&msg.payload.t==='p4'){
+    const p=msg.payload;
+    board=p.board;turn=p.turn;over=!!p.over;
+    $('status').textContent=p.status||'';
+    render();
+    if(isHost&&msg.from){ net.send({type:'toAll',payload:p}); }
+  }
+  if(msg.type==='rejoined'){
+    mySlot=msg.slot;isHost=msg.id===msg.hostId||msg.slot===0;
+    if(isHost){net.send({type:'started'});fresh(true);broadcastState()}
+    else $('status').textContent='Connecté · en attente';
+  }
+  if(msg.type==='error')$('status').textContent=msg.text;
+}
+if(online){
+  $('modeBtn').style.display='none';
+  $('restart').style.display='none';
+  const s=session||{};
+  const code=q.get('code')||s.code;
+  const id=q.get('id')||s.id;
+  const name=q.get('pseudo')||s.name||'Joueur';
+  isHost=(q.get('role')==='host')||(s.hostId&&s.id===s.hostId);
+  mySlot=s.slot!=null?s.slot:(isHost?0:1);
+  net=PartyNet.connectParty({
+    rejoin:true,code,id,name,
+    onMessage:onNet,
+  });
+  $('status').textContent='Connexion…';
+  board=Array.from({length:ROWS},()=>Array(COLS).fill(0));turn=1;render();
+} else {
+  $('restart').onclick=fresh;
+  $('modeBtn').onclick=()=>{
+    mode=mode==='ai'?'hotseat':'ai';
+    $('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');
+    fresh();
+  };
   $('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');
   fresh();
-};
-$('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');
-fresh();
+}
 </script>
 </body>
 </html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1024">
+<title>Salon — Arcade Hub</title>
+<style>
+:root{--bg:#070b16;--card:#121a2c;--line:#ffffff18;--text:#eef3ff;--muted:#9aa6bf;--accent:#4ea1ff;--ok:#3ddc84}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
+body{display:flex;flex-direction:column;min-height:100dvh;padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.hub{align-self:flex-start;font:700 13px system-ui;color:#fff;text-decoration:none;background:#1a2240;padding:8px 12px;border-radius:10px}
+h1{margin:18px 0 6px;font-size:clamp(28px,8vw,40px);letter-spacing:.04em}
+.sub{color:var(--muted);font-weight:600;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:14px;width:min(520px,100%);margin:0 auto}
+.code{font-size:clamp(36px,12vw,56px);font-weight:900;letter-spacing:.2em;text-align:center;color:var(--accent)}
+label{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
+select,input,button{font:inherit}
+select,input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0a1020;color:var(--text)}
+.cta{border:0;border-radius:14px;padding:14px;cursor:pointer;font-weight:900;font-size:18px;background:linear-gradient(180deg,#fff,#8ec5ff);color:#041018}
+.cta:disabled{opacity:.45;cursor:not-allowed}
+.ghost{border:1px solid var(--line);background:#ffffff08;color:var(--text);border-radius:12px;padding:12px;cursor:pointer;font-weight:700}
+.players{display:grid;gap:8px}
+.player{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:#ffffff08}
+.player .tag{font-size:12px;font-weight:800;text-transform:uppercase;color:var(--muted)}
+.player .tag.ok{color:var(--ok)}
+.player .tag.wait{color:#ffb020}
+.status{min-height:1.2em;font-weight:700;color:var(--ok);text-align:center}
+.status.err{color:#ff7a7a}
+.game-pick{display:grid;grid-template-columns:1fr;gap:8px}
+@media(min-width:520px){.game-pick{grid-template-columns:1fr 1fr 1fr}}
+.game-pick button{border:1px solid var(--line);background:#0a1020;color:var(--text);border-radius:12px;padding:12px 10px;cursor:pointer;font-weight:800}
+.game-pick button.on{border-color:var(--accent);background:#4ea1ff22}
+</style>
+</head>
+<body>
+<a class="hub" href="../index.html">⬅ Lanceur</a>
+<h1>Salon</h1>
+<p class="sub" id="sub">Crée un code ou rejoins un ami</p>
+<div class="card" id="card"></div>
+<p class="status" id="status"></p>
+<script src="party-net.js"></script>
+<script>
+const GAMES = [
+  { id:'puissance-4', name:'Puissance 4' },
+  { id:'echecs', name:'Échecs' },
+  { id:'dames', name:'Dames' },
+];
+const q = new URLSearchParams(location.search);
+const isHost = q.get('host') === '1' || (!q.get('join') && !q.get('code'));
+const joinCode = (q.get('join') || q.get('code') || '').toUpperCase();
+let gameId = q.get('game') || 'puissance-4';
+if (!GAMES.some(g => g.id === gameId)) gameId = 'puissance-4';
+const name = (q.get('pseudo') || localStorage.getItem('arcade-pseudo') || 'Joueur').trim().slice(0, 12) || 'Joueur';
+const $ = (id) => document.getElementById(id);
+let net = null;
+let myId = null;
+let lobby = null;
+let ready = false;
+
+function setStatus(t, err){
+  $('status').textContent = t || '';
+  $('status').className = 'status' + (err ? ' err' : '');
+}
+function gameName(id){
+  return (GAMES.find(g => g.id === id) || {}).name || id;
+}
+function render(){
+  const host = isHost;
+  const players = (lobby && lobby.players) || [];
+  const code = (lobby && net && net.code) || joinCode || '————';
+  const currentGame = (lobby && lobby.game) || gameId;
+  $('sub').textContent = host
+    ? 'Choisis le jeu, partage le code, lance quand tout le monde est prêt'
+    : 'Vérifie le jeu choisi par l’hôte, puis mets-toi prêt';
+
+  let html = `<div class="code">${code}</div>`;
+  if (host){
+    html += `<div class="game-pick" id="gamePick">`;
+    for (const g of GAMES){
+      html += `<button type="button" data-game="${g.id}" class="${g.id===currentGame?'on':''}">${g.name}</button>`;
+    }
+    html += `</div>`;
+  } else {
+    html += `<p style="text-align:center;font-weight:800;font-size:18px">Jeu : ${gameName(currentGame)}</p>`;
+  }
+  html += `<div class="players">`;
+  if (!players.length) html += `<div class="player"><span>En attente…</span><span class="tag wait">—</span></div>`;
+  for (const p of players){
+    const you = p.id === myId ? ' (toi)' : '';
+    const tag = p.ready ? '<span class="tag ok">Prêt</span>' : '<span class="tag wait">Pas prêt</span>';
+    html += `<div class="player"><span>${p.name}${you}</span>${tag}</div>`;
+  }
+  html += `</div>`;
+  if (host){
+    html += `<button class="cta" id="btnStart" ${players.length<2?'disabled':''}>Lancer la partie</button>`;
+    html += `<button class="ghost" id="btnReadyHost">${ready?'Pas prêt':'Je suis prêt'}</button>`;
+  } else {
+    html += `<button class="cta" id="btnReady">${ready?'Pas prêt':'Je suis prêt'}</button>`;
+  }
+  $('card').innerHTML = html;
+
+  const pick = $('gamePick');
+  if (pick) pick.onclick = (e) => {
+    const btn = e.target.closest('button[data-game]');
+    if (!btn || !net) return;
+    gameId = btn.dataset.game;
+    net.send({ type:'set-game', game: gameId });
+  };
+  const br = $('btnReady');
+  if (br) br.onclick = () => {
+    ready = !ready;
+    net.send({ type:'ready', ready });
+    render();
+  };
+  const brh = $('btnReadyHost');
+  if (brh) brh.onclick = () => {
+    ready = !ready;
+    net.send({ type:'ready', ready });
+    render();
+  };
+  const bs = $('btnStart');
+  if (bs) bs.onclick = () => net.send({ type:'start-party' });
+}
+
+function go(msg){
+  PartyNet.saveSession({
+    code: msg.code,
+    id: msg.id,
+    slot: msg.slot,
+    hostId: msg.hostId,
+    game: msg.game,
+    name,
+    players: msg.players,
+  });
+  const role = msg.id === msg.hostId ? 'host' : 'guest';
+  location.href = `${msg.game}.html?from=launcher&code=${encodeURIComponent(msg.code)}&id=${encodeURIComponent(msg.id)}&role=${role}&pseudo=${encodeURIComponent(name)}`;
+}
+
+net = PartyNet.connectParty({
+  host: isHost && !joinCode,
+  code: joinCode || undefined,
+  game: gameId,
+  name,
+  onMessage(msg){
+    if (msg.type === 'error'){ setStatus(msg.text || 'Erreur', true); return; }
+    if (msg.type === 'created' || msg.type === 'joined'){
+      myId = msg.id;
+      lobby = msg.lobby;
+      if (isHost) net.send({ type:'ready', ready: true });
+      ready = !!isHost;
+      setStatus(msg.type === 'created' ? 'Salon créé' : 'Salon rejoint');
+      render();
+      return;
+    }
+    if (msg.type === 'lobby'){
+      lobby = msg.lobby;
+      const me = (lobby.players || []).find(p => p.id === myId);
+      if (me) ready = !!me.ready;
+      render();
+      return;
+    }
+    if (msg.type === 'party-go'){
+      setStatus('Lancement…');
+      go(msg);
+      return;
+    }
+    if (msg.type === 'host-left'){
+      setStatus(msg.text || 'Hôte parti', true);
+    }
+  },
+  onClose(){
+    setStatus('Déconnecté du salon', true);
+  },
+});
+
+if (!isHost && !joinCode){
+  $('card').innerHTML = `
+    <label>Code du salon
+      <input id="joinIn" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.18em;text-align:center;font-weight:800">
+    </label>
+    <button class="cta" id="btnJoin">Rejoindre</button>`;
+  $('btnJoin').onclick = () => {
+    const code = ($('joinIn').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+    if (code.length !== 4){ setStatus('Code à 4 caractères', true); return; }
+    location.href = `salon.html?join=${code}&pseudo=${encodeURIComponent(name)}`;
+  };
+} else {
+  render();
+  setStatus(isHost ? 'Connexion…' : 'Connexion au salon…');
+}
+</script>
+</body>
+</html>
