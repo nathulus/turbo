@@ -9,232 +9,228 @@
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#05070d;
-  --text:#f4f7ff;
-  --muted:#9aa8c7;
+  --bg:#06080f;
+  --text:#f3f6ff;
+  --muted:#93a0bd;
   --accent:#4c9bff;
   --accent2:#ff9a3c;
-  --panel:rgba(8,12,22,.72);
+  --panel:rgba(10,14,24,.82);
   --line:rgba(255,255,255,.12);
   --ok:#3ddc84;
+  --radius:16px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:Rajdhani,system-ui,sans-serif}
-body{overflow:hidden}
+body{overflow:auto}
 button,input,select{font:inherit}
+button:disabled{opacity:.4;cursor:not-allowed}
+.hide{display:none!important}
 
-/* ===== STAGE ===== */
-.stage{position:relative;height:100dvh;width:100%;overflow:hidden;isolation:isolate}
+.stage{
+  position:relative;min-height:100dvh;width:100%;
+  display:flex;flex-direction:column;isolation:isolate;
+}
 
 .bg{
-  position:absolute;inset:0;z-index:0;
-  background-size:cover;background-position:center top;
-  transform:scale(1.08);
-  filter:saturate(1.15) contrast(1.05);
-  transition:opacity .55s ease, transform 8s ease;
-  animation:ken 18s ease-in-out infinite alternate;
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:#0a101c center 30%/cover no-repeat;
+  transition:filter .35s ease;
+  filter:saturate(1.1) contrast(1.05);
+}
+.bg::before,.bg::after{content:"";position:absolute;inset:0}
+.bg::before{
+  background:
+    linear-gradient(105deg, #06080ff5 0%, #06080fcc 36%, #06080f66 58%, #06080ff0 100%),
+    linear-gradient(180deg, #06080f88 0%, transparent 26%, #06080f 86%);
 }
 .bg::after{
-  content:"";position:absolute;inset:0;
-  background:
-    linear-gradient(90deg, #05070df2 0%, #05070d88 38%, #05070d55 62%, #05070de8 100%),
-    linear-gradient(180deg, #05070d66 0%, transparent 28%, #05070dcc 72%, #05070d 100%);
-}
-@keyframes ken{
-  from{transform:scale(1.08) translate3d(0,0,0)}
-  to{transform:scale(1.16) translate3d(-2%, -1%, 0)}
-}
-
-.noise{
-  position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
-  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background:radial-gradient(ellipse 70% 50% at 70% 35%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%);
+  opacity:.9;
 }
 
 .ui{
-  position:relative;z-index:2;height:100%;
-  display:grid;grid-template-rows:auto 1fr auto;
-  padding:22px clamp(18px,3vw,40px) 18px;
+  position:relative;z-index:1;
+  width:min(1240px,100%);
+  margin:0 auto;
+  padding:20px clamp(16px,3vw,28px) 24px;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;
   gap:18px;
+  min-height:100dvh;
 }
 
-/* ===== TOP ===== */
 .top{
-  display:flex;align-items:center;justify-content:space-between;gap:16px;
-  animation:inDown .6s ease both;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
-@keyframes inDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
-
 .brand{
-  font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(22px,3vw,34px);
-  letter-spacing:.14em;line-height:1;text-transform:uppercase;
+  font-family:Orbitron,sans-serif;font-weight:900;
+  font-size:clamp(20px,2.6vw,28px);letter-spacing:.12em;text-transform:uppercase;line-height:1;
 }
 .brand em{
   font-style:normal;
-  background:linear-gradient(100deg,var(--accent),#fff 42%,var(--accent2));
+  background:linear-gradient(100deg,var(--accent),#fff 45%,var(--accent2));
   -webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .brand small{
-  display:block;margin-top:4px;font-family:Rajdhani,sans-serif;font-weight:600;
-  font-size:12px;letter-spacing:.28em;color:var(--muted);text-transform:uppercase;
+  display:block;margin-top:5px;font-family:Rajdhani,sans-serif;font-weight:600;
+  font-size:11px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase;
 }
-
 .chip{
-  display:inline-flex;align-items:center;gap:8px;
-  padding:8px 14px;border:1px solid var(--line);border-radius:999px;
-  background:rgba(0,0,0,.35);backdrop-filter:blur(10px);
-  color:var(--muted);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;
+  display:inline-flex;align-items:center;gap:8px;padding:7px 12px;
+  border:1px solid var(--line);border-radius:999px;background:rgba(0,0,0,.4);
+  color:var(--muted);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;
 }
-.chip i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok);animation:pulse 1.8s ease infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
 
-/* ===== MAIN ===== */
 .main{
-  display:grid;grid-template-columns:1.35fr .85fr;gap:clamp(16px,3vw,36px);
-  align-items:end;min-height:0;
+  display:grid;
+  grid-template-columns:minmax(0,1.2fr) minmax(280px,360px);
+  gap:20px;
+  align-items:stretch;
+  min-height:0;
 }
-@media (max-width:980px){
-  body{overflow:auto}
-  .stage,.ui{height:auto;min-height:100dvh}
-  .main{grid-template-columns:1fr;align-items:stretch}
+@media (max-width:900px){
+  .main{grid-template-columns:1fr}
 }
 
-.hero{display:flex;flex-direction:column;justify-content:flex-end;gap:14px;min-width:0;padding-bottom:8px;animation:inLeft .7s .05s ease both}
-@keyframes inLeft{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
-
+.hero{
+  display:flex;flex-direction:column;justify-content:flex-end;gap:12px;
+  min-width:0;padding:8px 4px 4px;
+}
 .meta{display:flex;flex-wrap:wrap;gap:8px}
 .pill{
-  padding:6px 10px;border-radius:6px;font-weight:700;font-size:12px;letter-spacing:.1em;
-  text-transform:uppercase;border:1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  background:color-mix(in srgb, var(--accent) 18%, transparent);color:#fff;
+  padding:5px 10px;border-radius:999px;font-weight:700;font-size:12px;letter-spacing:.08em;
+  text-transform:uppercase;border:1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  background:color-mix(in srgb, var(--accent) 16%, transparent);
 }
-.pill.soft{border-color:var(--line);background:rgba(255,255,255,.06);color:var(--muted)}
-
+.pill.soft{border-color:var(--line);background:rgba(255,255,255,.05);color:var(--muted)}
 .hero h1{
   font-family:Orbitron,sans-serif;font-weight:900;
-  font-size:clamp(40px,7vw,84px);line-height:.92;letter-spacing:.02em;
-  text-transform:uppercase;text-shadow:0 10px 40px #000a;
-  max-width:12ch;
+  font-size:clamp(34px,5.5vw,64px);line-height:.95;letter-spacing:.02em;
+  text-transform:uppercase;text-shadow:0 8px 28px #000a;
 }
 .hero p{
-  max-width:46ch;color:#d5def5;font-size:clamp(16px,2vw,20px);font-weight:600;line-height:1.35;
-  text-shadow:0 2px 16px #0008;
+  max-width:42ch;color:#d7dff3;font-size:clamp(15px,1.7vw,18px);
+  font-weight:600;line-height:1.4;text-shadow:0 2px 12px #0008;
 }
 
-/* ===== SIDE PANEL ===== */
 .panel{
-  background:var(--panel);border:1px solid var(--line);border-radius:18px;
-  backdrop-filter:blur(18px);padding:18px;display:grid;gap:12px;align-content:start;
-  box-shadow:0 24px 60px #0008;animation:inRight .7s .1s ease both;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  backdrop-filter:blur(16px);padding:16px;display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 18px 48px #0007;max-height:min(70dvh,640px);overflow:auto;
 }
-@keyframes inRight{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
-.panel h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.panel h2{
+  font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;
+}
+.panel-body{display:flex;flex-direction:column;gap:12px}
 
-.cover-mini{
-  width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid var(--line);
-  background:#0a101c center/cover no-repeat;position:relative;
-}
-.cover-mini::after{
-  content:"";position:absolute;inset:0;
-  background:linear-gradient(180deg,transparent 40%,#0009);
-}
-
-label{display:grid;gap:6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+label{display:grid;gap:6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 input,select{
-  width:100%;padding:12px 12px;border-radius:10px;border:1px solid var(--line);
-  background:rgba(0,0,0,.45);color:var(--text);outline:none;
+  width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(0,0,0,.4);color:var(--text);outline:none;
 }
-input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent)}
+input:focus,select:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
 
 #settings{display:grid;gap:10px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs{display:none;grid-template-columns:1fr 1fr;gap:8px}
+.tabs.show{display:grid}
 .tabs button{
   border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
-  border-radius:10px;padding:10px;cursor:pointer;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
-  transition:.15s background,.15s border-color,.15s transform;
+  border-radius:10px;padding:10px;cursor:pointer;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
 }
-.tabs button:hover{transform:translateY(-1px);background:rgba(255,255,255,.08)}
+.tabs button:hover{background:rgba(255,255,255,.08)}
 .tabs button.on{
-  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 85%,#fff),var(--accent));
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent));
   border-color:transparent;color:#041018;
 }
 
 .cta{
-  width:100%;border:0;border-radius:12px;padding:14px 16px;cursor:pointer;
-  font-family:Orbitron,sans-serif;font-weight:800;font-size:15px;letter-spacing:.12em;text-transform:uppercase;
-  color:#041018;background:linear-gradient(180deg,#fff, color-mix(in srgb, var(--accent) 70%, #fff));
-  box-shadow:0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 12px 36px color-mix(in srgb, var(--accent) 35%, transparent);
-  transition:.15s transform,.15s filter,.15s box-shadow;
+  width:100%;border:0;border-radius:12px;padding:13px 14px;cursor:pointer;
+  font-family:Orbitron,sans-serif;font-weight:800;font-size:14px;letter-spacing:.1em;text-transform:uppercase;
+  color:#041018;background:linear-gradient(180deg,#fff, color-mix(in srgb, var(--accent) 65%, #fff));
+  box-shadow:0 10px 28px color-mix(in srgb, var(--accent) 30%, transparent);
+  transition:transform .12s ease, filter .12s ease;
 }
-.cta:hover{transform:translateY(-2px) scale(1.01);filter:brightness(1.05)}
-.cta:active{transform:translateY(0) scale(.99)}
-.alt{
-  width:100%;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;
-  border-radius:12px;padding:12px;cursor:pointer;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
-}
-.alt:hover{background:rgba(255,255,255,.1)}
+.cta:hover{transform:translateY(-1px);filter:brightness(1.04)}
+.cta:active{transform:none}
 
-.hint{font-size:13px;color:var(--muted);line-height:1.4;font-weight:600}
-.status{min-height:1.2em;font-size:14px;font-weight:700;color:var(--ok)}
+.hint{font-size:13px;color:var(--muted);line-height:1.35;font-weight:600}
+.status{min-height:1.15em;font-size:13px;font-weight:700;color:var(--ok)}
 .status.err{color:#ff7a7a}
-.codeBox{display:none;padding:12px;border-radius:12px;border:1px dashed var(--line);text-align:center;background:rgba(0,0,0,.35)}
-.codeBox .code{font-family:Orbitron,sans-serif;font-size:34px;letter-spacing:.28em;color:var(--accent);margin-top:4px}
+.codeBox{display:none;padding:12px;border-radius:12px;border:1px dashed var(--line);text-align:center;background:rgba(0,0,0,.3)}
+.codeBox .code{font-family:Orbitron,sans-serif;font-size:28px;letter-spacing:.24em;color:var(--accent);margin-top:4px}
 
-/* ===== LIBRARY STRIP ===== */
-.library{
-  display:grid;gap:10px;animation:inUp .7s .15s ease both;
+.library{display:grid;gap:10px}
+.library-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
 }
-@keyframes inUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
-.library > span{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.library-head span{
+  font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+}
+.library-head em{font-style:normal;color:var(--muted);font-size:12px;font-weight:600}
 
 .rail{
-  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(148px,1fr);
-  gap:12px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory;
-  scrollbar-width:thin;scrollbar-color:#ffffff33 transparent;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px;
 }
+@media (max-width:900px){
+  .rail{
+    grid-template-columns:none;
+    grid-auto-flow:column;
+    grid-auto-columns:minmax(200px,70vw);
+    overflow-x:auto;
+    padding-bottom:6px;
+    scroll-snap-type:x mandatory;
+    scrollbar-width:thin;
+  }
+}
+
 .tile{
-  position:relative;scroll-snap-align:start;border:0;padding:0;cursor:pointer;
-  border-radius:14px;overflow:hidden;aspect-ratio:3/4;color:#fff;text-align:left;
-  background:#0b1220 center/cover no-repeat;isolation:isolate;
-  transform:translateY(0) scale(1);transition:transform .2s ease, box-shadow .2s ease, outline-color .2s ease;
-  outline:2px solid transparent;outline-offset:2px;
-  box-shadow:0 10px 30px #0006;
+  position:relative;border:1px solid var(--line);padding:0;cursor:pointer;
+  border-radius:14px;overflow:hidden;aspect-ratio:16/10;color:#fff;text-align:left;
+  background:#0b1220;transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  box-shadow:0 8px 22px #0005;scroll-snap-align:start;
+}
+.tile img{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;
+  display:block;
 }
 .tile::before{
   content:"";position:absolute;inset:0;z-index:1;
-  background:linear-gradient(180deg, transparent 35%, #000d 100%);
+  background:linear-gradient(180deg, rgba(0,0,0,.05) 20%, rgba(0,0,0,.82) 100%);
 }
-.tile:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 18px 40px #000a}
+.tile:hover{transform:translateY(-3px);border-color:color-mix(in srgb, var(--gaccent, var(--accent)) 55%, #fff)}
 .tile.on{
-  outline-color:var(--gaccent, var(--accent));
-  box-shadow:0 0 0 1px color-mix(in srgb, var(--gaccent, var(--accent)) 50%, transparent), 0 18px 44px color-mix(in srgb, var(--gaccent, var(--accent)) 28%, transparent);
-  transform:translateY(-8px) scale(1.04);
+  border-color:var(--gaccent, var(--accent));
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--gaccent, var(--accent)) 45%, transparent), 0 14px 30px #0008;
+  transform:translateY(-3px);
 }
-.tile.disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.4)}
-.tile .info{position:absolute;left:12px;right:12px;bottom:12px;z-index:2}
-.tile b{display:block;font-family:Orbitron,sans-serif;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
-.tile small{display:block;margin-top:4px;color:#c9d4ef;font-size:12px;font-weight:600;opacity:.9}
+.tile.disabled{opacity:.4;cursor:not-allowed;transform:none}
+.tile .info{position:absolute;left:12px;right:12px;bottom:11px;z-index:2}
+.tile b{
+  display:block;font-family:Orbitron,sans-serif;font-size:12px;letter-spacing:.05em;text-transform:uppercase;
+}
+.tile small{display:block;margin-top:3px;color:#c7d2ee;font-size:12px;font-weight:600}
 .tile .badge{
   position:absolute;top:10px;left:10px;z-index:2;
-  padding:4px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
-  background:rgba(0,0,0,.55);border:1px solid var(--line);backdrop-filter:blur(8px);
+  padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;
+  background:rgba(0,0,0,.55);border:1px solid var(--line);
 }
 .tile .badge.onl{color:#9dffc0;border-color:#3ddc8455}
-
-@media (max-width:640px){
-  .rail{grid-auto-columns:minmax(132px, 72vw)}
-  .hero h1{font-size:clamp(34px,12vw,54px)}
-}
 </style>
 </head>
 <body>
 <div class="stage">
   <div class="bg" id="bg"></div>
-  <div class="noise"></div>
 
   <div class="ui">
     <header class="top">
       <div class="brand"><em>Arcade</em> Hub<small>Game Launcher</small></div>
-      <div class="chip"><i></i> Prêt à jouer</div>
+      <div class="chip"><i></i> En ligne</div>
     </header>
 
     <div class="main">
@@ -245,41 +241,44 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
       </section>
 
       <aside class="panel">
-        <div class="cover-mini" id="coverMini"></div>
-        <h2>Lancer la partie</h2>
-
-        <label id="pseudoWrap">Pseudo
-          <input id="pseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username">
-        </label>
-
-        <div class="tabs">
-          <button type="button" class="on" id="tabHost">Créer</button>
-          <button type="button" id="tabJoin">Rejoindre</button>
-        </div>
-
-        <div id="hostPane">
-          <div id="settings"></div>
-          <button class="cta" id="btnHost" type="button">Jouer</button>
-          <div class="codeBox" id="codeBox">
-            <div class="hint">Code à partager</div>
-            <div class="code" id="roomCode">----</div>
-          </div>
-        </div>
-
-        <div id="joinPane" style="display:none">
-          <label>Code de partie
-            <input id="joinCode" maxlength="4" placeholder="ABCD" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.18em;text-align:center;font-weight:800">
+        <h2>Partie</h2>
+        <div class="panel-body">
+          <label id="pseudoWrap">Pseudo
+            <input id="pseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username">
           </label>
-          <button class="cta" id="btnJoin" type="button">Rejoindre</button>
-        </div>
 
-        <div class="status" id="status"></div>
-        <p class="hint" id="gameHint"></p>
+          <div class="tabs" id="modeTabs">
+            <button type="button" class="on" id="tabHost">Créer</button>
+            <button type="button" id="tabJoin">Rejoindre</button>
+          </div>
+
+          <div id="hostPane">
+            <div id="settings"></div>
+            <button class="cta" id="btnHost" type="button">Jouer</button>
+            <div class="codeBox" id="codeBox">
+              <div class="hint">Code à partager</div>
+              <div class="code" id="roomCode">----</div>
+            </div>
+          </div>
+
+          <div id="joinPane" hidden>
+            <label>Code de partie
+              <input id="joinCode" maxlength="4" placeholder="ABCD" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.18em;text-align:center;font-weight:800">
+            </label>
+            <button class="cta" id="btnJoin" type="button">Rejoindre</button>
+          </div>
+
+          <div class="status" id="status"></div>
+          <p class="hint" id="gameHint"></p>
+        </div>
       </aside>
     </div>
 
     <section class="library">
-      <span>Bibliothèque</span>
+      <div class="library-head">
+        <span>Bibliothèque</span>
+        <em id="libCount"></em>
+      </div>
       <div class="rail" id="gameList"></div>
     </section>
   </div>
@@ -291,6 +290,7 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let selectedId = params.get('game') || (GAMES.find(g => !g.disabled) || GAMES[0]).id;
 let mode = 'host';
+const settingValues = {};
 
 try {
   const saved = localStorage.getItem('arcade-pseudo');
@@ -307,17 +307,27 @@ function setStatus(text, err){
 function syncOnlineUI(){
   const g = currentGame();
   const online = !!g.online;
+  $('modeTabs').classList.toggle('show', online);
   $('tabJoin').disabled = !online;
-  $('tabJoin').style.opacity = online ? '1' : '.45';
-  if (!online && mode === 'join') setMode('host');
+  if (!online && mode !== 'host'){
+    mode = 'host';
+    applyModeUI();
+  }
   $('btnHost').textContent = online ? 'Créer le salon' : 'Jouer';
-  $('pseudoWrap').style.display = online ? 'grid' : 'none';
+  $('pseudoWrap').classList.toggle('hide', !online);
+}
+
+function applyModeUI(){
+  $('tabHost').classList.toggle('on', mode === 'host');
+  $('tabJoin').classList.toggle('on', mode === 'join');
+  $('hostPane').hidden = mode !== 'host';
+  $('joinPane').hidden = mode !== 'join';
+  $('codeBox').style.display = 'none';
 }
 
 function renderFeature(){
   const g = currentGame();
   $('bg').style.backgroundImage = `url("${g.cover}")`;
-  $('coverMini').style.backgroundImage = `url("${g.cover}")`;
   $('title').textContent = g.name;
   $('blurb').textContent = g.blurb || g.tagline;
   $('meta').innerHTML = `
@@ -328,8 +338,23 @@ function renderFeature(){
   $('gameHint').textContent = g.disabled
     ? 'Jeu indisponible pour le moment.'
     : g.tagline;
+  $('libCount').textContent = `${GAMES.length} jeux`;
   document.documentElement.style.setProperty('--accent', g.accent || '#4c9bff');
   document.documentElement.style.setProperty('--accent2', g.accent2 || '#ff9a3c');
+}
+
+function selectGame(id){
+  const g = getGame(id);
+  if (g.disabled){ setStatus('Ce jeu arrive bientôt.', true); return; }
+  rememberSettings();
+  selectedId = id;
+  if (!g.online) mode = 'host';
+  renderGames();
+  renderFeature();
+  renderSettings();
+  applyModeUI();
+  syncOnlineUI();
+  setStatus('');
 }
 
 function renderGames(){
@@ -340,32 +365,33 @@ function renderGames(){
     btn.type = 'button';
     btn.className = 'tile' + (g.id === selectedId ? ' on' : '') + (g.disabled ? ' disabled' : '');
     btn.style.setProperty('--gaccent', g.accent);
-    btn.style.backgroundImage = `url("${g.cover}")`;
+    btn.setAttribute('aria-pressed', g.id === selectedId ? 'true' : 'false');
     btn.innerHTML = `
+      <img src="${g.cover}" alt="" loading="lazy" decoding="async">
       <span class="badge ${g.online ? 'onl' : ''}">${g.online ? 'Online' : 'Solo'}</span>
       <span class="info"><b>${g.name}</b><small>${g.genre || ''}</small></span>
     `;
-    btn.onclick = () => {
-      if (g.disabled){ setStatus('Ce jeu arrive bientôt.', true); return; }
-      selectedId = g.id;
-      renderGames();
-      renderFeature();
-      renderSettings();
-      syncOnlineUI();
-      setStatus('');
-    };
+    btn.onclick = () => selectGame(g.id);
     list.appendChild(btn);
   }
-  renderFeature();
-  syncOnlineUI();
+}
+
+function rememberSettings(){
+  const g = currentGame();
+  if (!settingValues[g.id]) settingValues[g.id] = {};
+  for (const s of (g.settings || [])){
+    const el = $('set_' + s.key);
+    if (el) settingValues[g.id][s.key] = el.value;
+  }
 }
 
 function renderSettings(){
   const g = currentGame();
   const box = $('settings');
   box.innerHTML = '';
+  const saved = settingValues[g.id] || {};
   if (!g.settings || !g.settings.length){
-    box.innerHTML = '<p class="hint">Prêt — aucun réglage requis.</p>';
+    box.innerHTML = '<p class="hint">Aucun réglage — lance directement.</p>';
     return;
   }
   const hostFields = g.settings.filter(s => mode === 'host' || !s.hostOnly);
@@ -373,20 +399,22 @@ function renderSettings(){
     const label = document.createElement('label');
     label.textContent = s.label;
     let input;
+    const value = saved[s.key] ?? s.default ?? '';
     if (s.type === 'select'){
       input = document.createElement('select');
       input.id = 'set_' + s.key;
       for (const o of s.options){
         const opt = document.createElement('option');
         opt.value = o.value; opt.textContent = o.label;
-        if (String(o.value) === String(s.default)) opt.selected = true;
+        if (String(o.value) === String(value)) opt.selected = true;
         input.appendChild(opt);
       }
     } else {
       input = document.createElement('input');
       input.id = 'set_' + s.key;
-      input.value = s.default ?? '';
+      input.value = value;
     }
+    input.addEventListener('change', rememberSettings);
     label.appendChild(input);
     box.appendChild(label);
   }
@@ -395,9 +423,10 @@ function renderSettings(){
 function readSettings(){
   const g = currentGame();
   const out = {};
+  const saved = settingValues[g.id] || {};
   for (const s of (g.settings || [])){
     const el = $('set_' + s.key);
-    out[s.key] = el ? el.value : (s.default ?? '');
+    out[s.key] = el ? el.value : (saved[s.key] ?? s.default ?? '');
   }
   return out;
 }
@@ -412,6 +441,7 @@ function pseudo(){
 function buildGameUrl(extra){
   const g = currentGame();
   if (!g.file) throw new Error('Jeu indisponible');
+  rememberSettings();
   const q = new URLSearchParams({
     from: 'launcher',
     pseudo: pseudo(),
@@ -423,11 +453,7 @@ function buildGameUrl(extra){
 
 function setMode(next){
   mode = next;
-  $('tabHost').classList.toggle('on', mode === 'host');
-  $('tabJoin').classList.toggle('on', mode === 'join');
-  $('hostPane').style.display = mode === 'host' ? 'grid' : 'none';
-  $('joinPane').style.display = mode === 'join' ? 'grid' : 'none';
-  $('codeBox').style.display = 'none';
+  applyModeUI();
   renderSettings();
   syncOnlineUI();
   setStatus('');
@@ -443,9 +469,7 @@ $('btnHost').onclick = () => {
   const g = currentGame();
   if (g.disabled || !g.file){ setStatus('Choisis un jeu disponible.', true); return; }
   try {
-    const url = buildGameUrl({ host: '1' });
-    setStatus('Lancement de ' + g.name + '…');
-    location.href = url;
+    location.href = buildGameUrl({ host: '1' });
   } catch(e){
     setStatus(e.message || 'Impossible de lancer.', true);
   }
@@ -458,9 +482,7 @@ $('btnJoin').onclick = () => {
   const code = ($('joinCode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0, 4);
   if (code.length !== 4){ setStatus('Le code doit faire 4 caractères.', true); return; }
   try {
-    const url = buildGameUrl({ join: code });
-    setStatus('Connexion à la partie…');
-    location.href = url;
+    location.href = buildGameUrl({ join: code });
   } catch(e){
     setStatus(e.message || 'Impossible de rejoindre.', true);
   }
@@ -471,7 +493,10 @@ $('joinCode').addEventListener('keydown', e => {
 });
 
 renderGames();
+renderFeature();
 renderSettings();
+applyModeUI();
+syncOnlineUI();
 </script>
 </body>
 </html>

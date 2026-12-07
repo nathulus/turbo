@@ -1,50 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" role="img" aria-label="Spike Rush">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#1a0f14"/>
-      <stop offset="50%" stop-color="#3a241c"/>
-      <stop offset="100%" stop-color="#6a3a2a"/>
+      <stop offset="55%" stop-color="#4a2c22"/>
+      <stop offset="100%" stop-color="#7a4330"/>
     </linearGradient>
-    <radialGradient id="ring" cx="50%" cy="58%" r="35%">
-      <stop offset="70%" stop-color="#3ad6c400"/>
-      <stop offset="85%" stop-color="#3ad6c466"/>
-      <stop offset="100%" stop-color="#3ad6c422"/>
-    </radialGradient>
     <linearGradient id="spike" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#ff8a95"/>
-      <stop offset="50%" stop-color="#ff4655"/>
+      <stop offset="55%" stop-color="#ff4655"/>
       <stop offset="100%" stop-color="#7a1a24"/>
     </linearGradient>
   </defs>
-  <rect width="600" height="800" fill="url(#bg)"/>
-  <!-- arena floor -->
-  <ellipse cx="300" cy="520" rx="240" ry="110" fill="#2a211c"/>
-  <ellipse cx="300" cy="520" rx="240" ry="110" fill="url(#ring)"/>
-  <ellipse cx="300" cy="520" rx="90" ry="40" fill="none" stroke="#3ad6c4" stroke-width="5" opacity=".9"/>
-  <ellipse cx="300" cy="520" rx="140" ry="62" fill="none" stroke="#3ad6c455" stroke-width="2"/>
-  <!-- walls -->
-  <g opacity=".55">
-    <rect x="40" y="300" width="70" height="180" fill="#d8cfc4"/>
-    <rect x="490" y="280" width="70" height="200" fill="#c9b8a4"/>
-    <rect x="180" y="250" width="50" height="120" fill="#e8dfd4"/>
-  </g>
-  <!-- spike -->
-  <g transform="translate(300 470)">
-    <polygon points="0,-70 28,-10 18,55 -18,55 -28,-10" fill="url(#spike)"/>
-    <polygon points="0,-70 14,-20 0,10 -14,-20" fill="#ffd0d4" opacity=".55"/>
-    <circle cy="8" r="10" fill="#111" opacity=".35"/>
-  </g>
-  <!-- silhouettes -->
-  <g fill="#ff4655" opacity=".75">
-    <rect x="120" y="390" width="22" height="50" rx="4"/>
-    <circle cx="131" cy="378" r="12"/>
-    <rect x="455" y="400" width="22" height="48" rx="4"/>
-    <circle cx="466" cy="388" r="12"/>
-  </g>
-  <!-- muzzle flashes -->
-  <circle cx="150" cy="400" r="8" fill="#ffd34d" opacity=".8"/>
-  <circle cx="480" cy="410" r="7" fill="#ffd34d" opacity=".7"/>
-  <rect x="0" y="620" width="600" height="180" fill="#0b121acc"/>
-  <text x="36" y="724" fill="#fff" font-family="Arial Black, sans-serif" font-size="42" letter-spacing="1">SPIKE RUSH</text>
-  <text x="36" y="760" fill="#3ad6c4" font-family="Arial, sans-serif" font-size="18" font-weight="700">FPS TACTIQUE 3D</text>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <ellipse cx="400" cy="320" rx="260" ry="100" fill="#2a211c"/>
+  <ellipse cx="400" cy="320" rx="260" ry="100" fill="#3ad6c4" fill-opacity="0.15"/>
+  <ellipse cx="400" cy="320" rx="95" ry="36" fill="none" stroke="#3ad6c4" stroke-width="5"/>
+  <rect x="70" y="160" width="70" height="160" fill="#d8cfc4" opacity=".55"/>
+  <rect x="660" y="150" width="70" height="170" fill="#c9b8a4" opacity=".55"/>
+  <rect x="230" y="140" width="48" height="110" fill="#e8dfd4" opacity=".55"/>
+  <polygon points="400,216 426,272 416,330 384,330 374,272" fill="url(#spike)"/>
+  <rect x="150" y="230" width="22" height="48" rx="4" fill="#ff4655" opacity=".8"/>
+  <circle cx="161" cy="218" r="11" fill="#ff4655" opacity=".8"/>
+  <rect x="620" y="240" width="22" height="46" rx="4" fill="#ff4655" opacity=".8"/>
+  <circle cx="631" cy="228" r="11" fill="#ff4655" opacity=".8"/>
+  <circle cx="180" cy="240" r="7" fill="#ffd34d"/>
+  <circle cx="648" cy="248" r="6" fill="#ffd34d"/>
 </svg>
