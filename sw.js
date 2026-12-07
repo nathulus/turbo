@@ -1,5 +1,5 @@
 /* Service worker Arcade Hub — cache app-shell pour PWA */
-const CACHE = 'arcade-hub-v2';
+const CACHE = 'arcade-hub-v3';
 const PRECACHE = [
   '/',
   '/index.html',
@@ -8,7 +8,6 @@ const PRECACHE = [
   '/arcade-hub.js',
   '/turbo-meta.js',
   '/turbo-car3d.js',
-  '/games/salon.html',
   '/games/party-net.js',
   '/assets/icons/icon.svg',
   '/assets/icons/icon-192.png',

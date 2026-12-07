@@ -175,10 +175,18 @@ function onNet(msg){
     render();
     if(isHost&&msg.from){ net.send({type:'toAll',payload:p}); }
   }
+  if(msg.type==='from'&&msg.payload&&msg.payload.t==='need'&&isHost){
+    broadcastState();
+  }
   if(msg.type==='rejoined'){
     mySlot=msg.slot;isHost=msg.id===msg.hostId||msg.slot===0;
-    if(isHost){net.send({type:'started'});fresh(true);broadcastState()}
-    else $('status').textContent='Connecté · en attente';
+    if(isHost){
+      net.send({type:'started'});
+      setTimeout(()=>{fresh(true);broadcastState()},450);
+    } else {
+      $('status').textContent='Connecté · en attente';
+      setTimeout(()=>net.send({type:'toHost',payload:{t:'need'}}),300);
+    }
   }
   if(msg.type==='error')$('status').textContent=msg.text;
 }

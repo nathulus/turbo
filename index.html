@@ -122,17 +122,35 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #hostPane[hidden],#joinPane[hidden]{display:none!important}
 #hostPane .cta,#joinPane .cta{margin-top:auto}
 @media (max-width:900px){
-  body{overflow:auto}
+  body{overflow:auto;-webkit-overflow-scrolling:touch}
   .stage,.ui{height:auto;min-height:100dvh;overflow:visible;padding:12px 12px max(12px,env(safe-area-inset-bottom))}
-  #playView{overflow:visible}
+  #playView{overflow:visible;gap:14px}
   .top{flex-wrap:wrap;gap:10px}
   .top-actions{width:100%;justify-content:flex-start}
-  .top-nav{flex:1;min-width:0;overflow:auto;justify-content:flex-start}
+  .top-nav{flex:1;min-width:0;overflow:auto;justify-content:flex-start;-webkit-overflow-scrolling:touch}
   .btn-nav,.btn-players,.balance-btn{min-height:42px}
-  .main,.main.turbo{grid-template-columns:1fr;overflow:visible;align-items:stretch}
+  .main,.main.turbo{grid-template-columns:1fr;overflow:visible;align-items:stretch;gap:12px}
   #partyPanel{max-height:none;height:auto}
-  .rail{grid-auto-columns:minmax(132px,46vw)}
+  .hero h1{font-size:clamp(40px,14vw,72px)}
+  .hero p{font-size:15px}
+  .library{margin-inline:-4px;padding:12px 10px 10px}
+  .rail{grid-auto-columns:minmax(148px,42vw);gap:10px;padding:4px 4px 10px}
+  .tile{aspect-ratio:16/11;border-radius:14px}
+  .tile b{font-size:17px}
   .cta{min-height:48px}
+  #lobbyGamePick{grid-template-columns:1fr;gap:8px}
+  #lobbyGamePick button{min-height:44px;font-size:14px}
+  .codeBox .code{font-size:clamp(28px,10vw,40px);letter-spacing:.16em}
+}
+@media (max-width:520px){
+  .ui{padding:10px 10px max(10px,env(safe-area-inset-bottom))}
+  .brand{font-size:26px}
+  .top-nav{width:100%;order:3}
+  .btn-nav{padding:9px 10px;font-size:12px;flex:1;justify-content:center}
+  .rail{grid-auto-columns:minmax(136px,70vw)}
+  .tile .badge{font-size:9px;padding:3px 6px}
+  .panel{padding:14px;border-radius:16px}
+  #pwaInstall{font-size:12px}
 }
 
 .hero{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:8px 0 4px;max-width:34rem}
@@ -175,10 +193,14 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .cta{
   width:100%;border:0;border-radius:14px;padding:14px;cursor:pointer;
   font-family:Bebas Neue,sans-serif;font-size:22px;letter-spacing:.08em;text-transform:uppercase;
-  color:#041018;background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--accent) 55%,#fff));
-  box-shadow:0 12px 30px color-mix(in srgb,var(--accent) 25%,transparent);
+  color:#041018;
+  background:
+    linear-gradient(180deg,color-mix(in srgb,var(--accent) 92%,#fff) 0%,var(--accent) 48%,color-mix(in srgb,var(--accent) 70%,#0a1428) 100%);
+  border:1px solid color-mix(in srgb,var(--accent) 55%,#fff);
+  box-shadow:0 12px 28px color-mix(in srgb,var(--accent) 32%,transparent), inset 0 1px 0 rgba(255,255,255,.28);
 }
-.cta:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.cta:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.cta:active{transform:translateY(0);filter:brightness(.96)}
 
 #turboShop{
   background:transparent;border:0;padding:0;box-shadow:none;
@@ -241,32 +263,89 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .status{min-height:1.1em;font-size:13px;font-weight:700;color:var(--ok)}
 .status.err{color:#ff7a7a}
 .codeBox{display:none;padding:12px;border-radius:12px;border:1px dashed var(--line);text-align:center;background:rgba(0,0,0,.25)}
+.codeBox.show{display:block}
 .codeBox .code{font-family:Bebas Neue,sans-serif;font-size:34px;letter-spacing:.2em;color:var(--accent)}
+#lobbyPane{display:none;flex-direction:column;gap:12px;flex:1;min-height:0}
+#lobbyPane.show{display:flex}
+#lobbyPlayers{display:grid;gap:8px}
+#lobbyPlayers .player{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-weight:700;font-size:13px}
+#lobbyPlayers .tag{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--muted)}
+#lobbyPlayers .tag.ok{color:var(--ok)}
+#lobbyPlayers .tag.wait{color:#ffb020}
+#lobbyGamePick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#lobbyGamePick button{border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--text);border-radius:10px;padding:10px 6px;cursor:pointer;font-weight:800;font-size:12px}
+#lobbyGamePick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent)}
+#lobbyActions{display:grid;gap:8px}
+#lobbyActions .cta{margin-top:0}
+.btn-ghost{
+  width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;
+  font-weight:700;font-size:13px;background:rgba(255,255,255,.05);color:var(--text);
+}
 
-.library{display:grid;gap:8px;flex-shrink:0;min-height:0}
-.library-head{display:flex;justify-content:space-between;align-items:center}
-.library-head span,.library-head em{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-style:normal}
+.library{
+  position:relative;
+  display:grid;gap:10px;flex-shrink:0;min-height:0;
+  margin-top:2px;padding:12px 12px 10px;border-radius:18px;
+  background:
+    linear-gradient(180deg,rgba(14,20,34,.92),rgba(7,10,18,.96)),
+    radial-gradient(ellipse 80% 120% at 10% 0%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 55%);
+  border:1px solid rgba(255,255,255,.08);
+  box-shadow:0 -8px 28px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.04);
+}
+.library::after{
+  content:"";pointer-events:none;position:absolute;top:40px;right:0;bottom:8px;width:40px;z-index:3;
+  background:linear-gradient(90deg,transparent,rgba(7,10,18,.95));
+  border-radius:0 16px 16px 0;
+}
+.library-head{display:flex;justify-content:space-between;align-items:center;padding:0 2px}
+.library-head span,.library-head em{
+  font-size:11px;font-weight:800;color:#8b97b0;letter-spacing:.12em;text-transform:uppercase;font-style:normal
+}
+.library-head em{color:color-mix(in srgb,var(--accent) 75%,#9aa6bf)}
 .rail{
-  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(140px,160px);
-  gap:10px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin;
+  position:relative;
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(148px,168px);
+  gap:12px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 6px;
+  scroll-snap-type:x mandatory;scroll-padding-inline:4px;
+  -webkit-overflow-scrolling:touch;touch-action:pan-x;
+  scrollbar-width:none; /* Firefox : pas de barre blanche */
 }
+.rail::-webkit-scrollbar{display:none;width:0;height:0} /* Chrome/Edge/Safari */
 .tile{
-  position:relative;border:1px solid transparent;padding:0;cursor:pointer;border-radius:14px;overflow:hidden;
-  aspect-ratio:16/10;color:#fff;text-align:left;background:#0b1220;
-  transition:transform .18s ease,border-color .18s ease;scroll-snap-align:start;
+  appearance:none;-webkit-appearance:none;
+  position:relative;border:1px solid rgba(255,255,255,.08);padding:0;cursor:pointer;border-radius:16px;overflow:hidden;
+  aspect-ratio:16/10;color:#f4f7ff;text-align:left;background:#0a101c;
+  box-shadow:0 10px 22px rgba(0,0,0,.35);
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;scroll-snap-align:start;
 }
-.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.tile::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.85))}
-.tile:hover{transform:translateY(-2px)}
-.tile.on{border-color:color-mix(in srgb,var(--gaccent,var(--accent)) 70%,#fff)}
-.tile .info{position:absolute;left:10px;right:10px;bottom:10px;z-index:2}
-.tile b{display:block;font-family:Bebas Neue,sans-serif;font-size:18px;letter-spacing:.04em}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.05) contrast(1.04)}
+.tile::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(4,8,16,.05) 20%,rgba(4,8,16,.55) 62%,rgba(4,8,16,.92) 100%),
+    linear-gradient(90deg,color-mix(in srgb,var(--gaccent,var(--accent)) 18%,transparent),transparent 42%);
+}
+.tile::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.55;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+  border-radius:inherit;
+}
+.tile:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--gaccent,var(--accent)) 45%,rgba(255,255,255,.2))}
+.tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tile.on{
+  border-color:color-mix(in srgb,var(--gaccent,var(--accent)) 80%,#fff);
+  box-shadow:0 12px 28px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--gaccent,var(--accent)) 35%,transparent),0 0 24px color-mix(in srgb,var(--gaccent,var(--accent)) 28%,transparent);
+}
+.tile.disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.35)}
+.tile .info{position:absolute;left:11px;right:11px;bottom:10px;z-index:2}
+.tile b{display:block;font-family:Bebas Neue,sans-serif;font-size:19px;letter-spacing:.05em;text-shadow:0 2px 10px #000a}
 .tile small{display:none}
 .tile .badge{
-  position:absolute;top:8px;left:8px;z-index:2;padding:3px 7px;border-radius:999px;font-size:10px;
-  font-weight:800;text-transform:uppercase;background:rgba(0,0,0,.5);
+  position:absolute;top:8px;left:8px;z-index:2;padding:4px 8px;border-radius:999px;font-size:10px;
+  font-weight:800;text-transform:uppercase;letter-spacing:.04em;
+  color:#d7e2f7;background:rgba(6,10,18,.72);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(6px);
 }
-.tile .badge.onl{color:#9dffc0}
+.tile .badge.onl{color:#9dffc0;border-color:rgba(61,220,132,.28);background:rgba(12,40,28,.72)}
 
 .overlay{
   position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
@@ -626,6 +705,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
           <div id="hostPane">
             <div id="settings"></div>
             <button class="cta" id="btnHost" type="button">Jouer</button>
+            <button class="btn-ghost" id="btnSolo" type="button" hidden>Partie solo (IA)</button>
           </div>
 
           <div id="joinPane" hidden>
@@ -635,9 +715,19 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
             <button class="cta" id="btnJoin" type="button">Rejoindre</button>
           </div>
 
-          <div class="codeBox" id="codeBox">
-            <div class="hint">Code</div>
-            <div class="code" id="roomCode">----</div>
+          <div id="lobbyPane">
+            <div class="codeBox show" id="codeBox">
+              <div class="hint">Code du salon</div>
+              <div class="code" id="roomCode">----</div>
+            </div>
+            <div id="lobbyGamePick" hidden></div>
+            <p class="hint" id="lobbyGameLabel" hidden></p>
+            <div id="lobbyPlayers"></div>
+            <div id="lobbyActions">
+              <button class="cta" id="btnStartMatch" type="button" hidden>Lancer la partie</button>
+              <button class="btn-ghost" id="btnReady" type="button" hidden>Je suis prêt</button>
+              <button class="btn-ghost" id="btnLeaveLobby" type="button">Annuler le salon</button>
+            </div>
           </div>
 
           <div class="status" id="status"></div>
@@ -703,10 +793,10 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 <div class="toast-stack" id="toastStack"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="games.js?v=12"></script>
+<script src="games.js?v=13"></script>
 <script src="turbo-meta.js?v=12"></script>
 <script src="turbo-car3d.js?v=12"></script>
-<script src="arcade-hub.js?v=12"></script>
+<script src="arcade-hub.js?v=13"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -759,8 +849,10 @@ if (playerPseudo){
 function currentGame(){ return getGame(selectedId); }
 
 const GAME_LABELS = Object.fromEntries(GAMES.map(g => [g.id, g.name]));
+const PARTY_BOARD = new Set(['puissance-4','echecs','dames']);
 let hub = null;
 let hubOnline = [];
+let partyLobby = null; /* { code, playerId, hostId, slot, game, lobby, ready } */
 let pendingMatch = false;
 let playersOpen = false;
 
@@ -1011,10 +1103,166 @@ function bindHub(name){
         if (type === 'match-ready'){
           launchMatch(detail);
         }
+        if (type === 'room-created' || type === 'room-joined'){
+          partyLobby = {
+            code: detail.code,
+            playerId: detail.id,
+            hostId: detail.hostId || (detail.lobby && detail.lobby.players && detail.lobby.players[0] && detail.lobby.players[0].id) || detail.id,
+            slot: detail.slot,
+            game: (detail.lobby && detail.lobby.game) || currentGame().id,
+            lobby: detail.lobby,
+            ready: type === 'room-created',
+          };
+          if (hub && hub.room) hub.room.hostId = partyLobby.hostId;
+          renderPartyLobby();
+          setStatus(type === 'room-created' ? 'Salon ouvert — partage le code' : 'Salon rejoint');
+          return;
+        }
+        if (type === 'lobby'){
+          if (!detail){
+            clearPartyLobby();
+            return;
+          }
+          if (!partyLobby) return;
+          partyLobby.lobby = detail;
+          if (detail.game) partyLobby.game = detail.game;
+          const me = (detail.players || []).find(p => p.id === partyLobby.playerId);
+          if (me) partyLobby.ready = !!me.ready;
+          renderPartyLobby();
+          return;
+        }
+        if (type === 'party-go'){
+          goToPartyGame(detail);
+          return;
+        }
+        if (type === 'host-left'){
+          clearPartyLobby();
+          setStatus(detail.text || 'L’hôte a quitté', true);
+          return;
+        }
       }
     });
   }
   hub.connect(name);
+}
+
+function isHostInLobby(){
+  return !!(partyLobby && partyLobby.playerId && partyLobby.playerId === partyLobby.hostId);
+}
+
+function clearPartyLobby(){
+  partyLobby = null;
+  if (hub) hub.room = null;
+  renderPartyLobby();
+  applyModeUI();
+}
+
+function renderPartyLobby(){
+  const pane = $('lobbyPane');
+  if (!partyLobby){
+    pane.classList.remove('show');
+    $('hostPane').hidden = mode !== 'host';
+    $('joinPane').hidden = mode !== 'join';
+    $('modeTabs').style.opacity = '';
+    return;
+  }
+  pane.classList.add('show');
+  $('hostPane').hidden = true;
+  $('joinPane').hidden = true;
+  $('modeTabs').style.opacity = '0.45';
+  $('roomCode').textContent = partyLobby.code || '----';
+  const game = partyLobby.game || currentGame().id;
+  const board = PARTY_BOARD.has(game);
+  const host = isHostInLobby();
+  const pick = $('lobbyGamePick');
+  const label = $('lobbyGameLabel');
+  if (board && host){
+    pick.hidden = false;
+    label.hidden = true;
+    pick.innerHTML = ['puissance-4','echecs','dames'].map(id => {
+      const g = getGame(id);
+      return `<button type="button" data-game="${id}" class="${id===game?'on':''}">${g.name}</button>`;
+    }).join('');
+    pick.onclick = (e) => {
+      const btn = e.target.closest('button[data-game]');
+      if (!btn || !hub) return;
+      hub.setGame(btn.dataset.game);
+    };
+  } else if (board){
+    pick.hidden = true;
+    label.hidden = false;
+    label.textContent = 'Jeu choisi : ' + (GAME_LABELS[game] || game);
+  } else {
+    pick.hidden = true;
+    label.hidden = true;
+  }
+  const players = (partyLobby.lobby && partyLobby.lobby.players) || [];
+  const max = (partyLobby.lobby && partyLobby.lobby.max) || (board ? 2 : 2);
+  $('lobbyPlayers').innerHTML = players.map(p => {
+    const you = p.id === partyLobby.playerId ? ' (toi)' : '';
+    const tag = board
+      ? (p.ready ? '<span class="tag ok">Prêt</span>' : '<span class="tag wait">Pas prêt</span>')
+      : '<span class="tag ok">Dans le salon</span>';
+    return `<div class="player"><span>${p.name}${you}</span>${tag}</div>`;
+  }).join('') || `<div class="player"><span>En attente de joueurs…</span><span class="tag wait">0/${max}</span></div>`;
+
+  const startBtn = $('btnStartMatch');
+  const readyBtn = $('btnReady');
+  if (host){
+    startBtn.hidden = false;
+    if (board){
+      startBtn.disabled = players.length < 2 || players.some(p => p.id !== partyLobby.hostId && !p.ready);
+      startBtn.textContent = 'Lancer la partie';
+      readyBtn.hidden = true;
+    } else {
+      startBtn.disabled = players.length < 1;
+      const bots = Math.max(0, max - players.length);
+      startBtn.textContent = bots > 0
+        ? `Lancer (${players.length} j. + ${bots} bot${bots>1?'s':''})`
+        : 'Lancer le match';
+      readyBtn.hidden = true;
+    }
+  } else {
+    startBtn.hidden = true;
+    if (board){
+      readyBtn.hidden = false;
+      readyBtn.textContent = partyLobby.ready ? 'Pas prêt' : 'Je suis prêt';
+    } else {
+      readyBtn.hidden = true;
+    }
+  }
+}
+
+function goToPartyGame(msg){
+  const game = getGame(msg.game) || currentGame();
+  if (!game.file){
+    setStatus('Jeu introuvable', true);
+    return;
+  }
+  try {
+    sessionStorage.setItem('arcade-party', JSON.stringify({
+      code: msg.code,
+      id: msg.id,
+      slot: msg.slot,
+      hostId: msg.hostId,
+      game: msg.game,
+      name: pseudo(),
+      players: msg.players,
+      settings: msg.settings || {},
+    }));
+  } catch(e){}
+  const settings = { ...(msg.settings || {}), ...readSettings() };
+  const q = new URLSearchParams({
+    from: 'launcher',
+    pseudo: pseudo(),
+    game: msg.game,
+    code: msg.code,
+    id: msg.id,
+    role: msg.id === msg.hostId ? 'host' : 'guest',
+    ...settings,
+  });
+  setStatus('Lancement…');
+  location.href = game.file + '?' + q.toString();
 }
 
 function setPlayerPseudo(name, reconnect){
@@ -1122,8 +1370,6 @@ function openRewards(section){
   setViewMode('quests', section || 'secShop');
 }
 
-const PARTY_BOARD = new Set(['puissance-4','echecs','dames']);
-
 function syncLayout(){
   const g = currentGame();
   const isTurbo = g.id === 'turbo-foot';
@@ -1132,11 +1378,12 @@ function syncLayout(){
   $('main').classList.toggle('turbo', isTurbo);
   $('hero').classList.toggle('hide', isTurbo);
   $('turboShop').classList.toggle('hide', !isTurbo);
-  $('partyTitle').textContent = isBoard ? 'Salon 2 joueurs' : (online ? 'Match' : 'Solo');
-  $('modeTabs').classList.toggle('show', online);
+  $('partyTitle').textContent = online ? 'Match' : 'Solo';
+  $('modeTabs').classList.toggle('show', online && !partyLobby);
   $('tabJoin').disabled = !online;
   if (!online && mode !== 'host'){ mode = 'host'; }
-  $('btnHost').textContent = isBoard ? 'Ouvrir le salon' : (online ? 'Lancer' : 'Jouer');
+  $('btnHost').textContent = online ? 'Créer un salon' : 'Jouer';
+  $('btnSolo').hidden = !isBoard || !!partyLobby;
   applyModeUI();
   let hint = $('partyHint');
   if (!hint){
@@ -1145,9 +1392,11 @@ function syncLayout(){
     hint.style.cssText = 'margin:0;font-size:12px;font-weight:600;color:var(--muted);line-height:1.35';
     $('partyPanel').querySelector('.panel-body').appendChild(hint);
   }
-  hint.textContent = isBoard
-    ? 'Code commun : l’hôte choisit le jeu, l’invité voit le choix et se met prêt.'
-    : (online ? 'Crée un salon ou entre le code d’un ami.' : 'Partie solo sur cet appareil.');
+  hint.textContent = partyLobby
+    ? 'Le code s’affiche ici — partage-le, puis lance quand tout le monde est là.'
+    : (isBoard
+      ? 'Même salon que Turbo Foot : le code reste dans Arcade.'
+      : (online ? 'Crée un salon ou entre le code d’un ami.' : 'Partie solo sur cet appareil.'));
   if (isTurbo){
     closeTurboCustomize();
     turboProgress = TurboMeta.loadProgress();
@@ -1159,14 +1408,23 @@ function syncLayout(){
   }
   if (viewMode === 'quests') renderQuestsView();
   refreshTopNav();
+  if (partyLobby) renderPartyLobby();
 }
 
 function applyModeUI(){
   $('tabHost').classList.toggle('on', mode === 'host');
   $('tabJoin').classList.toggle('on', mode === 'join');
+  if (partyLobby){
+    $('hostPane').hidden = true;
+    $('joinPane').hidden = true;
+    $('lobbyPane').classList.add('show');
+    $('modeTabs').classList.remove('show');
+    return;
+  }
+  $('lobbyPane').classList.remove('show');
   $('hostPane').hidden = mode !== 'host';
   $('joinPane').hidden = mode !== 'join';
-  $('codeBox').style.display = 'none';
+  $('modeTabs').style.opacity = '';
 }
 
 function renderFeature(){
@@ -1186,6 +1444,10 @@ function renderFeature(){
 function selectGame(id){
   const g = getGame(id);
   if (g.disabled){ setStatus('Ce jeu arrive bientôt.', true); return; }
+  if (partyLobby && partyLobby.game !== id && !PARTY_BOARD.has(id)){
+    if (hub) hub.leaveRoom();
+    clearPartyLobby();
+  }
   rememberSettings();
   selectedId = id;
   if (!g.online) mode = 'host';
@@ -1308,12 +1570,29 @@ function trackLaunch(g, extra){
 $('btnHost').onclick = () => {
   const g = currentGame();
   if (g.disabled || !g.file){ setStatus('Choisis un jeu disponible.', true); return; }
-  try {
-    const extra = g.online ? { host:'1' } : {};
-    trackLaunch(g, extra);
-    location.href = buildGameUrl(extra);
+  if (!g.online){
+    try {
+      trackLaunch(g, {});
+      location.href = buildGameUrl({});
+    } catch(e){ setStatus(e.message || 'Impossible de lancer.', true); }
+    return;
   }
-  catch(e){ setStatus(e.message || 'Impossible de lancer.', true); }
+  if (!hub || !hub.connected){
+    setStatus('Connecte-toi avec un pseudo d’abord.', true);
+    $('pseudoGate').classList.remove('hide');
+    return;
+  }
+  try {
+    rememberSettings();
+    const settings = readSettings();
+    trackLaunch(g, { host:'1' });
+    setStatus('Création du salon…');
+    hub.createRoom({
+      game: g.id,
+      max: +(settings.max || 2) === 4 ? 4 : 2,
+      settings,
+    });
+  } catch(e){ setStatus(e.message || 'Impossible de créer le salon.', true); }
 };
 
 $('btnJoin').onclick = () => {
@@ -1322,16 +1601,50 @@ $('btnJoin').onclick = () => {
   if (!g.online){ setStatus('Ce jeu est solo — pas de code de partie.', true); return; }
   const code = ($('joinCode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0, 4);
   if (code.length !== 4){ setStatus('Le code doit faire 4 caractères.', true); return; }
+  if (!hub || !hub.connected){
+    setStatus('Connecte-toi avec un pseudo d’abord.', true);
+    $('pseudoGate').classList.remove('hide');
+    return;
+  }
   try {
     trackLaunch(g, {});
-    location.href = buildGameUrl({ join: code });
-  }
-  catch(e){ setStatus(e.message || 'Impossible de rejoindre.', true); }
+    setStatus('Connexion au salon…');
+    hub.joinRoom(code);
+  } catch(e){ setStatus(e.message || 'Impossible de rejoindre.', true); }
 };
 
 $('joinCode').addEventListener('keydown', e => {
   if (e.key === 'Enter'){ e.preventDefault(); $('btnJoin').click(); }
 });
+
+$('btnLeaveLobby').onclick = () => {
+  if (hub) hub.leaveRoom();
+  clearPartyLobby();
+  setStatus('Salon annulé');
+};
+
+$('btnReady').onclick = () => {
+  if (!hub || !partyLobby) return;
+  const next = !partyLobby.ready;
+  partyLobby.ready = next;
+  hub.setReady(next);
+  renderPartyLobby();
+};
+
+$('btnStartMatch').onclick = () => {
+  if (!hub || !partyLobby || !isHostInLobby()) return;
+  setStatus('Lancement…');
+  hub.startParty();
+};
+
+$('btnSolo').onclick = () => {
+  const g = currentGame();
+  if (!PARTY_BOARD.has(g.id)) return;
+  try {
+    trackLaunch(g, {});
+    location.href = buildGameUrl({ mode: 'ai' });
+  } catch(e){ setStatus(e.message || 'Impossible de lancer.', true); }
+};
 
 function renderShopStats(){
   updateCoinPill();

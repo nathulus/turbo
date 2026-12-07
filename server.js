@@ -390,6 +390,13 @@ wss.on('connection', (ws) => {
     }
 
     /* ===== SALONS DE JEU ===== */
+    if (msg.type === 'leave-room') {
+      leave(ws);
+      if (ws.hubId) setPresence(ws, { status: 'idle', roomCode: null, game: null });
+      send(ws, { type: 'lobby', lobby: null });
+      return;
+    }
+
     if (msg.type === 'create') {
       leave(ws);
       let code = String(msg.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
@@ -404,8 +411,9 @@ wss.on('connection', (ws) => {
         code = makeCode();
       }
       const id = 'p' + (nextId++);
-      const player = { id, name, ws, slot: 0, ready: false };
+      const player = { id, name, ws, slot: 0, ready: true };
       const wantGame = String(msg.game || 'turbo-foot');
+      const settings = msg.settings && typeof msg.settings === 'object' ? msg.settings : {};
       const room = {
         code,
         max: PARTY_GAMES.has(wantGame) ? 2 : max,
@@ -413,12 +421,13 @@ wss.on('connection', (ws) => {
         hostId: id,
         players: [player],
         game: wantGame,
+        settings,
       };
       rooms.set(code, room);
       ws.roomCode = code;
       ws.playerId = id;
       if (ws.hubId) setPresence(ws, { status: 'lobby', roomCode: code, game: room.game });
-      send(ws, { type: 'created', code, id, slot: 0, lobby: lobbyOf(room) });
+      send(ws, { type: 'created', code, id, slot: 0, lobby: lobbyOf(room), hostId: id });
       return;
     }
 
@@ -450,7 +459,7 @@ wss.on('connection', (ws) => {
       ws.roomCode = code;
       ws.playerId = id;
       if (ws.hubId) setPresence(ws, { status: 'lobby', roomCode: code, game: room.game || 'turbo-foot' });
-      send(ws, { type: 'joined', code, id, slot, lobby: lobbyOf(room) });
+      send(ws, { type: 'joined', code, id, slot, lobby: lobbyOf(room), hostId: room.hostId });
       broadcast(room, { type: 'lobby', lobby: lobbyOf(room) }, ws);
       return;
     }
@@ -515,18 +524,26 @@ wss.on('connection', (ws) => {
       if (!room || room.started) return;
       const me = room.players.find((p) => p.ws === ws);
       if (!me || me.id !== room.hostId) return;
-      if (room.players.length < 2) {
+      const isBoard = PARTY_GAMES.has(room.game);
+      const isTurbo = room.game === 'turbo-foot';
+      if (!isBoard && !isTurbo) {
+        send(ws, { type: 'error', text: 'Jeu non supporté en salon.' });
+        return;
+      }
+      if (isBoard && room.players.length < 2) {
         send(ws, { type: 'error', text: 'Il faut 2 joueurs.' });
         return;
       }
-      if (!PARTY_GAMES.has(room.game)) {
-        send(ws, { type: 'error', text: 'Choisis Puissance 4, Échecs ou Dames.' });
+      if (isTurbo && room.players.length < 1) {
+        send(ws, { type: 'error', text: 'Salon vide.' });
         return;
       }
-      const guestsReady = room.players.every((p) => p.id === room.hostId || p.ready);
-      if (!guestsReady) {
-        send(ws, { type: 'error', text: 'Les joueurs doivent être prêts.' });
-        return;
+      if (isBoard) {
+        const guestsReady = room.players.every((p) => p.id === room.hostId || p.ready);
+        if (!guestsReady) {
+          send(ws, { type: 'error', text: 'Les joueurs doivent être prêts.' });
+          return;
+        }
       }
       room.started = true;
       for (const p of room.players) {
@@ -541,6 +558,7 @@ wss.on('connection', (ws) => {
       }
       broadcastPresence();
       for (const p of room.players) {
+        if (!p.ws) continue;
         send(p.ws, {
           type: 'party-go',
           code: room.code,
@@ -548,6 +566,7 @@ wss.on('connection', (ws) => {
           id: p.id,
           slot: p.slot,
           hostId: room.hostId,
+          settings: room.settings || {},
           players: room.players.map((x) => ({ id: x.id, name: x.name, slot: x.slot })),
         });
       }

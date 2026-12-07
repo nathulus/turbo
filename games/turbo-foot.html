@@ -1060,6 +1060,32 @@ function onSocketMessage(msg){
     toHost({ type:'look', slot: mySlot, config: slimConfig(config), name: myPseudo() });
     return;
   }
+  if (msg.type === 'rejoined'){
+    roomId = msg.code; myId = msg.id; mySlot = msg.slot|0;
+    netMode = (msg.hostId && msg.id === msg.hostId) || (msg.slot|0) === 0 ? 'host' : 'guest';
+    $('roomCode').textContent = roomId;
+    hubHello('playing');
+    applyLobby(msg.lobby);
+    if (netMode === 'guest'){
+      $('waitTitle').textContent = 'Match';
+      $('waitSub').textContent = 'En attente du coup d’envoi…';
+      toHost({ type:'look', slot: mySlot, config: slimConfig(config), name: myPseudo() });
+    } else {
+      $('waitTitle').textContent = 'Match';
+      $('waitSub').textContent = 'Lancement…';
+      const waitPeers = () => {
+        const others = (lobby.players || []).filter(p => p.id !== myId);
+        if (others.some(p => p.connected === false)){
+          $('waitSub').textContent = 'En attente des joueurs…';
+          setTimeout(waitPeers, 250);
+          return;
+        }
+        hostMatch();
+      };
+      setTimeout(waitPeers, 350);
+    }
+    return;
+  }
   if (msg.type === 'lobby'){ applyLobby(msg.lobby); return; }
   if (msg.type === 'peer-left' || msg.type === 'host-left'){
     if (state !== 'menu') goHome(msg.text || 'Un joueur a quitté.', true);
@@ -2134,14 +2160,14 @@ document.addEventListener('visibilitychange', () => {
 kickoff(); state = 'menu'; $('msg').textContent = '';
 requestAnimationFrame(loop);
 
-/* Arrivée depuis Arcade : zéro menu Turbo, juste l’attente / le match */
+/* Arrivée depuis Arcade : salon déjà géré dans le hub, ici on rejoint / lance */
 (function bootFromLauncher(){
   const q = new URLSearchParams(location.search);
   if (q.get('mode') === 'garage' || q.get('mode') === 'loot'){
     location.replace('../index.html?game=turbo-foot');
     return;
   }
-  if (!q.get('from') && !q.get('host') && !q.get('join')){
+  if (!q.get('from') && !q.get('host') && !q.get('join') && !q.get('code')){
     location.replace('../index.html?game=turbo-foot');
     return;
   }
@@ -2151,7 +2177,9 @@ requestAnimationFrame(loop);
   $('menu').style.display = 'none';
   $('waitGate').style.display = 'flex';
   $('waitTitle').textContent = 'Connexion…';
-  $('waitSub').textContent = 'Préparation du salon';
+  $('waitSub').textContent = 'Préparation du match';
+  $('waitStart').style.display = 'none';
+  $('waitCode').style.display = 'none';
 
   if (q.get('pseudo')){
     $('pseudo').value = q.get('pseudo').slice(0, 12);
@@ -2161,6 +2189,26 @@ requestAnimationFrame(loop);
   if (q.get('dur') != null) $('dur').value = q.get('dur');
   if (q.get('max') != null) $('maxPlayers').value = q.get('max') === '4' ? '4' : '2';
 
+  const code = (q.get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  const id = q.get('id') || '';
+  const role = q.get('role') || '';
+
+  /* Salon créé dans Arcade → rejoin puis lancement immédiat */
+  if (code.length === 4 && id){
+    roomId = code;
+    myId = id;
+    netMode = role === 'host' || q.get('host') === '1' ? 'host' : 'guest';
+    openSocket(() => {
+      try {
+        socket.send(JSON.stringify({ type:'rejoin', code, id, name: myPseudo() }));
+      } catch(e){
+        $('waitSub').textContent = 'Échec de reconnexion.';
+      }
+    });
+    return;
+  }
+
+  /* Ancien chemin invitations / lien direct */
   const join = (q.get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   if (q.get('host') === '1'){
     beginHost();

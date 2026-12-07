@@ -187,11 +187,17 @@ function onNet(msg){
     const p=msg.payload;board=p.board;turn=p.turn;over=p.over||'';last=p.last||null;sel=null;moves=[];render();
     if(isHost) net.send({type:'toAll',payload:p});
   }
+  if(msg.type==='from'&&msg.payload&&msg.payload.t==='need'&&isHost) sync();
   if(msg.type==='rejoined'){
     isHost=msg.id===msg.hostId||msg.slot===0;
     mySide=isHost?'w':'b';
-    if(isHost){net.send({type:'started'});fresh()}
-    else $('status').textContent='Connecté · les blancs commencent';
+    if(isHost){
+      net.send({type:'started'});
+      setTimeout(()=>fresh(),450);
+    } else {
+      $('status').textContent='Connecté · les blancs commencent';
+      setTimeout(()=>net.send({type:'toHost',payload:{t:'need'}}),300);
+    }
   }
 }
 if(online){

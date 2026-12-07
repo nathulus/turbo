@@ -1,4 +1,4 @@
-/* Client Hub Arcade : présence, invitations, demandes de rejoindre */
+/* Client Hub Arcade : présence, invitations, salons (code dans le lanceur) */
 (function (global) {
   function wsUrl() {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -12,6 +12,7 @@
       online: [],
       connected: false,
       socket: null,
+      room: null,
     };
 
     let sock = null;
@@ -85,6 +86,39 @@
         emit('match-ready', msg);
         return;
       }
+      if (msg.type === 'created' || msg.type === 'joined') {
+        api.room = {
+          code: msg.code,
+          playerId: msg.id,
+          slot: msg.slot,
+          hostId: msg.lobby && msg.lobby.players && msg.lobby.players[0] ? msg.lobby.players[0].id : msg.id,
+          lobby: msg.lobby,
+          game: (msg.lobby && msg.lobby.game) || null,
+        };
+        if (msg.lobby && msg.lobby.players) {
+          const host = msg.lobby.players.find((p) => p.slot === 0) || msg.lobby.players[0];
+          if (host) api.room.hostId = host.id;
+        }
+        emit(msg.type === 'created' ? 'room-created' : 'room-joined', msg);
+        emit('lobby', msg.lobby);
+        return;
+      }
+      if (msg.type === 'lobby') {
+        if (api.room) {
+          api.room.lobby = msg.lobby;
+          if (msg.lobby && msg.lobby.game) api.room.game = msg.lobby.game;
+        }
+        emit('lobby', msg.lobby);
+        return;
+      }
+      if (msg.type === 'party-go') {
+        emit('party-go', msg);
+        return;
+      }
+      if (msg.type === 'peer-left' || msg.type === 'host-left') {
+        emit(msg.type, msg);
+        return;
+      }
       if (msg.type === 'error') {
         emit('error', msg);
       }
@@ -93,7 +127,7 @@
     function connect(name) {
       api.name = name;
       if (sock && (sock.readyState === 0 || sock.readyState === 1)) {
-        send({ type: 'hub-hello', name, status: 'idle' });
+        send({ type: 'hub-hello', name, status: api.room ? 'lobby' : 'idle', game: api.room && api.room.game, roomCode: api.room && api.room.code });
         return;
       }
       clearTimeout(reconnectTimer);
@@ -110,6 +144,7 @@
       };
       sock.onclose = () => {
         api.connected = false;
+        api.room = null;
         clearInterval(heart);
         emit('disconnected');
         reconnectTimer = setTimeout(() => {
@@ -120,15 +155,33 @@
     }
 
     api.connect = connect;
+    api.send = send;
     api.invite = (targetId, game, settings) => send({ type: 'hub-invite', targetId, game, settings });
     api.respondInvite = (inviteId, accept) => send({ type: 'hub-invite-response', inviteId, accept: !!accept });
     api.requestJoin = (targetId) => send({ type: 'hub-join-request', targetId });
     api.respondJoin = (requestId, accept) => send({ type: 'hub-join-response', requestId, accept: !!accept });
     api.setStatus = (status, game, roomCode) => send({ type: 'hub-hello', name: api.name, status, game, roomCode });
+    api.createRoom = (opts) => send({
+      type: 'create',
+      name: api.name,
+      game: (opts && opts.game) || 'turbo-foot',
+      max: (opts && opts.max) || 2,
+      settings: (opts && opts.settings) || {},
+    });
+    api.joinRoom = (code) => send({ type: 'join', code, name: api.name });
+    api.setGame = (game) => send({ type: 'set-game', game });
+    api.setReady = (ready) => send({ type: 'ready', ready: !!ready });
+    api.startParty = () => send({ type: 'start-party' });
+    api.leaveRoom = () => {
+      send({ type: 'leave-room' });
+      api.room = null;
+      send({ type: 'hub-hello', name: api.name, status: 'idle' });
+    };
     api.disconnect = () => {
       clearTimeout(reconnectTimer);
       clearInterval(heart);
       api.name = '';
+      api.room = null;
       try { if (sock) sock.close(); } catch (_) {}
     };
     return api;

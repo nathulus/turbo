@@ -1,12 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
-  <rect width="800" height="500" fill="#0d3b2a"/>
-  <rect x="120" y="80" width="110" height="150" rx="12" fill="#163d8a" stroke="#fff3" stroke-width="3"/>
-  <rect x="160" y="100" width="110" height="150" rx="12" fill="#f7f4ef" stroke="#1113" stroke-width="2"/>
-  <text x="215" y="160" text-anchor="middle" font-size="42" fill="#c41e3a">Ae</text>
-  <rect x="280" y="120" width="110" height="150" rx="12" fill="#f7f4ef"/>
-  <text x="335" y="185" text-anchor="middle" font-size="36" fill="#111">K`</text>
-  <rect x="400" y="140" width="110" height="150" rx="12" fill="#f7f4ef"/>
-  <text x="455" y="205" text-anchor="middle" font-size="36" fill="#c41e3a">Qf</text>
-  <rect x="520" y="100" width="110" height="150" rx="12" fill="#f7f4ef"/>
-  <text x="575" y="180" text-anchor="middle" font-size="36" fill="#111">Jc</text>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#08261c"/>
+      <stop offset="100%" stop-color="#0a3d2c"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d8e4f2"/>
+      <stop offset="100%" stop-color="#a9bbd4"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="640" cy="90" r="120" fill="#34d39918"/>
+  <rect x="150" y="110" width="130" height="180" rx="14" fill="#12345a" stroke="#5b8cff55" stroke-width="3" transform="rotate(-12 215 200)"/>
+  <rect x="250" y="95" width="130" height="180" rx="14" fill="url(#card)" stroke="#0b1a2a55" stroke-width="2" transform="rotate(-4 315 185)"/>
+  <text x="315" y="170" text-anchor="middle" font-size="44" fill="#c41e3a" font-family="Georgia, serif">A♥</text>
+  <rect x="370" y="110" width="130" height="180" rx="14" fill="url(#card)" stroke="#0b1a2a55" stroke-width="2" transform="rotate(6 435 200)"/>
+  <text x="435" y="185" text-anchor="middle" font-size="40" fill="#1a1a1a" font-family="Georgia, serif">K♠</text>
+  <rect x="490" y="90" width="130" height="180" rx="14" fill="url(#card)" stroke="#0b1a2a55" stroke-width="2" transform="rotate(14 555 180)"/>
+  <text x="555" y="165" text-anchor="middle" font-size="40" fill="#c41e3a" font-family="Georgia, serif">Q♦</text>
 </svg>
