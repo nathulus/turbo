@@ -156,6 +156,11 @@ input:focus,select:focus{
 }
 .cta:hover{transform:translateY(-1px);filter:brightness(1.04)}
 .cta:active{transform:none}
+.extra{
+  width:100%;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;
+  border-radius:10px;padding:11px 12px;cursor:pointer;font-weight:700;letter-spacing:.04em;text-align:left;
+}
+.extra:hover{background:rgba(255,255,255,.1)}
 
 .hint{font-size:13px;color:var(--muted);line-height:1.35;font-weight:600}
 .status{min-height:1.15em;font-size:13px;font-weight:700;color:var(--ok)}
@@ -268,6 +273,11 @@ input:focus,select:focus{
             <button class="cta" id="btnJoin" type="button">Rejoindre</button>
           </div>
 
+          <div id="turboExtras" class="hide" style="display:grid;gap:8px">
+            <button type="button" class="extra" id="btnGarage">🔧 Garage voiture</button>
+            <button type="button" class="extra" id="btnLoot">📦 Boîtes mystères</button>
+          </div>
+
           <div class="status" id="status"></div>
           <p class="hint" id="gameHint"></p>
         </div>
@@ -315,6 +325,7 @@ function syncOnlineUI(){
   }
   $('btnHost').textContent = online ? 'Créer le salon' : 'Jouer';
   $('pseudoWrap').classList.toggle('hide', !online);
+  $('turboExtras').classList.toggle('hide', g.id !== 'turbo-foot');
 }
 
 function applyModeUI(){
@@ -491,6 +502,18 @@ $('btnJoin').onclick = () => {
 $('joinCode').addEventListener('keydown', e => {
   if (e.key === 'Enter'){ e.preventDefault(); $('btnJoin').click(); }
 });
+
+function openTurboMode(mode){
+  const g = currentGame();
+  if (g.id !== 'turbo-foot' || !g.file) return;
+  const q = new URLSearchParams({ from: 'launcher', mode, pseudo: pseudo(), ...readSettings() });
+  location.href = g.file + '?' + q.toString();
+}
+$('btnGarage').onclick = () => openTurboMode('garage');
+$('btnLoot').onclick = () => openTurboMode('loot');
+
+const launchMsg = params.get('msg');
+if (launchMsg) setStatus(launchMsg);
 
 renderGames();
 renderFeature();
