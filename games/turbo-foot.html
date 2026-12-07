@@ -59,6 +59,28 @@ body.from-launcher #waitGate{display:flex}
 #waitGate .code{font-size:42px;letter-spacing:.28em;color:#4c9bff}
 #waitGate .sub{opacity:.75;font-size:14px;font-weight:600;max-width:36ch}
 #waitGate button{margin-top:8px}
+#matchEnd{
+  display:none;position:fixed;inset:0;z-index:20;align-items:center;justify-content:center;
+  flex-direction:column;gap:14px;text-align:center;padding:24px;
+  background:linear-gradient(180deg,#070b16f5,#0a1228f0);font-weight:800;
+}
+#matchEnd.show{display:flex}
+#matchEnd h2{margin:0;font-size:clamp(28px,8vw,40px);letter-spacing:.04em}
+#matchEnd .scoreline{font-size:clamp(22px,6vw,32px);color:#9ec5ff}
+#matchEnd .stats{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(360px,92vw);
+  margin-top:4px;
+}
+#matchEnd .stat{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  border-radius:12px;padding:10px 12px;text-align:left;
+}
+#matchEnd .stat b{display:block;font-size:18px;color:#fff}
+#matchEnd .stat span{font-size:11px;color:#9aa8c7;text-transform:uppercase;letter-spacing:.06em}
+#matchEnd .cta{
+  border:0;border-radius:14px;padding:14px 18px;cursor:pointer;font:inherit;font-weight:900;
+  background:linear-gradient(180deg,#6eb6ff,#2f7de0);color:#041018;min-width:min(280px,90vw);
+}
 #daily{width:100%;background:#111a35cc;border-radius:10px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:8px}
 .quest i{display:block;height:5px;background:#ffffff22;border-radius:3px;margin-top:3px;overflow:hidden}
 .quest u{display:block;height:100%;background:#4c9bff}
@@ -169,6 +191,12 @@ button:active{transform:none}
   <div id="waitPrompts" style="display:grid;gap:8px;width:min(360px,90vw);margin-top:8px"></div>
   <button id="waitStart" class="alt" style="display:none">▶ Lancer le match</button>
   <button id="waitBack" class="alt">⬅ Arcade</button>
+</div>
+<div id="matchEnd">
+  <h2 id="endTitle">Match terminé</h2>
+  <div class="scoreline" id="endScore">0 - 0</div>
+  <div class="stats" id="endStats"></div>
+  <button type="button" class="cta" id="endLobby">Retour au salon</button>
 </div>
 <div id="roster"></div>
 <!-- Champs techniques uniquement (menus dans Arcade) -->
@@ -1160,7 +1188,11 @@ function onNet(msg, fromSlot){
   if (msg.type === 'evt' && netMode === 'guest'){ applyNetEvt(msg); return; }
   if (msg.type === 'home'){
     if (msg.sc) score = msg.sc.slice();
-    goHome(msg.text || endText(msg.sc), true);
+    const summary = matchSummary(msg.sc || score);
+    track('played');
+    if (summary.result === 'win'){ track('wins'); if (summary.goalsAgainst <= 1) track('solid'); }
+    saveMatchCareer(summary);
+    showMatchEnd(summary);
     return;
   }
 }
@@ -1629,6 +1661,7 @@ click('camBtn', toggleCam); click('keysBtn', openKeys); click('close', closeKeys
 click('homeBtn', () => { location.href = '../index.html'; });
 click('waitBack', () => { location.href = '../index.html'; });
 click('waitStart', () => { if (netMode === 'host') hostMatch(); });
+click('endLobby', () => goToArcadeLobby());
 click('reset', () => { binds = copy(DEFAULTS); listening = null; save(); refresh(); });
 click('doJoin', doJoin);
 click('openRoom', openRoom);
@@ -1924,6 +1957,68 @@ function kickoff(){
   pads.forEach(p => { p.wait = 0; p.mesh.visible = true; });
   state = 'count'; wait = 3;
 }
+function matchSummary(sc){
+  const s = sc || score;
+  const myTeam = teamOf(mySlot, netPlayers || 2);
+  const mine = s[myTeam]|0, foe = s[1 - myTeam]|0;
+  const humans = (lobby.players || []).filter(p => p.id !== myId).length;
+  const bots = Math.max(0, (netPlayers || lobby.max || 2) - (lobby.players || []).length);
+  let result = 'draw';
+  if (mine > foe) result = 'win';
+  else if (mine < foe) result = 'loss';
+  return {
+    result, mine, foe, goals: mine, goalsAgainst: foe,
+    opponents: humans, bots,
+    title: result === 'win' ? 'Victoire' : result === 'loss' ? 'Défaite' : 'Égalité',
+  };
+}
+function saveMatchCareer(summary){
+  try {
+    if (window.TurboMeta){
+      const p = TurboMeta.loadProgress();
+      TurboMeta.recordMatch(p, summary);
+    }
+  } catch(e){}
+  try {
+    progress = JSON.parse(localStorage.getItem('turbofoot-progress') || '{}');
+  } catch(e){}
+}
+function goToArcadeLobby(){
+  const sess = {
+    code: roomId,
+    id: myId,
+    slot: mySlot,
+    hostId: netMode === 'host' ? myId : (PartyNet.loadSession() || {}).hostId,
+    game: 'turbo-foot',
+    name: myPseudo(),
+    returnLobby: true,
+    settings: {
+      diff: String($('diff')?.value || '1'),
+      dur: String($('dur')?.value || '180'),
+      max: String($('maxPlayers')?.value || lobby.max || 2),
+    },
+  };
+  try { sessionStorage.setItem('arcade-party', JSON.stringify(sess)); } catch(e){}
+  closingNet = true;
+  try { if (socket) socket.close(); } catch(e){}
+  location.href = '../index.html?lobby=1';
+}
+function showMatchEnd(summary){
+  state = 'menu';
+  $('matchEnd').classList.add('show');
+  if ($('waitGate')) $('waitGate').style.display = 'none';
+  $('endTitle').textContent = summary.title;
+  $('endScore').textContent = `${summary.mine} - ${summary.foe}`;
+  $('endStats').innerHTML = `
+    <div class="stat"><b>${summary.goals}</b><span>Buts marqués</span></div>
+    <div class="stat"><b>${summary.goalsAgainst}</b><span>Buts encaissés</span></div>
+    <div class="stat"><b>${summary.opponents}</b><span>Joueurs affrontés</span></div>
+    <div class="stat"><b>${summary.bots}</b><span>Bots affrontés</span></div>
+  `;
+  blast.t = 9; blast.queue = []; sparks.clear(); trail.clear();
+  $('flash').style.opacity = 0;
+  saveProgress(); showDaily();
+}
 function goHome(text, silent){
   const wasNet = netMode === 'host' || netMode === 'guest';
   const sock = socket;
@@ -1931,7 +2026,13 @@ function goHome(text, silent){
     try { sock.send(JSON.stringify({ type:'toAll', payload:{ type:'home', text: text || 'L’hôte est revenu au menu.' } })); } catch(e){}
   }
   blast.t = 9; blast.queue = []; sparks.clear(); trail.clear(); saveProgress(); showDaily(); $('flash').style.opacity = 0;
-  /* Toujours revenir à Arcade : plus de menu Turbo */
+  if (wasNet && roomId && myId){
+    if (netMode === 'host'){
+      try { sock && sock.send(JSON.stringify({ type:'back-to-lobby' })); } catch(e){}
+    }
+    setTimeout(() => goToArcadeLobby(), 120);
+    return;
+  }
   if (wasNet){
     closingNet = true;
     try { if (sock) sock.close(); } catch(e){}
@@ -1940,20 +2041,20 @@ function goHome(text, silent){
   location.href = '../index.html' + q;
 }
 function endText(sc){
-  const s = sc || score;
-  const myTeam = teamOf(mySlot, netPlayers || 2);
-  const mine = s[myTeam], foe = s[1 - myTeam];
-  return `<b>${mine > foe ? '🏆 Victoire' : mine < foe ? 'Défaite' : 'Égalité'} ${mine} - ${foe}</b>`;
+  const s = matchSummary(sc);
+  return `<b>${s.title} ${s.mine} - ${s.foe}</b>`;
 }
 function end(){
   track('played');
-  const myTeam = teamOf(mySlot, netPlayers || 2);
-  if (score[myTeam] > score[1 - myTeam]){ track('wins'); if (score[1 - myTeam] <= 1) track('solid'); }
+  const summary = matchSummary();
+  if (summary.result === 'win'){ track('wins'); if (summary.goalsAgainst <= 1) track('solid'); }
+  saveMatchCareer(summary);
   $('play').textContent = '▶ Contre le bot';
   if (netMode === 'host'){
-    toAll({ type:'home', sc: score.slice() });
-    goHome(endText(), true);
-  } else goHome(endText(), true);
+    toAll({ type:'home', sc: score.slice(), backLobby: true });
+    try { socket.send(JSON.stringify({ type:'back-to-lobby' })); } catch(e){}
+  }
+  showMatchEnd(summary);
 }
 function showGarage(){}
 function garageChoices(){}

@@ -86,20 +86,25 @@
         emit('match-ready', msg);
         return;
       }
-      if (msg.type === 'created' || msg.type === 'joined') {
+      if (msg.type === 'created' || msg.type === 'joined' || msg.type === 'rejoined') {
         api.room = {
           code: msg.code,
           playerId: msg.id,
           slot: msg.slot,
-          hostId: msg.lobby && msg.lobby.players && msg.lobby.players[0] ? msg.lobby.players[0].id : msg.id,
+          hostId: msg.hostId || (msg.lobby && msg.lobby.players && msg.lobby.players[0] ? msg.lobby.players[0].id : msg.id),
           lobby: msg.lobby,
-          game: (msg.lobby && msg.lobby.game) || null,
+          game: msg.game || (msg.lobby && msg.lobby.game) || null,
+          settings: (msg.lobby && msg.lobby.settings) || {},
         };
         if (msg.lobby && msg.lobby.players) {
           const host = msg.lobby.players.find((p) => p.slot === 0) || msg.lobby.players[0];
-          if (host) api.room.hostId = host.id;
+          if (host && !msg.hostId) api.room.hostId = host.id;
         }
-        emit(msg.type === 'created' ? 'room-created' : 'room-joined', msg);
+        emit(msg.type === 'created' ? 'room-created' : 'room-joined', {
+          ...msg,
+          hostId: api.room.hostId,
+          lobby: msg.lobby,
+        });
         emit('lobby', msg.lobby);
         return;
       }
@@ -177,6 +182,7 @@
     api.setSettings = (settings) => send({ type: 'set-settings', settings: settings || {} });
     api.setReady = (ready) => send({ type: 'ready', ready: !!ready });
     api.startParty = () => send({ type: 'start-party' });
+    api.rejoinRoom = (code, id) => send({ type: 'rejoin', code, id, name: api.name });
     api.leaveRoom = () => {
       send({ type: 'leave-room' });
       api.room = null;

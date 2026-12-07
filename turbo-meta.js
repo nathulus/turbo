@@ -138,6 +138,10 @@
       day: '', stats: {}, done: [false, false, false], boxes: [0, 0, 0], owned: [],
       hubDone: [false, false, false], hubStats: {}, coins: 0, wheelDay: '',
       shopDay: '', shopIds: [], shopKey: '',
+      career: {
+        matches: 0, wins: 0, losses: 0, draws: 0,
+        goals: 0, goalsAgainst: 0, opponents: 0, botsFaced: 0,
+      },
     };
     try { Object.assign(progress, JSON.parse(localStorage.getItem('turbofoot-progress') || '{}')); } catch (e) {}
     if (!Array.isArray(progress.hubDone)) progress.hubDone = [false, false, false];
@@ -147,7 +151,32 @@
     if (typeof progress.shopDay !== 'string') progress.shopDay = '';
     if (typeof progress.shopKey !== 'string') progress.shopKey = '';
     if (!Array.isArray(progress.shopIds)) progress.shopIds = [];
+    if (!progress.career || typeof progress.career !== 'object') progress.career = {};
+    progress.career = {
+      matches: +progress.career.matches || 0,
+      wins: +progress.career.wins || 0,
+      losses: +progress.career.losses || 0,
+      draws: +progress.career.draws || 0,
+      goals: +progress.career.goals || 0,
+      goalsAgainst: +progress.career.goalsAgainst || 0,
+      opponents: +progress.career.opponents || 0,
+      botsFaced: +progress.career.botsFaced || 0,
+    };
     return progress;
+  }
+  function recordMatch(progress, summary) {
+    if (!progress.career) progress.career = {};
+    const c = progress.career;
+    c.matches = (c.matches || 0) + 1;
+    if (summary.result === 'win') c.wins = (c.wins || 0) + 1;
+    else if (summary.result === 'loss') c.losses = (c.losses || 0) + 1;
+    else c.draws = (c.draws || 0) + 1;
+    c.goals = (c.goals || 0) + (summary.goals || 0);
+    c.goalsAgainst = (c.goalsAgainst || 0) + (summary.goalsAgainst || 0);
+    c.opponents = (c.opponents || 0) + (summary.opponents || 0);
+    c.botsFaced = (c.botsFaced || 0) + (summary.bots || 0);
+    saveProgress(progress);
+    return progress.career;
   }
   function saveProgress(progress) {
     try { localStorage.setItem('turbofoot-progress', JSON.stringify(progress)); } catch (e) {}
@@ -316,7 +345,7 @@
   global.TurboMeta = {
     RARITY, LOOT, OPTIONS, TABS, BASE, BOX_NAMES, PAINTS, FLAMES, LEVELS, WHEEL, SHOP_PRICES,
     loadProgress, saveProgress, loadCar, saveCar, lootFor, unlocked, drawItem,
-    today, ensureDay, dailyTurboQuests, dailyHubQuests, trackHub,
+    today, ensureDay, dailyTurboQuests, dailyHubQuests, trackHub, recordMatch,
     openBox, coinsFromBox, canSpinWheel, spinWheel, shopPrice, buyItem, dailyShop, playerKey,
   };
 })(window);

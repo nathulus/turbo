@@ -155,8 +155,9 @@ function leave(ws) {
   const idx = room.players.findIndex((p) => p.ws === ws);
   if (idx < 0) return;
   const leaving = room.players[idx];
-  /* Pendant une partie démarrée : garde le slot pour rejoin (navigation salon → jeu) */
-  if (room.started && leaving.id) {
+  /* Pendant une partie / retour salon : garde le slot pour rejoin */
+  const hold = room.started || (room.reopenUntil && Date.now() < room.reopenUntil);
+  if (hold && leaving.id) {
     leaving.disconnected = true;
     leaving.ws = null;
     ws.roomCode = null;
@@ -395,6 +396,32 @@ wss.on('connection', (ws) => {
       leave(ws);
       if (ws.hubId) setPresence(ws, { status: 'idle', roomCode: null, game: null });
       send(ws, { type: 'lobby', lobby: null });
+      return;
+    }
+
+    if (msg.type === 'back-to-lobby') {
+      const room = rooms.get(ws.roomCode);
+      if (!room) return;
+      const me = room.players.find((p) => p.ws === ws);
+      if (!me) return;
+      room.started = false;
+      room.reopenUntil = Date.now() + 90000;
+      for (const p of room.players) {
+        p.ready = p.id === room.hostId;
+        clearTimeout(p.rejoinTimer);
+      }
+      for (const p of room.players) {
+        if (p.ws && p.ws.hubId) {
+          const u = online.get(p.ws.hubId);
+          if (u) {
+            u.status = 'lobby';
+            u.roomCode = room.code;
+            u.game = room.game;
+          }
+        }
+      }
+      broadcastPresence();
+      broadcast(room, { type: 'back-to-lobby', lobby: lobbyOf(room), hostId: room.hostId, game: room.game });
       return;
     }
 

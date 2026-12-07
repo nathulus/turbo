@@ -238,6 +238,21 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
   border-radius:999px;padding:10px 16px;cursor:pointer;font-weight:700;font-size:13px;
 }
 .turbo-actions button.on,.turbo-actions button:hover{background:rgba(255,255,255,.1)}
+.career-stats{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex-shrink:0;
+}
+.career-stats .cstat{
+  background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center;
+}
+.career-stats .cstat b{display:block;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.career-stats .cstat span{display:block;margin-top:2px;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+#lobbyCareer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:2px}
+#lobbyCareer .cstat{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+#lobbyCareer .cstat b{display:block;font-size:16px}
+#lobbyCareer .cstat span{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase}
+@media (max-width:520px){
+  .career-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 #turboCustomize{
   background:rgba(8,12,20,.9);border:1px solid var(--line);border-radius:16px;
   padding:12px;max-height:min(28dvh,260px);overflow:auto;flex-shrink:0;
@@ -704,6 +719,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
         <div class="turbo-actions">
           <button type="button" id="btnCustomize">Customiser</button>
         </div>
+        <div class="career-stats" id="careerStats"></div>
         <div id="turboCustomize" class="hide">
           <div id="turboGaragePane" class="section"></div>
         </div>
@@ -810,17 +826,25 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="games.js?v=13"></script>
-<script src="turbo-meta.js?v=12"></script>
+<script src="turbo-meta.js?v=15"></script>
 <script src="turbo-car3d.js?v=12"></script>
-<script src="arcade-hub.js?v=14"></script>
+<script src="arcade-hub.js?v=15"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let selectedId = null; /* jamais de jeu pré-sélectionné à l’arrivée */
-(function stripGameParam(){
-  if (!params.has('game')) return;
+let pendingLobbyResume = null;
+(function bootParams(){
+  if (params.get('lobby') === '1'){
+    try {
+      const s = JSON.parse(sessionStorage.getItem('arcade-party') || 'null');
+      if (s && s.code && s.id) pendingLobbyResume = s;
+    } catch (_) {}
+  }
   const next = new URLSearchParams(params);
   next.delete('game');
+  next.delete('lobby');
+  next.delete('msg');
   const q = next.toString();
   try { history.replaceState({}, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (_) {}
 })();
@@ -1060,6 +1084,17 @@ function bindHub(name){
             const others = hubOnline.filter(u => u.id !== detail.id);
             $('onlineCount').textContent = String(others.length);
           }
+          if (pendingLobbyResume){
+            const s = pendingLobbyResume;
+            pendingLobbyResume = null;
+            selectedId = s.game || 'turbo-foot';
+            if (s.settings) settingValues[selectedId] = { ...(settingValues[selectedId] || {}), ...s.settings };
+            renderGames();
+            renderFeature();
+            renderSettings();
+            setStatus('Retour au salon…');
+            hub.rejoinRoom(s.code, s.id);
+          }
           return;
         }
         if (type === 'presence'){
@@ -1152,8 +1187,18 @@ function bindHub(name){
             ready: type === 'room-created',
           };
           if (hub && hub.room) hub.room.hostId = partyLobby.hostId;
+          if (partyLobby.game && partyLobby.game !== 'pending'){
+            selectedId = partyLobby.game;
+            renderGames();
+            renderFeature();
+            renderSettings();
+          }
+          try {
+            const s = JSON.parse(sessionStorage.getItem('arcade-party') || '{}');
+            if (s){ s.returnLobby = false; sessionStorage.setItem('arcade-party', JSON.stringify({ ...s, code: partyLobby.code, id: partyLobby.playerId, hostId: partyLobby.hostId, game: partyLobby.game })); }
+          } catch (_) {}
           syncLayout();
-          setStatus(type === 'room-created' ? 'Salon ouvert — partage le code' : 'Salon rejoint');
+          setStatus(type === 'room-created' ? 'Salon ouvert — partage le code' : 'De retour dans le salon');
           return;
         }
         if (type === 'lobby'){
@@ -1285,6 +1330,7 @@ function renderPartyLobby(){
     label.textContent = pending ? 'En attente du choix de jeu…' : ('Jeu : ' + (GAME_LABELS[game] || game));
   }
   renderLobbySettings(game, host);
+  renderLobbyCareer(game);
   const players = (partyLobby.lobby && partyLobby.lobby.players) || [];
   const max = (partyLobby.lobby && partyLobby.lobby.max) || 2;
   $('lobbyPlayers').innerHTML = players.map(p => {
@@ -1765,8 +1811,48 @@ $('btnSolo').onclick = () => {
   } catch(e){ setStatus(e.message || 'Impossible de lancer.', true); }
 };
 
+function renderCareerStats(){
+  turboProgress = TurboMeta.loadProgress();
+  const c = turboProgress.career || {};
+  const el = $('careerStats');
+  if (el){
+    el.innerHTML = `
+      <div class="cstat"><b>${c.matches||0}</b><span>Matchs</span></div>
+      <div class="cstat"><b>${c.wins||0}</b><span>Victoires</span></div>
+      <div class="cstat"><b>${c.goals||0}</b><span>Buts</span></div>
+      <div class="cstat"><b>${c.opponents||0}</b><span>Adversaires</span></div>
+    `;
+  }
+  return c;
+}
+
+function renderLobbyCareer(game){
+  let box = $('lobbyCareer');
+  if (game !== 'turbo-foot'){
+    if (box) box.remove();
+    return;
+  }
+  if (!box){
+    box = document.createElement('div');
+    box.id = 'lobbyCareer';
+    const settings = $('lobbySettings');
+    if (settings && settings.parentNode) settings.parentNode.insertBefore(box, settings.nextSibling);
+    else $('lobbyPlayers')?.before(box);
+  }
+  const c = (TurboMeta.loadProgress().career) || {};
+  box.innerHTML = `
+    <div class="cstat"><b>${c.matches||0}</b><span>Matchs joués</span></div>
+    <div class="cstat"><b>${c.wins||0}</b><span>Victoires</span></div>
+    <div class="cstat"><b>${c.goals||0}</b><span>Buts marqués</span></div>
+    <div class="cstat"><b>${c.goalsAgainst||0}</b><span>Buts encaissés</span></div>
+    <div class="cstat"><b>${c.opponents||0}</b><span>Joueurs affrontés</span></div>
+    <div class="cstat"><b>${c.botsFaced||0}</b><span>Bots affrontés</span></div>
+  `;
+}
+
 function renderShopStats(){
   updateCoinPill();
+  renderCareerStats();
 }
 
 function updateCoinPill(){
