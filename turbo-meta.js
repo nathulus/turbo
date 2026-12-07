@@ -81,11 +81,28 @@
     const d = new Date();
     return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   }
+  const SHOP_PRICES = [80, 160, 320, 600]; /* par rareté */
+  const WHEEL = [
+    { type: 'coins', amount: 40, label: '40 ¢', color: '#8fa3c7' },
+    { type: 'coins', amount: 80, label: '80 ¢', color: '#4c9bff' },
+    { type: 'box', amount: 0, label: 'Boîte C', color: '#b8c4d6' },
+    { type: 'coins', amount: 120, label: '120 ¢', color: '#3ddc84' },
+    { type: 'box', amount: 1, label: 'Boîte R', color: '#4c9bff' },
+    { type: 'coins', amount: 200, label: '200 ¢', color: '#ffc400' },
+    { type: 'box', amount: 2, label: 'Boîte É', color: '#c46bff' },
+    { type: 'coins', amount: 60, label: '60 ¢', color: '#ff9a3c' },
+  ];
+
   function loadProgress() {
-    const progress = { day: '', stats: {}, done: [false, false, false], boxes: [0, 0, 0], owned: [], hubDone: [false, false, false], hubStats: {} };
+    const progress = {
+      day: '', stats: {}, done: [false, false, false], boxes: [0, 0, 0], owned: [],
+      hubDone: [false, false, false], hubStats: {}, coins: 0, wheelDay: '',
+    };
     try { Object.assign(progress, JSON.parse(localStorage.getItem('turbofoot-progress') || '{}')); } catch (e) {}
     if (!Array.isArray(progress.hubDone)) progress.hubDone = [false, false, false];
     if (!progress.hubStats || typeof progress.hubStats !== 'object') progress.hubStats = {};
+    if (!Number.isFinite(progress.coins)) progress.coins = 0;
+    if (typeof progress.wheelDay !== 'string') progress.wheelDay = '';
     return progress;
   }
   function saveProgress(progress) {
@@ -168,10 +185,51 @@
     const pool = left.filter((i) => Math.abs(i.rarity - rarity) === nearest);
     return pool[Math.floor(Math.random() * pool.length)];
   }
+  function coinsFromBox(box) {
+    return [25, 55, 110][box] || 25;
+  }
+  function openBox(progress, box) {
+    if (!(progress.boxes[box] > 0)) return { ok: false, reason: 'empty' };
+    progress.boxes[box]--;
+    const coins = coinsFromBox(box);
+    progress.coins = (progress.coins || 0) + coins;
+    const item = drawItem(progress, box);
+    if (item) progress.owned.push(item.id);
+    saveProgress(progress);
+    return { ok: true, item, coins, rarity: item ? item.rarity : box };
+  }
+  function canSpinWheel(progress) {
+    return progress.wheelDay !== today();
+  }
+  function spinWheel(progress) {
+    if (!canSpinWheel(progress)) return { ok: false, reason: 'already' };
+    const index = Math.floor(Math.random() * WHEEL.length);
+    const reward = WHEEL[index];
+    progress.wheelDay = today();
+    if (reward.type === 'coins') progress.coins = (progress.coins || 0) + reward.amount;
+    if (reward.type === 'box') progress.boxes[reward.amount] = (progress.boxes[reward.amount] || 0) + 1;
+    saveProgress(progress);
+    return { ok: true, index, reward };
+  }
+  function shopPrice(item) {
+    return SHOP_PRICES[item.rarity] || 100;
+  }
+  function buyItem(progress, itemId) {
+    const item = LOOT.find((i) => i.id === itemId);
+    if (!item) return { ok: false, reason: 'missing' };
+    if (progress.owned.includes(item.id)) return { ok: false, reason: 'owned' };
+    const price = shopPrice(item);
+    if ((progress.coins || 0) < price) return { ok: false, reason: 'coins' };
+    progress.coins -= price;
+    progress.owned.push(item.id);
+    saveProgress(progress);
+    return { ok: true, item, price };
+  }
 
   global.TurboMeta = {
-    RARITY, LOOT, OPTIONS, TABS, BASE, BOX_NAMES, PAINTS, FLAMES, LEVELS,
+    RARITY, LOOT, OPTIONS, TABS, BASE, BOX_NAMES, PAINTS, FLAMES, LEVELS, WHEEL, SHOP_PRICES,
     loadProgress, saveProgress, loadCar, saveCar, lootFor, unlocked, drawItem,
     today, ensureDay, dailyTurboQuests, dailyHubQuests, trackHub,
+    openBox, coinsFromBox, canSpinWheel, spinWheel, shopPrice, buyItem,
   };
 })(window);

@@ -282,8 +282,19 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .prompt .row button{flex:1}
 .prompt .row .cta{padding:10px;font-size:16px}
 
-.quests-view{min-height:0;overflow:auto}
-.quests-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
+.quests-view{min-height:0;overflow:auto;display:grid;gap:12px}
+.quests-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.coin-pill{
+  display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+  background:rgba(255,196,0,.12);border:1px solid rgba(255,196,0,.35);font-weight:800;font-size:14px;color:#ffd56a;
+}
+.quests-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.quests-tabs button{
+  border:0;background:rgba(255,255,255,.05);color:var(--muted);border-radius:999px;
+  padding:8px 14px;cursor:pointer;font-weight:700;font-size:13px;
+}
+.quests-tabs button.on{background:rgba(255,255,255,.12);color:var(--text)}
+.quests-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px}
 @media (max-width:900px){.quests-grid{grid-template-columns:1fr}}
 .quest-card{display:grid;gap:8px;padding:12px;border-radius:12px;background:rgba(255,255,255,.03)}
 .quest-card.done{outline:1px solid color-mix(in srgb,var(--ok) 40%,transparent)}
@@ -294,6 +305,86 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .quest-card .bar i{display:block;height:100%;background:var(--accent)}
 .quest-card.done .bar i{background:var(--ok)}
 .quests-list{display:grid;gap:8px}
+.crate-visual{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+}
+.crate-card{
+  position:relative;border:1px solid var(--line);border-radius:16px;padding:14px 12px 12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.28));
+  cursor:pointer;text-align:center;overflow:hidden;min-height:150px;
+}
+.crate-card:disabled{opacity:.45;cursor:not-allowed}
+.crate-card .glow{
+  position:absolute;inset:-20% -10% auto;height:70%;pointer-events:none;
+  background:radial-gradient(circle,var(--crate, #4c9bff) 0%,transparent 70%);opacity:.35;
+}
+.crate-3d{
+  position:relative;width:78px;height:64px;margin:8px auto 10px;
+  transform-style:preserve-3d;
+}
+.crate-3d .lid,.crate-3d .body{
+  position:absolute;left:50%;transform:translateX(-50%);border-radius:8px;
+  border:1px solid rgba(255,255,255,.2);
+}
+.crate-3d .body{
+  bottom:0;width:72px;height:42px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--crate,#4c9bff) 70%,#fff),var(--crate,#4c9bff));
+  box-shadow:0 8px 16px #0006;
+}
+.crate-3d .lid{
+  top:4px;width:78px;height:18px;
+  background:linear-gradient(180deg,#fff8,color-mix(in srgb,var(--crate,#4c9bff) 55%,#111));
+}
+.crate-3d .lock{
+  position:absolute;left:50%;bottom:18px;transform:translateX(-50%);
+  width:18px;height:18px;border-radius:5px;background:#0b1220;color:#ffd56a;
+  display:grid;place-items:center;font-size:11px;font-weight:900;z-index:2;
+}
+.crate-card b{display:block;font-size:13px;font-weight:800}
+.crate-card small{display:block;margin-top:4px;color:var(--muted);font-weight:600}
+.crate-card.open-anim .lid{transform:translateX(-50%) translateY(-10px) rotate(-18deg);transition:.25s ease}
+.wheel-wrap{display:grid;justify-items:center;gap:12px;padding:8px 0}
+.wheel{
+  --rot:0deg;
+  width:min(240px,70vw);aspect-ratio:1;border-radius:50%;
+  border:6px solid rgba(255,255,255,.15);
+  background:conic-gradient(
+    #8fa3c7 0 45deg,#4c9bff 45deg 90deg,#b8c4d6 90deg 135deg,#3ddc84 135deg 180deg,
+    #4c9bff 180deg 225deg,#ffc400 225deg 270deg,#c46bff 270deg 315deg,#ff9a3c 315deg 360deg
+  );
+  box-shadow:0 0 0 8px rgba(0,0,0,.25),0 18px 40px #0007;
+  transform:rotate(var(--rot));transition:transform 3.2s cubic-bezier(.12,.7,.1,1);
+  position:relative;
+}
+.wheel-pointer{
+  width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;
+  border-top:18px solid #fff;filter:drop-shadow(0 2px 4px #0008);margin-bottom:-6px;z-index:2;
+}
+.wheel-label{font-size:13px;color:var(--muted);font-weight:600;text-align:center;min-height:1.2em}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.shop-card{
+  border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(0,0,0,.22);
+  display:grid;gap:8px;
+}
+.shop-card .name{font-weight:800;font-size:13px}
+.shop-card .meta{font-size:11px;font-weight:700;text-transform:uppercase}
+.shop-card button{
+  border:0;border-radius:10px;padding:9px;cursor:pointer;font-weight:800;
+  background:linear-gradient(180deg,#ffe08a,#ffc400);color:#2a1c00;
+}
+.shop-card button:disabled{opacity:.4;cursor:not-allowed;background:#333;color:#aaa}
+.reveal-pop{
+  position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
+  background:rgba(3,6,12,.72);backdrop-filter:blur(8px);padding:18px;
+}
+.reveal-pop.hide{display:none!important}
+.reveal-box{
+  width:min(360px,100%);background:rgba(10,14,22,.97);border:1px solid var(--line);
+  border-radius:18px;padding:22px;display:grid;gap:10px;text-align:center;
+}
+.reveal-box .tag{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.reveal-box .title{font-family:Bebas Neue,sans-serif;font-size:34px;letter-spacing:.04em}
+.reveal-box .sub{color:var(--muted);font-weight:600}
 </style>
 </head>
 <body>
@@ -312,20 +403,46 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
     </header>
 
     <div class="quests-view hide" id="questsView">
+      <div class="quests-top">
+        <div class="quests-tabs" id="rewardsTabs">
+          <button type="button" class="on" data-tab="defis">Défis</button>
+          <button type="button" data-tab="boxes">Boîtes</button>
+          <button type="button" data-tab="wheel">Roue</button>
+          <button type="button" data-tab="shop">Boutique</button>
+        </div>
+        <div class="coin-pill" id="coinPill">¢ 0</div>
+      </div>
       <div class="quests-grid">
-        <aside class="panel">
-          <h2>Aujourd’hui</h2>
+        <aside class="panel" id="paneDefis">
+          <h2>Défis du jour</h2>
           <div class="panel-body">
             <div id="hubQuests" class="quests-list"></div>
             <div id="turboQuests" class="quests-list"></div>
           </div>
         </aside>
-        <aside class="panel">
-          <h2>Récompenses</h2>
+        <aside class="panel hide" id="paneBoxes">
+          <h2>Boîtes</h2>
           <div class="panel-body">
-            <div class="prize" id="hubPrize">Ouvre une boîte</div>
-            <div id="hubBoxes" class="crate-row"></div>
-            <div id="hubOwned" class="owned-grid"></div>
+            <p class="hint">Chaque ouverture donne des pièces + un cosmétique Turbo.</p>
+            <div id="hubBoxes" class="crate-visual"></div>
+          </div>
+        </aside>
+        <aside class="panel hide" id="paneWheel">
+          <h2>Roue du jour</h2>
+          <div class="panel-body">
+            <div class="wheel-wrap">
+              <div class="wheel-pointer"></div>
+              <div class="wheel" id="dailyWheel"></div>
+              <div class="wheel-label" id="wheelLabel">1 tour gratuit par jour</div>
+              <button type="button" class="cta" id="btnSpinWheel" style="max-width:220px">Tourner</button>
+            </div>
+          </div>
+        </aside>
+        <aside class="panel hide" id="paneShop" style="grid-column:1/-1">
+          <h2>Boutique cosmétique</h2>
+          <div class="panel-body">
+            <p class="hint">Achète avec les pièces gagnées dans les boîtes et la roue.</p>
+            <div id="hubShop" class="shop-grid"></div>
           </div>
         </aside>
       </div>
@@ -432,14 +549,23 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
   <div class="players-body" id="playersList"></div>
 </aside>
 
+<div class="reveal-pop hide" id="revealPop">
+  <div class="reveal-box">
+    <div class="tag" id="revealTag">Récompense</div>
+    <div class="title" id="revealTitle">—</div>
+    <div class="sub" id="revealSub"></div>
+    <button type="button" class="cta" id="revealClose">OK</button>
+  </div>
+</div>
+
 <div class="prompt-stack" id="promptStack"></div>
 <div class="toast-stack" id="toastStack"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="games.js?v=5"></script>
-<script src="turbo-meta.js?v=5"></script>
-<script src="turbo-car3d.js?v=5"></script>
-<script src="arcade-hub.js?v=5"></script>
+<script src="games.js?v=6"></script>
+<script src="turbo-meta.js?v=6"></script>
+<script src="turbo-car3d.js?v=6"></script>
+<script src="arcade-hub.js?v=6"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -1022,7 +1148,8 @@ $('joinCode').addEventListener('keydown', e => {
 
 function renderShopStats(){
   const boxes = turboProgress.boxes.reduce((a,b)=>a+b,0);
-  $('shopStats').textContent = `${turboProgress.owned.length}/${TurboMeta.LOOT.length} objets · ${boxes} boîte(s)`;
+  const el = $('shopStats');
+  if (el) el.textContent = `¢ ${turboProgress.coins || 0} · ${boxes} boîte(s)`;
 }
 
 $('btnCustomize').onclick = () => {
@@ -1108,9 +1235,46 @@ function renderQuestCards(targetId, list, stats, done){
   });
 }
 
+let rewardsTab = 'defis';
+let wheelBusy = false;
+
+function showReveal(tag, title, sub){
+  $('revealTag').textContent = tag;
+  $('revealTag').style.color = '';
+  $('revealTitle').textContent = title;
+  $('revealSub').textContent = sub || '';
+  $('revealPop').classList.remove('hide');
+}
+$('revealClose').onclick = () => $('revealPop').classList.add('hide');
+$('revealPop').onclick = (e) => { if (e.target === $('revealPop')) $('revealPop').classList.add('hide'); };
+
+function updateCoinPill(){
+  $('coinPill').textContent = `¢ ${turboProgress.coins || 0}`;
+  renderShopStats();
+}
+
+function setRewardsTab(tab){
+  rewardsTab = tab;
+  for (const btn of $('rewardsTabs').querySelectorAll('button')){
+    btn.classList.toggle('on', btn.dataset.tab === tab);
+  }
+  $('paneDefis').classList.toggle('hide', tab !== 'defis');
+  $('paneBoxes').classList.toggle('hide', tab !== 'boxes');
+  $('paneWheel').classList.toggle('hide', tab !== 'wheel');
+  $('paneShop').classList.toggle('hide', tab !== 'shop');
+}
+$('rewardsTabs').onclick = (e) => {
+  const btn = e.target.closest('button[data-tab]');
+  if (!btn) return;
+  setRewardsTab(btn.dataset.tab);
+};
+
 function renderQuestsView(){
   turboProgress = TurboMeta.loadProgress();
   TurboMeta.ensureDay(turboProgress);
+  updateCoinPill();
+  setRewardsTab(rewardsTab);
+
   const hubList = TurboMeta.dailyHubQuests(turboProgress);
   const turboList = TurboMeta.dailyTurboQuests(turboProgress);
   renderQuestCards('hubQuests', hubList, turboProgress.hubStats || {}, turboProgress.hubDone || []);
@@ -1120,59 +1284,122 @@ function renderQuestsView(){
   boxes.innerHTML = '';
   TurboMeta.BOX_NAMES.forEach((name, i) => {
     const n = turboProgress.boxes[i] || 0;
+    const color = TurboMeta.RARITY[i].color;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.style.borderColor = TurboMeta.RARITY[i].color;
-    btn.innerHTML = `<b>Boîte ${name}</b><small>× ${n}</small>`;
-    btn.disabled = lootBusy || n <= 0 || turboProgress.owned.length >= TurboMeta.LOOT.length;
-    btn.onclick = () => openHubBox(i);
+    btn.className = 'crate-card';
+    btn.style.setProperty('--crate', color);
+    btn.disabled = lootBusy || n <= 0;
+    btn.innerHTML = `
+      <span class="glow"></span>
+      <div class="crate-3d"><span class="lid"></span><span class="body"></span><span class="lock">¢</span></div>
+      <b>Boîte ${name}</b>
+      <small>× ${n} · +${TurboMeta.coinsFromBox(i)} ¢</small>
+    `;
+    btn.onclick = () => openHubBox(i, btn);
     boxes.appendChild(btn);
   });
 
-  const owned = $('hubOwned');
-  owned.innerHTML = '';
-  const ownedItems = TurboMeta.LOOT.filter(i => turboProgress.owned.includes(i.id));
-  if (!ownedItems.length){
-    owned.innerHTML = '<p class="hint">Aucun objet pour l’instant. Finis des quêtes pour gagner des boîtes.</p>';
-    return;
-  }
-  for (const item of ownedItems){
+  const canSpin = TurboMeta.canSpinWheel(turboProgress);
+  $('btnSpinWheel').disabled = wheelBusy || !canSpin;
+  $('btnSpinWheel').textContent = canSpin ? 'Tourner' : 'Reviens demain';
+  $('wheelLabel').textContent = canSpin ? '1 tour gratuit par jour' : 'Déjà utilisée aujourd’hui';
+
+  const shop = $('hubShop');
+  shop.innerHTML = '';
+  const catalog = TurboMeta.LOOT.slice().sort((a, b) => a.rarity - b.rarity || a.name.localeCompare(b.name));
+  for (const item of catalog){
+    const owned = turboProgress.owned.includes(item.id);
+    const price = TurboMeta.shopPrice(item);
     const card = document.createElement('div');
-    card.className = 'owned-item';
-    card.innerHTML = `${item.name}<span style="color:${TurboMeta.RARITY[item.rarity].color}">${TurboMeta.RARITY[item.rarity].name}</span>`;
-    if (['color','shape','flag','goal','paint','accent','rimColor','flame'].includes(item.type) || item.type === 'color'){
-      const equip = document.createElement('button');
-      equip.type = 'button';
-      equip.textContent = 'Équiper (Turbo)';
-      equip.style.cssText = 'margin-top:8px;width:100%;border:1px solid var(--line);background:#1a2438;color:#fff;border-radius:8px;padding:7px;cursor:pointer;font-weight:700';
-      equip.onclick = () => {
-        turboCar = TurboMeta.loadCar(turboProgress);
-        turboCar[item.type === 'color' ? 'paint' : item.type] = item.value;
-        TurboMeta.saveCar(turboCar);
-        toast(`${item.name} équipé.`);
-        refreshCarPreview();
-      };
-      card.appendChild(equip);
+    card.className = 'shop-card';
+    card.innerHTML = `
+      <div class="name">${item.name}</div>
+      <div class="meta" style="color:${TurboMeta.RARITY[item.rarity].color}">${TurboMeta.RARITY[item.rarity].name}</div>
+    `;
+    const buy = document.createElement('button');
+    buy.type = 'button';
+    if (owned){
+      buy.textContent = 'Possédé';
+      buy.disabled = true;
+    } else {
+      buy.textContent = `Acheter · ${price} ¢`;
+      buy.disabled = (turboProgress.coins || 0) < price;
+      buy.onclick = () => buyShopItem(item.id);
     }
-    owned.appendChild(card);
+    card.appendChild(buy);
+    shop.appendChild(card);
   }
 }
 
-function openHubBox(i){
-  if (lootBusy || !(turboProgress.boxes[i] > 0)) return;
-  const item = TurboMeta.drawItem(turboProgress, i);
-  if (!item){ toast('Collection complète.', true); return; }
+function openHubBox(i, btn){
+  if (lootBusy) return;
   lootBusy = true;
-  turboProgress.boxes[i]--;
-  turboProgress.owned.push(item.id);
-  TurboMeta.saveProgress(turboProgress);
-  const rarity = TurboMeta.RARITY[item.rarity];
-  $('hubPrize').innerHTML = `<span style="color:${rarity.color}">${rarity.name}</span> · ${item.name}`;
-  lootBusy = false;
-  renderShopStats();
-  renderQuestsView();
-  toast('Boîte ouverte !');
+  if (btn) btn.classList.add('open-anim');
+  const result = TurboMeta.openBox(turboProgress, i);
+  if (!result.ok){
+    lootBusy = false;
+    toast('Aucune boîte disponible.', true);
+    renderQuestsView();
+    return;
+  }
+  turboProgress = TurboMeta.loadProgress();
+  const rarity = TurboMeta.RARITY[result.item ? result.item.rarity : i];
+  setTimeout(() => {
+    lootBusy = false;
+    showReveal(
+      rarity.name,
+      result.item ? result.item.name : 'Pièces',
+      `+${result.coins} ¢` + (result.item ? '' : ' (collection complète)')
+    );
+    $('revealTag').style.color = rarity.color;
+    renderQuestsView();
+  }, 280);
 }
+
+function buyShopItem(id){
+  turboProgress = TurboMeta.loadProgress();
+  const result = TurboMeta.buyItem(turboProgress, id);
+  if (!result.ok){
+    if (result.reason === 'coins') toast('Pas assez de pièces.', true);
+    else if (result.reason === 'owned') toast('Déjà possédé.', true);
+    else toast('Achat impossible.', true);
+    return;
+  }
+  turboProgress = TurboMeta.loadProgress();
+  showReveal('Boutique', result.item.name, `−${result.price} ¢`);
+  $('revealTag').style.color = TurboMeta.RARITY[result.item.rarity].color;
+  renderQuestsView();
+}
+
+$('btnSpinWheel').onclick = () => {
+  if (wheelBusy) return;
+  turboProgress = TurboMeta.loadProgress();
+  if (!TurboMeta.canSpinWheel(turboProgress)){
+    toast('Roue déjà utilisée aujourd’hui.', true);
+    return;
+  }
+  wheelBusy = true;
+  $('btnSpinWheel').disabled = true;
+  const result = TurboMeta.spinWheel(turboProgress);
+  if (!result.ok){
+    wheelBusy = false;
+    renderQuestsView();
+    return;
+  }
+  const turns = 5 + result.index;
+  const angle = 360 * turns + (360 - (result.index * 45 + 22.5));
+  $('dailyWheel').style.setProperty('--rot', angle + 'deg');
+  $('wheelLabel').textContent = '…';
+  setTimeout(() => {
+    wheelBusy = false;
+    turboProgress = TurboMeta.loadProgress();
+    const r = result.reward;
+    if (r.type === 'coins') showReveal('Roue', `+${r.amount} ¢`, 'Crédit ajouté');
+    else showReveal('Roue', `Boîte ${TurboMeta.BOX_NAMES[r.amount]}`, 'Ajoutée à ton inventaire');
+    renderQuestsView();
+  }, 3300);
+};
 
 const launchMsg = params.get('msg');
 if (launchMsg) setStatus(launchMsg);
