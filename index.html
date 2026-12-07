@@ -147,6 +147,16 @@ function setStatus(text, err){
   $('status').className = 'status' + (err ? ' err' : '');
 }
 
+function syncOnlineUI(){
+  const g = currentGame();
+  const online = !!g.online;
+  $('tabJoin').disabled = !online;
+  $('tabJoin').style.opacity = online ? '1' : '.4';
+  if (!online && mode === 'join') setMode('host');
+  $('btnHost').textContent = online ? '▶ Créer le salon' : '▶ Jouer';
+  $('pseudo').parentElement.style.display = online ? 'flex' : 'none';
+}
+
 function renderGames(){
   const list = $('gameList');
   list.innerHTML = '';
@@ -161,6 +171,7 @@ function renderGames(){
       selectedId = g.id;
       renderGames();
       renderSettings();
+      syncOnlineUI();
       setStatus('');
     };
     list.appendChild(btn);
@@ -171,6 +182,7 @@ function renderGames(){
     : `${g.name} — les réglages à droite s’adaptent à ce jeu.`;
   document.documentElement.style.setProperty('--accent', g.accent || '#4c9bff');
   document.documentElement.style.setProperty('--accent2', g.accent2 || '#ff9a3c');
+  syncOnlineUI();
 }
 
 function renderSettings(){
@@ -242,11 +254,15 @@ function setMode(next){
   $('joinPane').style.display = mode === 'join' ? 'grid' : 'none';
   $('codeBox').style.display = 'none';
   renderSettings();
+  syncOnlineUI();
   setStatus('');
 }
 
 $('tabHost').onclick = () => setMode('host');
-$('tabJoin').onclick = () => setMode('join');
+$('tabJoin').onclick = () => {
+  if (!currentGame().online){ setStatus('Ce jeu est solo — pas de salon à rejoindre.', true); return; }
+  setMode('join');
+};
 
 $('btnHost').onclick = () => {
   const g = currentGame();
@@ -263,6 +279,7 @@ $('btnHost').onclick = () => {
 $('btnJoin').onclick = () => {
   const g = currentGame();
   if (g.disabled || !g.file){ setStatus('Choisis un jeu disponible.', true); return; }
+  if (!g.online){ setStatus('Ce jeu est solo — pas de code de partie.', true); return; }
   const code = ($('joinCode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0, 4);
   if (code.length !== 4){ setStatus('Le code doit faire 4 caractères.', true); return; }
   try {
