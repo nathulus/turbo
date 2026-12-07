@@ -8,7 +8,8 @@ const server = http.createServer(app);
 const PORT = process.env.PORT || 3000;
 
 app.use(express.static(path.join(__dirname)));
-app.get('*', (_req, res) => {
+
+app.get('/', (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
@@ -167,7 +168,7 @@ wss.on('connection', (ws) => {
       const room = rooms.get(ws.roomCode);
       if (!room) return;
       const me = room.players.find(p => p.ws === ws);
-      if (!me || me.id !== room.hostId) return; // seul l'hôte diffuse l'état
+      if (!me || me.id !== room.hostId) return;
       broadcast(room, { type: 'from', from: me.id, payload: msg.payload }, ws);
       return;
     }
@@ -187,5 +188,5 @@ wss.on('connection', (ws) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Turbo Foot prêt sur le port ${PORT}`);
+  console.log(`Arcade Hub prêt sur le port ${PORT}`);
 });
