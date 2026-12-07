@@ -117,7 +117,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .panel{
   background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
   backdrop-filter:blur(16px);padding:16px;display:flex;flex-direction:column;gap:12px;
-  box-shadow:0 18px 48px #0007;max-height:min(70dvh,640px);overflow:auto;
+  box-shadow:0 18px 48px #0007;max-height:min(78dvh,760px);overflow:auto;
 }
 .panel h2{
   font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;
@@ -156,11 +156,27 @@ input:focus,select:focus{
 }
 .cta:hover{transform:translateY(-1px);filter:brightness(1.04)}
 .cta:active{transform:none}
-.extra{
-  width:100%;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;
-  border-radius:10px;padding:11px 12px;cursor:pointer;font-weight:700;letter-spacing:.04em;text-align:left;
+.subtabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.subtabs button{
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
+  border-radius:8px;padding:8px;cursor:pointer;font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;
 }
-.extra:hover{background:rgba(255,255,255,.1)}
+.subtabs button.on{background:color-mix(in srgb,var(--accent) 28%, transparent);border-color:color-mix(in srgb,var(--accent) 55%, transparent)}
+.turbo-box{display:grid;gap:10px}
+.chip-row{display:flex;flex-wrap:wrap;gap:6px}
+.chip-row button{
+  border:2px solid transparent;background:#1a2438;color:#fff;border-radius:8px;padding:7px 10px;
+  cursor:pointer;font-size:12px;font-weight:700;
+}
+.chip-row button.sw{width:28px;height:28px;padding:0;border-radius:50%}
+.chip-row button.on{border-color:#fff}
+.chip-row button.locked{opacity:.35;cursor:not-allowed}
+.crate-row{display:grid;gap:8px}
+.crate-row button{
+  border:1px solid var(--line);background:rgba(0,0,0,.35);color:#fff;border-radius:10px;
+  padding:10px 12px;cursor:pointer;font-weight:700;text-align:left;
+}
+.prize{min-height:1.2em;font-weight:800;font-size:14px}
 
 .hint{font-size:13px;color:var(--muted);line-height:1.35;font-weight:600}
 .status{min-height:1.15em;font-size:13px;font-weight:700;color:var(--ok)}
@@ -273,9 +289,15 @@ input:focus,select:focus{
             <button class="cta" id="btnJoin" type="button">Rejoindre</button>
           </div>
 
-          <div id="turboExtras" class="hide" style="display:grid;gap:8px">
-            <button type="button" class="extra" id="btnGarage">🔧 Garage voiture</button>
-            <button type="button" class="extra" id="btnLoot">📦 Boîtes mystères</button>
+          <div id="turboExtras" class="hide turbo-box">
+            <div class="subtabs" id="turboSubtabs">
+              <button type="button" class="on" data-pane="match">Match</button>
+              <button type="button" data-pane="garage">Garage</button>
+              <button type="button" data-pane="loot">Boîtes</button>
+            </div>
+            <div id="turboMatchPane"></div>
+            <div id="turboGaragePane" class="hide"></div>
+            <div id="turboLootPane" class="hide"></div>
           </div>
 
           <div class="status" id="status"></div>
@@ -295,12 +317,18 @@ input:focus,select:focus{
 </div>
 
 <script src="games.js"></script>
+<script src="turbo-meta.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let selectedId = params.get('game') || (GAMES.find(g => !g.disabled) || GAMES[0]).id;
 let mode = 'host';
+let turboPane = 'match';
+let garageTab = 'Voiture';
 const settingValues = {};
+let turboProgress = TurboMeta.loadProgress();
+let turboCar = TurboMeta.loadCar(turboProgress);
+let lootBusy = false;
 
 try {
   const saved = localStorage.getItem('arcade-pseudo');
@@ -317,22 +345,37 @@ function setStatus(text, err){
 function syncOnlineUI(){
   const g = currentGame();
   const online = !!g.online;
-  $('modeTabs').classList.toggle('show', online);
+  const isTurbo = g.id === 'turbo-foot';
+  $('modeTabs').classList.toggle('show', online && (!isTurbo || turboPane === 'match'));
   $('tabJoin').disabled = !online;
   if (!online && mode !== 'host'){
     mode = 'host';
     applyModeUI();
   }
   $('btnHost').textContent = online ? 'Créer le salon' : 'Jouer';
-  $('pseudoWrap').classList.toggle('hide', !online);
-  $('turboExtras').classList.toggle('hide', g.id !== 'turbo-foot');
+  $('pseudoWrap').classList.toggle('hide', !online || (isTurbo && turboPane !== 'match'));
+  $('hostPane').classList.toggle('hide', isTurbo && turboPane !== 'match');
+  $('joinPane').classList.toggle('hide', isTurbo ? (turboPane !== 'match' || mode !== 'join') : mode !== 'join');
+  if (!isTurbo){
+    $('hostPane').hidden = mode !== 'host';
+    $('joinPane').hidden = mode !== 'join';
+  }
+  $('turboExtras').classList.toggle('hide', !isTurbo);
+  if (isTurbo){
+    renderTurboGarage();
+    renderTurboLoot();
+    updateTurboPaneVisibility();
+  }
 }
 
 function applyModeUI(){
   $('tabHost').classList.toggle('on', mode === 'host');
   $('tabJoin').classList.toggle('on', mode === 'join');
-  $('hostPane').hidden = mode !== 'host';
-  $('joinPane').hidden = mode !== 'join';
+  const isTurbo = currentGame().id === 'turbo-foot';
+  if (!isTurbo || turboPane === 'match'){
+    $('hostPane').hidden = mode !== 'host';
+    $('joinPane').hidden = mode !== 'join';
+  }
   $('codeBox').style.display = 'none';
 }
 
@@ -503,14 +546,151 @@ $('joinCode').addEventListener('keydown', e => {
   if (e.key === 'Enter'){ e.preventDefault(); $('btnJoin').click(); }
 });
 
-function openTurboMode(mode){
-  const g = currentGame();
-  if (g.id !== 'turbo-foot' || !g.file) return;
-  const q = new URLSearchParams({ from: 'launcher', mode, pseudo: pseudo(), ...readSettings() });
-  location.href = g.file + '?' + q.toString();
+function updateTurboPaneVisibility(){
+  for (const btn of $('turboSubtabs').querySelectorAll('button')){
+    btn.classList.toggle('on', btn.dataset.pane === turboPane);
+  }
+  $('turboMatchPane').classList.toggle('hide', turboPane !== 'match');
+  $('turboGaragePane').classList.toggle('hide', turboPane !== 'garage');
+  $('turboLootPane').classList.toggle('hide', turboPane !== 'loot');
+  $('turboMatchPane').innerHTML = `<p class="hint">Règle le match, personnalise ta voiture dans Garage, ouvre tes boîtes, puis lance.</p>
+    <p class="hint">Collection : ${turboProgress.owned.length} / ${TurboMeta.LOOT.length} · Boîtes : ${turboProgress.boxes.reduce((a,b)=>a+b,0)}</p>`;
 }
-$('btnGarage').onclick = () => openTurboMode('garage');
-$('btnLoot').onclick = () => openTurboMode('loot');
+
+function setTurboPane(pane){
+  turboPane = pane;
+  updateTurboPaneVisibility();
+  applyModeUI();
+  const online = !!currentGame().online;
+  $('modeTabs').classList.toggle('show', online && turboPane === 'match');
+  $('pseudoWrap').classList.toggle('hide', !online || turboPane !== 'match');
+  $('hostPane').classList.toggle('hide', turboPane !== 'match');
+  if (turboPane === 'match'){
+    $('hostPane').hidden = mode !== 'host';
+    $('joinPane').hidden = mode !== 'join';
+  } else {
+    $('joinPane').hidden = true;
+  }
+}
+
+$('turboSubtabs').onclick = (e) => {
+  const btn = e.target.closest('button[data-pane]');
+  if (!btn) return;
+  turboProgress = TurboMeta.loadProgress();
+  turboCar = TurboMeta.loadCar(turboProgress);
+  setTurboPane(btn.dataset.pane);
+  if (btn.dataset.pane === 'garage') renderTurboGarage();
+  if (btn.dataset.pane === 'loot') renderTurboLoot();
+};
+
+function renderTurboGarage(){
+  const box = $('turboGaragePane');
+  box.innerHTML = '';
+  const tabs = document.createElement('div');
+  tabs.className = 'chip-row';
+  for (const name of Object.keys(TurboMeta.TABS)){
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = name;
+    if (name === garageTab) btn.classList.add('on');
+    btn.onclick = () => { garageTab = name; renderTurboGarage(); };
+    tabs.appendChild(btn);
+  }
+  box.appendChild(tabs);
+
+  for (const key of TurboMeta.TABS[garageTab]){
+    const [label, values] = TurboMeta.OPTIONS[key];
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<label>${label}</label>`;
+    const row = document.createElement('div');
+    row.className = 'chip-row';
+    for (const o of values){
+      const [value, name] = Array.isArray(o) ? o : [o, ''];
+      const open = TurboMeta.unlocked(turboProgress, key, value);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      if (!name){
+        btn.className = 'sw';
+        btn.style.background = '#' + Number(value).toString(16).padStart(6, '0');
+        btn.title = label;
+      } else {
+        btn.textContent = (open ? '' : '🔒 ') + name;
+      }
+      if (!open) btn.classList.add('locked');
+      if (turboCar[key] === value) btn.classList.add('on');
+      btn.onclick = () => {
+        if (!open){
+          const item = TurboMeta.lootFor(key, value);
+          setStatus(item ? `${item.name} se débloque dans les boîtes.` : 'Objet verrouillé.', true);
+          return;
+        }
+        turboCar[key] = value;
+        TurboMeta.saveCar(turboCar);
+        renderTurboGarage();
+        setStatus('Voiture enregistrée.');
+      };
+      row.appendChild(btn);
+    }
+    wrap.appendChild(row);
+    box.appendChild(wrap);
+  }
+}
+
+function renderTurboLoot(){
+  const box = $('turboLootPane');
+  box.innerHTML = '';
+  const prize = document.createElement('div');
+  prize.className = 'prize';
+  prize.id = 'turboPrize';
+  prize.textContent = 'Ouvre une boîte pour gagner un objet.';
+  box.appendChild(prize);
+
+  const row = document.createElement('div');
+  row.className = 'crate-row';
+  TurboMeta.BOX_NAMES.forEach((name, i) => {
+    const n = turboProgress.boxes[i] || 0;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.style.borderColor = TurboMeta.RARITY[i].color;
+    btn.textContent = `Boîte ${name} × ${n}`;
+    btn.disabled = lootBusy || n <= 0 || turboProgress.owned.length >= TurboMeta.LOOT.length;
+    btn.onclick = () => openTurboBox(i);
+    row.appendChild(btn);
+  });
+  box.appendChild(row);
+  const owned = document.createElement('p');
+  owned.className = 'hint';
+  owned.textContent = `Collection : ${turboProgress.owned.length} / ${TurboMeta.LOOT.length}. Les défis en match donnent des boîtes.`;
+  box.appendChild(owned);
+}
+
+function openTurboBox(i){
+  if (lootBusy || !(turboProgress.boxes[i] > 0)) return;
+  const item = TurboMeta.drawItem(turboProgress, i);
+  if (!item){ setStatus('Collection complète.', true); return; }
+  lootBusy = true;
+  turboProgress.boxes[i]--;
+  turboProgress.owned.push(item.id);
+  TurboMeta.saveProgress(turboProgress);
+  const rarity = TurboMeta.RARITY[item.rarity];
+  $('turboPrize').innerHTML = `<span style="color:${rarity.color}">${rarity.name}</span> · ${item.name}`;
+  const equip = document.createElement('button');
+  equip.type = 'button';
+  equip.className = 'cta';
+  equip.style.marginTop = '8px';
+  equip.textContent = 'Équiper';
+  equip.onclick = () => {
+    turboCar[item.type === 'color' ? 'paint' : item.type] = item.value;
+    TurboMeta.saveCar(turboCar);
+    equip.textContent = 'Équipé';
+    equip.disabled = true;
+    setStatus('Objet équipé sur la voiture.');
+  };
+  $('turboPrize').appendChild(equip);
+  lootBusy = false;
+  renderTurboLoot();
+  setStatus('Boîte ouverte !');
+}
 
 const launchMsg = params.get('msg');
 if (launchMsg) setStatus(launchMsg);

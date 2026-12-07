@@ -1,0 +1,118 @@
+/* Données garage / boîtes Turbo — partagées avec le lanceur Arcade */
+(function (global) {
+  const PAINTS = [0x1668e8,0x00b8d4,0x22a85a,0xc6e000,0xffc400,0xf07818,0xe0283c,0xd6249f,0x7b3fe4,0xf2f4f8,0x6b7280,0x15171d];
+  const FLAMES = [0xffa020,0x30c8ff,0x60ff60,0xff40d0,0xffffff];
+  const RARITY = [
+    { name: 'Commun', color: '#b8c4d6' },
+    { name: 'Rare', color: '#4c9bff' },
+    { name: 'Épique', color: '#c46bff' },
+    { name: 'Légendaire', color: '#ffc400' },
+  ];
+  const SHAPE_LABELS = {
+    fleche: 'Flèche', bloc: 'Costaud', dune: 'Dune', pickup: 'Pick-up', fourgon: 'Fourgon',
+    taxi: 'Taxi', retro: 'Rétro', patrouille: 'Patrouille', bulle: 'Bulle', glacier: 'Glacier',
+    blinde: 'Blindé', monoplace: 'Monoplace', comete: 'Comète',
+  };
+  const COUNTRIES = [['none','Aucun'],['fr','France'],['be','Belgique'],['ch','Suisse'],['ca','Canada'],['lu','Luxembourg'],['ma','Maroc'],['dz','Algérie'],['tn','Tunisie'],['sn','Sénégal'],['ci',"Côte d'Ivoire"],['cm','Cameroun'],['ml','Mali'],['es','Espagne'],['pt','Portugal'],['it','Italie'],['de','Allemagne'],['nl','Pays-Bas'],['gb','Royaume-Uni'],['us','États-Unis'],['br','Brésil'],['ar','Argentine'],['jp','Japon']];
+  const HATS = [['none','Aucun'],['couronne','Couronne'],['casquette','Casquette'],['hautdeforme','Haut-de-forme'],['fete','Chapeau de fête'],['cowboy','Cow-boy'],['noel','Bonnet'],['cornes','Cornes'],['aureole','Auréole'],['casque','Casque audio'],['helice','Hélice'],['noeud','Nœud']];
+  const FRONTS = [['none','Aucun'],['lunettes','Lunettes'],['moustache','Moustache'],['neznez','Nez rouge']];
+
+  const LOOT = [
+    ['shape','pickup','Pick-up',0], ['shape','fourgon','Fourgon',0], ['shape','taxi','Taxi',0], ['shape','retro','Rétro',0],
+    ['shape','patrouille','Patrouille',1], ['shape','bulle','Bulle',1], ['shape','glacier','Glacier',1], ['shape','blinde','Blindé',2],
+    ['shape','monoplace','Monoplace',2], ['shape','comete','Comète',3],
+    ['color',0x7dffcf,'Menthe',0], ['color',0xff9ecb,'Rose bonbon',0], ['color',0x16245c,'Bleu nuit',0], ['color',0xff4a00,'Lave',1], ['color',0xb026ff,'Violet néon',2], ['color',0xd4a017,'Or',3],
+    ['flag','damier','Drapeau damier',0], ['flag','tricolore','Drapeau tricolore',0], ['flag','coeur','Drapeau cœur',0], ['flag','etoile','Drapeau étoile',1], ['flag','eclair','Drapeau éclair',1], ['flag','arcenciel','Drapeau arc-en-ciel',1], ['flag','pirate','Drapeau pirate',2], ['flag','couronne','Drapeau couronne',3],
+    ['goal','confettis','But : confettis',0], ['goal','neige','But : tempête de neige',1], ['goal','geyser','But : geyser',1], ['goal','feux','But : feux d\'artifice',2], ['goal','tourbillon','But : tourbillon',2], ['goal','supernova','But : supernova',3],
+  ].map(([type, value, name, rarity]) => ({ id: type + ':' + value, type, value, name, rarity }));
+
+  const lootOf = (type) => LOOT.filter((i) => i.type === type);
+  const colors = PAINTS.concat(lootOf('color').map((i) => i.value));
+  const freeShapes = ['fleche', 'bloc', 'dune'];
+
+  const OPTIONS = {
+    shape: ['Carrosserie', Object.keys(SHAPE_LABELS).map((k) => [k, SHAPE_LABELS[k]])],
+    paint: ['Couleur principale', colors],
+    accent: ['Couleur secondaire', colors],
+    decal: ['Décoration', [['none', 'Aucune'], ['stripe', 'Bande'], ['twin', 'Double bande']]],
+    rims: ['Jantes', [['star', 'Étoile'], ['disc', 'Pleines'], ['spokes', 'Rayons']]],
+    rimColor: ['Couleur des jantes', colors],
+    spoiler: ['Aileron', [['none', 'Aucun'], ['low', 'Bas'], ['high', 'Haut']]],
+    country: ['Drapeau du pays', COUNTRIES],
+    hat: ['Sur le toit', HATS],
+    front: ['À l\'avant', FRONTS],
+    flag: ['Drapeau fantaisie', [['none', 'Aucun']].concat(lootOf('flag').map((i) => [i.value, i.name.replace('Drapeau ', '')]))],
+    flame: ['Couleur du boost', FLAMES],
+    goal: ['Animation de but', [['classique', 'classique']].concat(lootOf('goal').map((i) => [i.value, i.name.replace('But : ', '')]))],
+  };
+
+  const TABS = {
+    Voiture: ['shape'],
+    Couleurs: ['paint', 'accent', 'rimColor', 'flame'],
+    Style: ['decal', 'rims', 'spoiler', 'flag'],
+    Pays: ['country'],
+    Accessoires: ['hat', 'front'],
+    But: ['goal'],
+  };
+
+  const BASE = {
+    shape: 'fleche', paint: 0x1668e8, accent: 0xf2f4f8, decal: 'stripe', rims: 'star',
+    rimColor: 0xf2f4f8, spoiler: 'low', flag: 'none', country: 'none', hat: 'none',
+    front: 'none', flame: 0x30c8ff, goal: 'classique',
+  };
+
+  const ODDS = [[80, 18, 2, 0], [35, 50, 13, 2], [0, 45, 45, 10]];
+  const BOX_NAMES = ['Commune', 'Rare', 'Épique'];
+
+  function loadProgress() {
+    const progress = { day: '', stats: {}, done: [false, false, false], boxes: [0, 0, 0], owned: [] };
+    try { Object.assign(progress, JSON.parse(localStorage.getItem('turbofoot-progress') || '{}')); } catch (e) {}
+    return progress;
+  }
+  function saveProgress(progress) {
+    try { localStorage.setItem('turbofoot-progress', JSON.stringify(progress)); } catch (e) {}
+  }
+  function lootFor(key, value) {
+    const type = ['paint', 'accent', 'rimColor'].includes(key) ? 'color' : key;
+    return LOOT.find((i) => i.type === type && i.value === value);
+  }
+  function unlocked(progress, key, value) {
+    if (key === 'shape' && freeShapes.includes(value)) return true;
+    if (['paint', 'accent', 'rimColor'].includes(key) && PAINTS.includes(value)) return true;
+    if (key === 'flame' && FLAMES.includes(value)) return true;
+    if (['decal', 'rims', 'spoiler', 'hat', 'front', 'country'].includes(key)) return true;
+    if (key === 'goal' && value === 'classique') return true;
+    if (key === 'flag' && value === 'none') return true;
+    const item = lootFor(key, value);
+    return !item || progress.owned.includes(item.id);
+  }
+  function loadCar(progress) {
+    const config = { ...BASE };
+    try {
+      const saved = JSON.parse(localStorage.getItem('turbofoot-car') || '{}');
+      for (const k in BASE) {
+        if (saved && unlocked(progress, k, saved[k]) && OPTIONS[k][1].some((o) => (Array.isArray(o) ? o[0] : o) === saved[k])) {
+          config[k] = saved[k];
+        }
+      }
+    } catch (e) {}
+    return config;
+  }
+  function saveCar(config) {
+    try { localStorage.setItem('turbofoot-car', JSON.stringify(config)); } catch (e) {}
+  }
+  function drawItem(progress, box) {
+    const left = LOOT.filter((i) => !progress.owned.includes(i.id));
+    if (!left.length) return null;
+    let roll = Math.random() * 100, rarity = 0;
+    while (rarity < 3 && roll >= ODDS[box][rarity]) { roll -= ODDS[box][rarity]; rarity++; }
+    const nearest = Math.min(...left.map((i) => Math.abs(i.rarity - rarity)));
+    const pool = left.filter((i) => Math.abs(i.rarity - rarity) === nearest);
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  global.TurboMeta = {
+    RARITY, LOOT, OPTIONS, TABS, BASE, BOX_NAMES, PAINTS, FLAMES,
+    loadProgress, saveProgress, loadCar, saveCar, lootFor, unlocked, drawItem,
+  };
+})(window);

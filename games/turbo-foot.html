@@ -48,23 +48,19 @@ body.inmenu .hud,body.inmenu #score,body.inmenu #boost,body.inmenu #info,body.in
 #msg.goal{animation:pop .7s cubic-bezier(.2,1.8,.4,1) both;font-style:italic}
 @keyframes pop{from{transform:scale(.1) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
 @media (max-width:700px){#menu{background:linear-gradient(0deg,#070b16f5 0,#070b16cc 55%,#070b1600 65%);justify-content:flex-start;padding:46vh 16px 16px}h1{font-size:36px}}
-/* Depuis Arcade : pas le gros menu, juste le salon compact */
-body.from-launcher #menu{
-  background:rgba(7,11,22,.55);align-items:center;justify-content:center;text-align:center;padding:16px;
+/* Depuis Arcade : aucun menu Turbo — écran d'attente minimal */
+body.from-launcher #menu,
+body.from-launcher #loot,
+body.from-launcher #garage{display:none!important}
+body.from-launcher #waitGate{display:flex}
+#waitGate{
+  display:none;position:fixed;inset:0;z-index:8;align-items:center;justify-content:center;
+  flex-direction:column;gap:12px;text-align:center;padding:24px;
+  background:linear-gradient(180deg,#070b16f0,#0a1228ee);font-weight:800;
 }
-body.from-launcher #home > :not(#netPanel){display:none!important}
-body.from-launcher #netPanel{display:grid!important;width:min(420px,92vw);margin:0 auto;padding:18px;border-radius:16px;background:#0d1528ee;border:1px solid #ffffff18;box-shadow:0 20px 50px #0008}
-body.from-launcher #cancelNet,
-body.from-launcher #soloOpts,
-body.from-launcher label[for],
-body.from-launcher #maxPlayers{display:none!important}
-body.from-launcher #hostBox > label{display:none!important}
-body.from-launcher #hostBox > select{display:none!important}
-body.from-launcher #openRoom{display:none!important}
-body.mode-garage #home,body.mode-loot #home{display:none!important}
-body.mode-garage #garage{display:flex!important}
-body.mode-loot #loot{display:flex!important}
-body.mode-garage #menu,body.mode-loot #menu{background:#070b16f0}
+#waitGate .code{font-size:42px;letter-spacing:.28em;color:#4c9bff}
+#waitGate .sub{opacity:.75;font-size:14px;font-weight:600;max-width:36ch}
+#waitGate button{margin-top:8px}
 #daily{width:100%;background:#111a35cc;border-radius:10px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:8px}
 .quest i{display:block;height:5px;background:#ffffff22;border-radius:3px;margin-top:3px;overflow:hidden}
 .quest u{display:block;height:100%;background:#4c9bff}
@@ -176,6 +172,13 @@ button:active{transform:none}
   <button id="lootClose" class="alt">Fermer</button>
 </div>
 <button class="hud" id="homeBtn">🏠 Lanceur</button>
+<div id="waitGate">
+  <div id="waitTitle">Préparation…</div>
+  <div class="code" id="waitCode" style="display:none">----</div>
+  <div class="sub" id="waitSub">Connexion au salon</div>
+  <button id="waitStart" class="alt" style="display:none">▶ Lancer le match</button>
+  <button id="waitBack" class="alt">⬅ Arcade</button>
+</div>
 <div id="roster"></div>
 <div id="menu">
   <div id="home">
@@ -1010,6 +1013,31 @@ function renderLobby(listEl){
   if (netMode === 'host' && humans >= 1){
     $('startNet').textContent = bots > 0 ? `▶ Lancer (${humans} joueur${humans>1?'s':''} + ${bots} bot${bots>1?'s':''})` : '▶ Lancer le match';
   }
+  syncWaitGate();
+}
+function syncWaitGate(){
+  if (!$('waitGate') || $('waitGate').style.display === 'none') return;
+  if (state !== 'menu' && state !== 'count' && document.body.classList.contains('from-launcher') === false) return;
+  if (!document.body.classList.contains('from-launcher')) return;
+  const max = lobby.max || 2;
+  const humans = (lobby.players || []).length;
+  const bots = Math.max(0, max - humans);
+  if (netMode === 'host'){
+    $('waitTitle').textContent = 'Salon prêt';
+    $('waitCode').style.display = 'block';
+    $('waitCode').textContent = roomId || '----';
+    $('waitSub').textContent = humans >= max
+      ? 'Salon plein — lance le match'
+      : `${humans}/${max} joueur(s) · ${bots} bot(s) si tu lances`;
+    $('waitStart').style.display = humans >= 1 ? 'inline-block' : 'none';
+    $('waitStart').textContent = bots > 0 ? `▶ Lancer (+ ${bots} bot${bots>1?'s':''})` : '▶ Lancer le match';
+  } else {
+    $('waitTitle').textContent = 'En attente de l’hôte…';
+    $('waitCode').style.display = roomId ? 'block' : 'none';
+    $('waitCode').textContent = roomId || '';
+    $('waitSub').textContent = `${humans}/${max} joueur(s) connectés`;
+    $('waitStart').style.display = 'none';
+  }
 }
 function setNetUI(mode){
   const on = mode !== 'off';
@@ -1134,6 +1162,7 @@ function beginGuestMatch(msg){
   Object.assign(cars[mySlot], buildCar(cars[mySlot].body, slimConfig(config), teamOf(mySlot, netPlayers) ? 0xff8a20 : 0x2388ff));
   cars[mySlot].name = myPseudo();
   $('menu').style.display = 'none'; document.body.classList.remove('inmenu');
+  if ($('waitGate')) $('waitGate').style.display = 'none';
   showRoster();
   applySnap(msg.snap, true);
 }
@@ -1317,6 +1346,7 @@ function hostMatch(){
   time = +$('dur').value; score = [0,0]; overtime = false; paused = false; snapSeq = 0; lastSnapSeq = -1;
   try { socket.send(JSON.stringify({ type:'started' })); } catch(e){}
   $('menu').style.display = 'none'; document.body.classList.remove('inmenu');
+  if ($('waitGate')) $('waitGate').style.display = 'none';
   kickoff();
   showRoster();
   const looks = [];
@@ -1555,21 +1585,11 @@ const click = (id, fn) => $(id).onclick = () => { $(id).blur(); fn(); };
 click('camBtn', toggleCam); click('keysBtn', openKeys); click('menuKeys', openKeys); click('close', closeKeys);
 click('homeBtn', () => { location.href = '../index.html'; });
 click('toLoot', () => { if (!opening){ const first = progress.boxes.findIndex(n => n > 0); $('prize').textContent = ''; setChest(Math.max(0, first)); } showBoxes(); $('loot').style.display = 'flex'; });
-click('lootClose', () => {
-  if (document.body.classList.contains('mode-loot') || document.body.classList.contains('from-launcher')){
-    location.href = '../index.html?game=turbo-foot';
-    return;
-  }
-  $('loot').style.display = 'none';
-});
+click('lootClose', () => $('loot').style.display = 'none');
 click('toGarage', () => showGarage(true));
-click('back', () => {
-  if (document.body.classList.contains('mode-garage') || document.body.classList.contains('from-launcher')){
-    location.href = '../index.html?game=turbo-foot';
-    return;
-  }
-  showGarage(false);
-});
+click('back', () => showGarage(false));
+click('waitBack', () => { location.href = '../index.html?game=turbo-foot'; });
+click('waitStart', () => { if (netMode === 'host') hostMatch(); });
 click('reset', () => { binds = copy(DEFAULTS); listening = null; save(); refresh(); });
 click('hostGame', beginHost);
 click('joinGame', beginJoin);
@@ -1877,28 +1897,13 @@ function goHome(text, silent){
     try { sock.send(JSON.stringify({ type:'toAll', payload:{ type:'home', text: text || 'L’hôte est revenu au menu.' } })); } catch(e){}
   }
   blast.t = 9; blast.queue = []; sparks.clear(); trail.clear(); saveProgress(); showDaily(); $('flash').style.opacity = 0;
-  /* Depuis Arcade : retour direct au lanceur, pas au menu Turbo */
-  if (document.body.classList.contains('from-launcher') || document.body.classList.contains('mode-garage') || document.body.classList.contains('mode-loot')){
-    if (wasNet){
-      closingNet = true;
-      try { if (sock) sock.close(); } catch(e){}
-    }
-    const q = text ? ('&msg=' + encodeURIComponent(String(text).replace(/<[^>]+>/g,' ').trim().slice(0,80))) : '';
-    location.href = '../index.html?game=turbo-foot' + q;
-    return;
-  }
-  state = 'menu'; paused = false; netTarget.ready = false;
-  for (const k in keys) keys[k] = false;
-  $('roster').style.display = 'none';
-  $('intro').innerHTML = text || 'Foot en voiture. Contre le bot, ou en ligne en 1v1 / 2v2.';
-  $('msg').textContent = ''; $('msg').className = '';
-  $('menu').style.display = 'flex'; document.body.classList.add('inmenu');
-  showGarage(false);
+  /* Toujours revenir à Arcade : plus de menu Turbo */
   if (wasNet){
-    setNetUI('off');
     closingNet = true;
-    setTimeout(() => { if (socket === sock || !socket) closePeer(); else closingNet = false; }, 180);
+    try { if (sock) sock.close(); } catch(e){}
   }
+  const q = text ? ('&msg=' + encodeURIComponent(String(text).replace(/<[^>]+>/g,' ').trim().slice(0,80))) : '';
+  location.href = '../index.html?game=turbo-foot' + q;
 }
 function endText(sc){
   const s = sc || score;
@@ -2170,11 +2175,24 @@ document.addEventListener('visibilitychange', () => {
 kickoff(); state = 'menu'; $('msg').textContent = '';
 requestAnimationFrame(loop);
 
-/* Arrivée depuis Arcade : garage / boîtes / salon — sans le menu Turbo */
+/* Arrivée depuis Arcade : zéro menu Turbo, juste l’attente / le match */
 (function bootFromLauncher(){
   const q = new URLSearchParams(location.search);
-  const mode = (q.get('mode') || '').toLowerCase();
-  const fromArcade = !!(q.get('from') || q.get('host') || q.get('join') || mode);
+  if (q.get('mode') === 'garage' || q.get('mode') === 'loot'){
+    location.replace('../index.html?game=turbo-foot');
+    return;
+  }
+  if (!q.get('from') && !q.get('host') && !q.get('join')){
+    location.replace('../index.html?game=turbo-foot');
+    return;
+  }
+
+  document.body.classList.add('from-launcher');
+  document.body.classList.remove('inmenu');
+  $('menu').style.display = 'none';
+  $('waitGate').style.display = 'flex';
+  $('waitTitle').textContent = 'Connexion…';
+  $('waitSub').textContent = 'Préparation du salon';
 
   if (q.get('pseudo')){
     $('pseudo').value = q.get('pseudo').slice(0, 12);
@@ -2184,40 +2202,16 @@ requestAnimationFrame(loop);
   if (q.get('dur') != null) $('dur').value = q.get('dur');
   if (q.get('max') != null) $('maxPlayers').value = q.get('max') === '4' ? '4' : '2';
 
-  if (mode === 'garage'){
-    document.body.classList.add('mode-garage', 'inmenu');
-    $('menu').style.display = 'flex';
-    showGarage(true);
-    $('back').textContent = '⬅ Retour Arcade';
-    return;
-  }
-  if (mode === 'loot'){
-    document.body.classList.add('mode-loot', 'inmenu');
-    $('menu').style.display = 'none';
-    if (!opening){
-      const first = progress.boxes.findIndex(n => n > 0);
-      $('prize').textContent = '';
-      setChest(Math.max(0, first));
-    }
-    showBoxes();
-    $('loot').style.display = 'flex';
-    $('lootClose').textContent = '⬅ Retour Arcade';
-    return;
-  }
-
-  if (!fromArcade) return;
-  document.body.classList.add('from-launcher');
-
   const join = (q.get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
   if (q.get('host') === '1'){
     beginHost();
-    setTimeout(() => openRoom(), 60);
+    setTimeout(() => openRoom(), 40);
     return;
   }
   if (join.length === 4){
     beginJoin();
     $('joinCode').value = join;
-    setTimeout(() => doJoin(), 60);
+    setTimeout(() => doJoin(), 40);
   }
 })();
 </script>
