@@ -924,6 +924,7 @@ let activeCars = 2;
 let netMode = 'solo', socket = null, roomId = '', closingNet = false, heartTimer = 0;
 let mySlot = 0, myId = '', lobby = { max:2, players:[] }, netPlayers = 2;
 let botSlots = new Set();
+let remoteOwned = new Set(); /* slots humains joineurs : leur voiture est autoritative chez eux */
 const EMPTY_INP = {throttle:0, steer:0, roll:0, jump:false, boost:false, drift:false};
 let remoteInputs = [null, {...EMPTY_INP}, {...EMPTY_INP}, {...EMPTY_INP}];
 let netAcc = 0, snapSeq = 0, lastSnapSeq = -1;
@@ -1009,7 +1010,7 @@ function closePeer(){
   closingNet = true;
   try { if (socket) socket.close(); } catch(e){}
   socket = null; roomId = ''; myId = ''; mySlot = 0; closingNet = false;
-  netTarget.ready = false; lastSnapSeq = -1; lobby = { max:2, players:[] }; botSlots = new Set();
+  netTarget.ready = false; lastSnapSeq = -1; lobby = { max:2, players:[] }; botSlots = new Set(); remoteOwned = new Set();
   if (netMode !== 'solo') netMode = 'solo';
   remoteInputs = [null, {...EMPTY_INP}, {...EMPTY_INP}, {...EMPTY_INP}];
   setActiveCars(2);
@@ -1068,13 +1069,15 @@ function openSocket(then){
 }
 function onNet(msg, fromSlot){
   if (!msg || !msg.type) return;
-  if (msg.type === 'input' && netMode === 'host'){
+  if (msg.type === 'pose' && netMode === 'host'){
     const s = msg.slot != null ? msg.slot|0 : fromSlot|0;
-    if (s === mySlot) return;
-    remoteInputs[s] = {
-      throttle:clamp(+msg.t||0, -1, 1), steer:clamp(+msg.s||0, -1, 1), roll:clamp(+msg.r||0, -1, 1),
-      jump:!!msg.j, boost:!!msg.b, drift:!!msg.d
-    };
+    if (s === mySlot || botSlots.has(s) || s < 0 || s >= netPlayers || !msg.c) return;
+    unpackCar(cars[s], msg.c);
+    if (!Number.isFinite(cars[s].p.x) || !Number.isFinite(cars[s].p.y) || !Number.isFinite(cars[s].p.z)) return;
+    cars[s].p.x = clamp(cars[s].p.x, -W - 8, W + 8);
+    cars[s].p.y = clamp(cars[s].p.y, 0, H);
+    cars[s].p.z = clamp(cars[s].p.z, -L - GD, L + GD);
+    remoteOwned.add(s);
     return;
   }
   if (msg.type === 'look' && netMode === 'host'){
@@ -1212,46 +1215,49 @@ function applySnap(s, hard){
 }
 function blendCar(c, t, k, copyFlame){
   c.p.lerp(t.p, k); c.v.lerp(t.v, k); c.q.slerp(t.q, k);
-  c.yaw += (t.yaw - c.yaw) * k;
-  c.boost = t.boost; c.ground = t.ground; c.steer = t.steer;
+  c.yaw = t.yaw; c.boost = t.boost; c.ground = t.ground; c.steer = t.steer;
   c.n.copy(t.n); c.fwd.copy(t.fwd);
   c.flip = t.flip; c.flipAxis.copy(t.flipAxis); c.jumps = t.jumps; c.air = t.air;
   if (copyFlame) c.flame.visible = t.flame;
 }
 function guestNetStep(dt){
   if (!netTarget.ready) return;
-  /* prédiction locale = ressenti immédiat ; le serveur corrige en douceur */
-  if (!paused && state === 'play') drive(cars[mySlot], playerInput(), dt);
+  const k = 1 - Math.exp(-18 * dt);
 
-  const kRemote = 1 - Math.exp(-14 * dt);
-  const kBall = 1 - Math.exp(-16 * dt);
-  for (let i = 0; i < netPlayers; i++){
-    const t = netTarget.cars[i];
-    if (i === mySlot){
-      if (paused || state !== 'play'){ blendCar(cars[i], t, kRemote, true); continue; }
-      const err = cars[i].p.distanceToSquared(t.p);
-      if (err > 144){ /* > 12 m : resync dur */
-        cars[i].p.copy(t.p); cars[i].v.copy(t.v); cars[i].q.copy(t.q);
-        cars[i].yaw = t.yaw; cars[i].n.copy(t.n); cars[i].fwd.copy(t.fwd);
-        cars[i].ground = t.ground; cars[i].flip = t.flip; cars[i].flipAxis.copy(t.flipAxis);
-      } else if (err > 2.25){ /* correction douce */
-        const k = 1 - Math.exp(-6 * dt);
-        cars[i].p.lerp(t.p, k); cars[i].v.lerp(t.v, k); cars[i].q.slerp(t.q, k * .35);
+  /* countdown / but / pause : on suit le serveur pour tout le monde */
+  if (paused || state === 'count' || state === 'goal'){
+    for (let i = 0; i < netPlayers; i++) blendCar(cars[i], netTarget.cars[i], state === 'count' ? 1 : k, true);
+    ball.p.lerp(netTarget.ball.p, state === 'count' ? 1 : k);
+    ball.v.copy(netTarget.ball.v);
+    ball.mesh.visible = marker.visible = netTarget.ball.vis;
+    if (netTarget.pads) pads.forEach((p,i) => { p.wait = netTarget.pads[i] || 0; p.mesh.visible = p.wait <= 0; });
+    if (state === 'count') $('msg').textContent = Math.ceil(wait) || '';
+    return;
+  }
+
+  /* jeu : le joineur possède SA voiture (plus de conflit serveur) */
+  if (state === 'play'){
+    drive(cars[mySlot], playerInput(), dt);
+    for (const pad of pads){
+      if (pad.wait > 0) continue;
+      const car = cars[mySlot];
+      if (car.boost < 100 && car.p.y < 2.5 && Math.hypot(car.p.x-pad.x, car.p.z-pad.z) < (pad.big?3:2.2)){
+        car.boost = pad.big ? 100 : Math.min(100, car.boost+12);
+        pad.wait = pad.big ? 10 : 4; pad.mesh.visible = false;
       }
-      cars[i].boost = t.boost;
-      cars[i].jumps = t.jumps; cars[i].air = t.air;
-    } else {
-      /* dead reckoning entre deux snapshots */
-      t.p.addScaledVector(t.v, dt);
-      const err = cars[i].p.distanceToSquared(t.p);
-      blendCar(cars[i], t, err > 64 ? 1 : kRemote, true);
     }
   }
-  netTarget.ball.p.addScaledVector(netTarget.ball.v, dt);
-  ball.p.lerp(netTarget.ball.p, kBall); ball.v.lerp(netTarget.ball.v, kBall);
+
+  for (let i = 0; i < netPlayers; i++){
+    if (i === mySlot) continue;
+    const err = cars[i].p.distanceToSquared(netTarget.cars[i].p);
+    blendCar(cars[i], netTarget.cars[i], err > 100 ? 1 : k, true);
+  }
+  ball.p.lerp(netTarget.ball.p, k);
+  ball.v.lerp(netTarget.ball.v, k);
   ball.mesh.visible = marker.visible = netTarget.ball.vis;
-  if (netTarget.pads) pads.forEach((p,i) => { p.wait = netTarget.pads[i] || 0; p.mesh.visible = p.wait <= 0; });
-  if (state === 'count') $('msg').textContent = Math.ceil(wait) || '';
+  /* pads : gérés localement côté joineur (évite le conflit de boost) */
+  if (netTarget.pads) pads.forEach((p,i) => { if (p.wait > 0) p.wait -= dt; if (netTarget.pads[i] > p.wait) { p.wait = netTarget.pads[i]; p.mesh.visible = p.wait <= 0; } });
 }
 function showRoster(){
   const el = $('roster');
@@ -1274,8 +1280,12 @@ function hostMatch(){
   setActiveCars(netPlayers);
   mySlot = 0;
   botSlots = new Set();
+  remoteOwned = new Set();
   const humanSlots = new Set((lobby.players || []).map(p => p.slot));
-  for (let i = 0; i < netPlayers; i++) if (!humanSlots.has(i)) botSlots.add(i);
+  for (let i = 0; i < netPlayers; i++){
+    if (!humanSlots.has(i)) botSlots.add(i);
+    else if (i !== mySlot) remoteOwned.add(i);
+  }
   cars[0].name = myPseudo();
   Object.assign(cars[0], buildCar(cars[0].body, slimConfig(config), 0x2388ff));
   for (const p of lobby.players) if (cars[p.slot]) cars[p.slot].name = p.name;
@@ -1338,9 +1348,9 @@ function doJoin(){
     catch(e){ $('netStatus').textContent = 'Échec de connexion.'; }
   });
 }
-function sendGuestInput(){
-  const inp = playerInput();
-  toHost({type:'input', slot: mySlot, t:r2(inp.throttle), s:r2(inp.steer), r:r2(inp.roll), j:!!inp.jump, b:!!inp.boost, d:!!inp.drift});
+function sendGuestPose(){
+  if (state === 'menu') return;
+  toHost({ type:'pose', slot: mySlot, c: packCar(cars[mySlot]) });
 }
 /* ---------- effets ---------- */
 const dot = (() => { /* pastille ronde et floue */
@@ -1754,6 +1764,8 @@ function step(dt){
   touchWait -= dt;
   const n = netMode === 'solo' ? 2 : netPlayers;
   for (let i = 0; i < n; i++){
+    /* voitures des joineurs : déjà placées via leurs poses, on ne les re-simule pas */
+    if (netMode === 'host' && remoteOwned.has(i)) continue;
     let inp;
     if (netMode === 'solo') inp = i === 0 ? playerInput() : botInput(cars[1], 1);
     else if (i === mySlot) inp = playerInput();
@@ -1792,8 +1804,10 @@ function step(dt){
     for (let i = 0; i < n; i++){
       const car = cars[i];
       if (car.boost < 100 && car.p.y < 2.5 && Math.hypot(car.p.x-pad.x, car.p.z-pad.z) < (pad.big?3:2.2)){
-        if (car === me()) track('pads');
-        car.boost = pad.big ? 100 : Math.min(100, car.boost+12);
+        if (!remoteOwned.has(i)){
+          if (car === me()) track('pads');
+          car.boost = pad.big ? 100 : Math.min(100, car.boost+12);
+        }
         pad.wait = pad.big ? 10 : 4; pad.mesh.visible = false; break;
       }
     }
@@ -2076,10 +2090,10 @@ function loop(now){
   }
   if (netMode === 'guest' && state !== 'menu'){
     netAcc += dt;
-    if (netAcc >= 1/30){ netAcc = 0; sendGuestInput(); }
+    if (netAcc >= 1/25){ netAcc = 0; sendGuestPose(); }
   } else if (netMode === 'host' && state !== 'menu' && socket && socket.readyState === 1){
     netAcc += dt;
-    if (netAcc >= 1/22){ netAcc = 0; toAll(packSnap()); }
+    if (netAcc >= 1/20){ netAcc = 0; toAll(packSnap()); }
   }
   draw(dt);
   requestAnimationFrame(loop);
