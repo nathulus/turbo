@@ -1069,10 +1069,12 @@ renderFeature();
 renderSettings();
 syncLayout();
 
-/* Toujours afficher le popup pseudo au chargement si pas encore connecté au hub */
-$('pseudoGate').classList.remove('hide');
-if (savedPseudo) $('gatePseudo').value = savedPseudo;
-setTimeout(() => $('gatePseudo').focus(), 80);
+if (savedPseudo){
+  enterHub(savedPseudo);
+} else {
+  $('pseudoGate').classList.remove('hide');
+  setTimeout(() => $('gatePseudo').focus(), 80);
+}
 </script>
 </body>
 </html>
