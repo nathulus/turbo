@@ -198,21 +198,19 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 }
 .tile .badge.onl{color:#9dffc0;border-color:#3ddc8455}
 
-.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .btn-players{
-  border:1px solid color-mix(in srgb,var(--accent) 55%,var(--line));
-  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 55%,#1a2438),color-mix(in srgb,var(--accent) 25%,#0a1020));
-  color:#fff;border-radius:999px;padding:9px 16px;cursor:pointer;font-weight:800;font-size:13px;
-  letter-spacing:.1em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;
-  box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 28%,transparent);
+  border:1px solid var(--line);background:rgba(0,0,0,.42);color:var(--text);
+  border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:700;font-size:12px;
+  letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;
 }
-.btn-players:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.btn-players:disabled{opacity:.55;cursor:pointer;filter:none;transform:none}
+.btn-players:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:rgba(255,255,255,.06)}
+.btn-players.on{border-color:color-mix(in srgb,var(--accent) 50%,transparent);background:color-mix(in srgb,var(--accent) 16%,rgba(0,0,0,.4))}
 .btn-players .count{
-  min-width:1.4em;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.35);
-  font-size:11px;font-weight:800;
+  min-width:1.35em;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.08);
+  font-size:11px;font-weight:800;color:#dce6ff;
 }
-.me-chip{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me-chip{max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .overlay{
   position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
@@ -220,70 +218,96 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 }
 .overlay.hide{display:none!important}
 .modal{
-  width:min(440px,100%);background:rgba(10,14,24,.96);border:1px solid var(--line);
-  border-radius:18px;padding:22px;box-shadow:0 24px 60px #000a;display:grid;gap:14px;
+  width:min(400px,100%);background:rgba(10,14,24,.97);border:1px solid var(--line);
+  border-radius:16px;padding:22px;box-shadow:0 24px 60px #000a;display:grid;gap:14px;
 }
-.modal h2{font-family:Orbitron,sans-serif;font-size:18px;letter-spacing:.08em;text-transform:uppercase}
-.modal p{color:var(--muted);font-weight:600;line-height:1.4}
+.modal h2{font-family:Orbitron,sans-serif;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
+.modal p{color:var(--muted);font-weight:600;line-height:1.4;font-size:14px}
 .modal-actions{display:flex;gap:8px;flex-wrap:wrap}
 .modal-actions .cta{flex:1;min-width:120px}
 .btn-ghost{
   border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
-  border-radius:12px;padding:12px 14px;cursor:pointer;font-weight:700;flex:1;min-width:120px;
+  border-radius:10px;padding:10px 12px;cursor:pointer;font-weight:700;
 }
 .btn-ghost:hover{background:rgba(255,255,255,.08)}
+.btn-icon{
+  width:36px;height:36px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--text);cursor:pointer;font-size:18px;line-height:1;
+}
+.btn-icon:hover{background:rgba(255,255,255,.08)}
 
+.players-backdrop{
+  position:fixed;inset:0;z-index:29;background:rgba(3,6,12,.45);
+  opacity:0;pointer-events:none;transition:opacity .2s ease;
+}
+.players-backdrop.open{opacity:1;pointer-events:auto}
 .players-drawer{
-  position:fixed;top:0;right:0;bottom:0;z-index:30;width:min(380px,100%);
-  background:rgba(8,12,22,.97);border-left:1px solid var(--line);
-  box-shadow:-18px 0 48px #0008;display:flex;flex-direction:column;transform:translateX(105%);
+  position:fixed;top:0;right:0;bottom:0;z-index:30;width:min(360px,100%);
+  background:rgba(9,13,22,.98);border-left:1px solid var(--line);
+  display:flex;flex-direction:column;transform:translateX(105%);
   transition:transform .22s ease;
 }
 .players-drawer.open{transform:translateX(0)}
 .players-head{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:18px 18px 12px;border-bottom:1px solid var(--line);
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  padding:18px 16px 14px;border-bottom:1px solid var(--line);
 }
-.players-head h2{font-family:Orbitron,sans-serif;font-size:15px;letter-spacing:.1em;text-transform:uppercase}
-.players-body{flex:1;overflow:auto;padding:12px 14px 20px;display:grid;gap:8px;align-content:start}
+.players-head h2{font-family:Orbitron,sans-serif;font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+.players-head .sub{margin-top:6px;font-size:12px;color:var(--muted);font-weight:600}
+.players-body{flex:1;overflow:auto;padding:12px;display:grid;gap:8px;align-content:start}
+.players-empty{
+  margin:28px 8px;text-align:center;color:var(--muted);font-weight:600;font-size:13px;line-height:1.45;
+}
 .player-card{
-  display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;
-  padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);
+  display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;
+  padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);
+}
+.player-card .avatar{
+  width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+  font-weight:800;font-size:14px;letter-spacing:.04em;color:#e8efff;
+  background:color-mix(in srgb,var(--accent) 22%,#141b2c);border:1px solid color-mix(in srgb,var(--accent) 28%,transparent);
 }
 .player-card .who{min-width:0}
-.player-card .name{font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.player-card .meta{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
-.player-card .acts{display:flex;flex-direction:column;gap:6px}
+.player-card .name{font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player-card .meta{
+  display:inline-flex;align-items:center;gap:6px;margin-top:3px;
+  font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;
+}
+.player-card .dot{width:7px;height:7px;border-radius:50%;background:#6b778f;flex:0 0 auto}
+.player-card .dot.idle{background:var(--ok);box-shadow:0 0 8px color-mix(in srgb,var(--ok) 55%,transparent)}
+.player-card .dot.lobby{background:var(--accent);box-shadow:0 0 8px color-mix(in srgb,var(--accent) 45%,transparent)}
+.player-card .dot.playing{background:var(--accent2)}
+.player-card .acts{display:flex;align-items:center}
 .player-card .acts button{
-  border:1px solid var(--line);background:rgba(0,0,0,.35);color:#fff;border-radius:8px;
-  padding:7px 10px;cursor:pointer;font-weight:700;font-size:12px;white-space:nowrap;
+  border:1px solid var(--line);background:rgba(0,0,0,.3);color:#fff;border-radius:8px;
+  padding:7px 11px;cursor:pointer;font-weight:700;font-size:12px;white-space:nowrap;
 }
 .player-card .acts button.primary{
-  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 75%,#fff),var(--accent));
-  color:#041018;border-color:transparent;
+  background:color-mix(in srgb,var(--accent) 78%,#fff);color:#041018;border-color:transparent;
 }
-.player-card .acts button:disabled{opacity:.35;cursor:not-allowed}
+.player-card .acts button:disabled{opacity:.4;cursor:default}
 .toast-stack{
   position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;
-  display:grid;gap:8px;width:min(420px,calc(100% - 24px));pointer-events:none;
+  display:grid;gap:8px;width:min(400px,calc(100% - 24px));pointer-events:none;
 }
 .toast-stack .toast{
-  pointer-events:auto;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
-  background:rgba(10,14,24,.95);font-weight:700;box-shadow:0 12px 30px #0008;
+  pointer-events:auto;padding:11px 13px;border-radius:11px;border:1px solid var(--line);
+  background:rgba(10,14,24,.96);font-weight:700;font-size:13px;box-shadow:0 12px 30px #0008;
 }
 .toast-stack .toast.err{border-color:#ff7a7a66;color:#ffb4b4}
 .prompt-stack{
-  position:fixed;right:18px;bottom:18px;z-index:45;width:min(360px,calc(100% - 24px));
+  position:fixed;right:16px;bottom:16px;z-index:45;width:min(340px,calc(100% - 24px));
   display:grid;gap:10px;
 }
 .prompt{
-  background:rgba(10,14,24,.97);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));
+  background:rgba(10,14,24,.97);border:1px solid var(--line);
   border-radius:14px;padding:14px;display:grid;gap:10px;box-shadow:0 16px 40px #000a;
 }
-.prompt strong{font-size:15px}
-.prompt span{color:var(--muted);font-size:13px;font-weight:600}
+.prompt strong{font-size:14px}
+.prompt span{color:var(--muted);font-size:12px;font-weight:600;line-height:1.4}
 .prompt .row{display:flex;gap:8px}
 .prompt .row button{flex:1}
+.prompt .row .cta{padding:10px;font-size:12px}
 </style>
 </head>
 <body>
@@ -297,7 +321,6 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
         <button type="button" class="btn-players" id="btnPlayers">
           Joueurs <span class="count" id="onlineCount">0</span>
         </button>
-        <div class="chip" id="netChip"><i></i> <span id="netChipLabel">Hors ligne</span></div>
       </div>
     </header>
 
@@ -371,7 +394,7 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
   </div>
 </div>
 
-<div class="overlay" id="pseudoGate">
+<div class="overlay hide" id="pseudoGate">
   <div class="modal">
     <h2>Bienvenue</h2>
     <p>Choisis ton pseudo pour voir qui est en ligne et inviter des joueurs.</p>
@@ -379,18 +402,19 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
       <input id="gatePseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username">
     </label>
     <div class="modal-actions">
-      <button type="button" class="cta" id="gateEnter">Entrer dans le hub</button>
+      <button type="button" class="cta" id="gateEnter">Continuer</button>
     </div>
   </div>
 </div>
 
+<div class="players-backdrop" id="playersBackdrop"></div>
 <aside class="players-drawer" id="playersDrawer" aria-hidden="true">
   <div class="players-head">
     <div>
       <h2>Joueurs</h2>
-      <p class="hint" id="playersHint" style="margin-top:4px">Connectés en temps réel</p>
+      <p class="sub" id="playersHint">En ligne maintenant</p>
     </div>
-    <button type="button" class="btn-ghost" id="playersClose" style="flex:0;min-width:0;padding:8px 12px">Fermer</button>
+    <button type="button" class="btn-icon" id="playersClose" aria-label="Fermer">×</button>
   </div>
   <div class="players-body" id="playersList"></div>
 </aside>
@@ -461,10 +485,21 @@ function toast(text, err){
   setTimeout(() => el.remove(), 4200);
 }
 
-function statusLabel(u){
-  if (u.status === 'lobby') return 'Salon ouvert' + (u.game ? ` · ${GAME_LABELS[u.game] || u.game}` : '');
-  if (u.status === 'playing') return 'En match' + (u.game ? ` · ${GAME_LABELS[u.game] || u.game}` : '');
-  return 'Disponible';
+function escapeHtml(s){
+  return String(s || '').replace(/[&<>"']/g, (c) => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+function statusMeta(u){
+  if (u.status === 'lobby') return { cls:'lobby', text: u.roomCode ? `Salon ${u.roomCode}` : 'Salon ouvert' };
+  if (u.status === 'playing') return { cls:'playing', text: 'En match' };
+  return { cls:'idle', text: 'Disponible' };
+}
+function initials(name){
+  const parts = String(name || 'J').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'J';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
 function renderPlayers(){
@@ -472,13 +507,13 @@ function renderPlayers(){
   const others = hubOnline.filter(u => !hub || u.id !== hub.id);
   $('onlineCount').textContent = String(others.length);
   $('playersHint').textContent = others.length
-    ? `${others.length} joueur${others.length > 1 ? 's' : ''} en ligne`
-    : 'Personne d’autre en ligne pour l’instant';
+    ? `${others.length} autre${others.length > 1 ? 's' : ''} en ligne`
+    : 'Personne d’autre en ligne';
   list.innerHTML = '';
   if (!others.length){
     const empty = document.createElement('p');
-    empty.className = 'hint';
-    empty.textContent = 'Invite un ami à ouvrir Arcade Hub — il apparaîtra ici.';
+    empty.className = 'players-empty';
+    empty.textContent = 'Quand un ami ouvre Arcade Hub, il apparaît ici. Tu pourras l’inviter ou rejoindre son salon.';
     list.appendChild(empty);
     return;
   }
@@ -487,10 +522,12 @@ function renderPlayers(){
     card.className = 'player-card';
     const canInvite = u.status === 'idle';
     const canJoin = u.status === 'lobby' && !!u.roomCode;
+    const meta = statusMeta(u);
     card.innerHTML = `
+      <div class="avatar">${escapeHtml(initials(u.name))}</div>
       <div class="who">
-        <div class="name">${u.name}</div>
-        <div class="meta">${statusLabel(u)}${u.roomCode ? ' · ' + u.roomCode : ''}</div>
+        <div class="name">${escapeHtml(u.name)}</div>
+        <div class="meta"><span class="dot ${meta.cls}"></span>${escapeHtml(meta.text)}</div>
       </div>
       <div class="acts"></div>
     `;
@@ -510,8 +547,7 @@ function renderPlayers(){
         toast(`Invitation envoyée à ${u.name}`);
       };
       acts.appendChild(inv);
-    }
-    if (canJoin){
+    } else if (canJoin){
       const join = document.createElement('button');
       join.type = 'button';
       join.className = 'primary';
@@ -521,11 +557,10 @@ function renderPlayers(){
         toast(`Demande envoyée à ${u.name}`);
       };
       acts.appendChild(join);
-    }
-    if (!canInvite && !canJoin){
+    } else {
       const wait = document.createElement('button');
       wait.type = 'button';
-      wait.textContent = u.status === 'playing' ? 'En match' : 'Occupé';
+      wait.textContent = u.status === 'playing' ? 'Occupé' : '—';
       wait.disabled = true;
       acts.appendChild(wait);
     }
@@ -535,11 +570,15 @@ function renderPlayers(){
 
 function openPlayers(){
   $('playersDrawer').classList.add('open');
+  $('playersBackdrop').classList.add('open');
+  $('btnPlayers').classList.add('on');
   $('playersDrawer').setAttribute('aria-hidden', 'false');
   renderPlayers();
 }
 function closePlayers(){
   $('playersDrawer').classList.remove('open');
+  $('playersBackdrop').classList.remove('open');
+  $('btnPlayers').classList.remove('on');
   $('playersDrawer').setAttribute('aria-hidden', 'true');
 }
 
@@ -591,11 +630,8 @@ function bindHub(name){
         if (type === 'welcome'){
           $('meChip').classList.remove('hide');
           $('meName').textContent = detail.name;
-          $('btnPlayers').disabled = false;
-          $('netChipLabel').textContent = 'Hub connecté';
           hubOnline = detail.online || [];
           renderPlayers();
-          openPlayers();
           return;
         }
         if (type === 'presence'){
@@ -604,7 +640,6 @@ function bindHub(name){
           return;
         }
         if (type === 'disconnected'){
-          $('netChipLabel').textContent = 'Reconnexion…';
           return;
         }
         if (type === 'error'){
@@ -699,6 +734,7 @@ $('btnPlayers').onclick = () => {
   else openPlayers();
 };
 $('playersClose').onclick = closePlayers;
+$('playersBackdrop').onclick = closePlayers;
 $('gateEnter').onclick = () => {
   const n = ($('gatePseudo').value || '').trim().slice(0, 12);
   if (n.length < 2){ toast('Pseudo trop court (2 caractères min).', true); return; }
