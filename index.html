@@ -186,7 +186,7 @@ button:active{transform:none}
           <div>Code à donner :</div>
           <div class="code" id="roomCode">----</div>
           <div id="lobbyList"></div>
-          <p style="opacity:.7;font-size:12px">Les joueurs rejoignent avec ce code. Tu lances quand le salon est plein.</p>
+          <p style="opacity:.7;font-size:12px">Partage le code. Tu peux lancer avant que ce soit plein : les places libres deviennent des bots.</p>
           <button id="startNet" style="display:none;width:100%">▶ Lancer le match</button>
         </div>
       </div>
@@ -923,6 +923,7 @@ let activeCars = 2;
 /* ---------- multijoueur (lobby + relais WebSocket) ---------- */
 let netMode = 'solo', socket = null, roomId = '', closingNet = false, heartTimer = 0;
 let mySlot = 0, myId = '', lobby = { max:2, players:[] }, netPlayers = 2;
+let botSlots = new Set();
 const EMPTY_INP = {throttle:0, steer:0, roll:0, jump:false, boost:false, drift:false};
 let remoteInputs = [null, {...EMPTY_INP}, {...EMPTY_INP}, {...EMPTY_INP}];
 let netAcc = 0, snapSeq = 0, lastSnapSeq = -1;
@@ -969,6 +970,7 @@ function makeCode(){
 function renderLobby(listEl){
   if (!listEl) return;
   const max = lobby.max || 2;
+  const humans = (lobby.players || []).length;
   listEl.innerHTML = '';
   for (let slot = 0; slot < max; slot++){
     const p = (lobby.players || []).find(x => x.slot === slot);
@@ -976,14 +978,19 @@ function renderLobby(listEl){
     const row = document.createElement('div');
     row.innerHTML = p
       ? `<span class="${team ? 'orange' : 'blue'}">${p.name}${p.id === myId ? ' (toi)' : ''}</span><span>${team ? 'Orange' : 'Bleu'}</span>`
-      : `<span style="opacity:.5">En attente…</span><span>Slot ${slot+1}</span>`;
+      : `<span style="opacity:.65;color:#9aa8bd">Bot (auto)</span><span>${team ? 'Orange' : 'Bleu'}</span>`;
     listEl.appendChild(row);
   }
-  const full = (lobby.players || []).length >= max;
-  $('netStatus').textContent = full
-    ? (netMode === 'host' ? 'Salon plein — tu peux lancer !' : 'Salon plein — en attente du lancement…')
-    : `Joueurs ${ (lobby.players||[]).length } / ${max}`;
-  $('startNet').style.display = netMode === 'host' && full ? 'block' : 'none';
+  const bots = max - humans;
+  if (humans >= max){
+    $('netStatus').textContent = netMode === 'host' ? 'Salon plein — tu peux lancer !' : 'Salon plein — en attente du lancement…';
+  } else {
+    $('netStatus').textContent = `Joueurs ${humans}/${max} · ${bots} bot${bots > 1 ? 's' : ''} si tu lances maintenant`;
+  }
+  $('startNet').style.display = netMode === 'host' && humans >= 1 ? 'block' : 'none';
+  if (netMode === 'host' && humans >= 1){
+    $('startNet').textContent = bots > 0 ? `▶ Lancer (${humans} joueur${humans>1?'s':''} + ${bots} bot${bots>1?'s':''})` : '▶ Lancer le match';
+  }
 }
 function setNetUI(mode){
   const on = mode !== 'off';
@@ -991,7 +998,7 @@ function setNetUI(mode){
   $('hostBox').style.display = mode === 'host' ? 'block' : 'none';
   $('joinBox').style.display = mode === 'join' ? 'block' : 'none';
   $('soloOpts').style.display = mode === 'off' || mode === 'host' ? 'flex' : 'none';
-  $('diff').style.display = mode === 'off' ? '' : 'none';
+  $('diff').style.display = mode === 'off' || mode === 'host' ? '' : 'none';
   $('play').style.display = on ? 'none' : '';
   $('hostGame').style.display = on ? 'none' : '';
   $('joinGame').style.display = on ? 'none' : '';
@@ -1002,7 +1009,7 @@ function closePeer(){
   closingNet = true;
   try { if (socket) socket.close(); } catch(e){}
   socket = null; roomId = ''; myId = ''; mySlot = 0; closingNet = false;
-  netTarget.ready = false; lastSnapSeq = -1; lobby = { max:2, players:[] };
+  netTarget.ready = false; lastSnapSeq = -1; lobby = { max:2, players:[] }; botSlots = new Set();
   if (netMode !== 'solo') netMode = 'solo';
   remoteInputs = [null, {...EMPTY_INP}, {...EMPTY_INP}, {...EMPTY_INP}];
   setActiveCars(2);
@@ -1095,6 +1102,7 @@ function beginGuestMatch(msg){
   netPlayers = msg.n || lobby.max || 2;
   setActiveCars(netPlayers);
   mySlot = msg.slot != null ? msg.slot|0 : mySlot;
+  botSlots = new Set(msg.bots || []);
   score = [0,0]; overtime = false; paused = false; time = msg.dur || 180; lastSnapSeq = -1;
   if (msg.names) msg.names.forEach((n,i) => { if (cars[i]) cars[i].name = n || ''; });
   if (msg.looks) msg.looks.forEach((look,i) => {
@@ -1102,7 +1110,6 @@ function beginGuestMatch(msg){
     guestLooks[i] = look;
     Object.assign(cars[i], buildCar(cars[i].body, look, teamOf(i, netPlayers) ? 0xff8a20 : 0x2388ff));
   });
-  /* sa voiture locale : son garage */
   Object.assign(cars[mySlot], buildCar(cars[mySlot].body, slimConfig(config), teamOf(mySlot, netPlayers) ? 0xff8a20 : 0x2388ff));
   cars[mySlot].name = myPseudo();
   $('menu').style.display = 'none'; document.body.classList.remove('inmenu');
@@ -1231,37 +1238,48 @@ function showRoster(){
     const team = teamOf(i, netPlayers);
     const div = document.createElement('div');
     div.style.color = team ? '#ffa040' : '#4c9bff';
-    div.textContent = (cars[i].name || ('J'+(i+1))) + (i === mySlot ? ' ●' : '');
+    const tag = botSlots.has(i) ? ' 🤖' : (i === mySlot ? ' ●' : '');
+    div.textContent = (cars[i].name || ('J'+(i+1))) + tag;
     el.appendChild(div);
   }
 }
 function hostMatch(){
   if (netMode !== 'host') return;
-  if ((lobby.players || []).length < lobby.max) { toast('Attends que le salon soit plein'); return; }
+  if (!(lobby.players || []).length){ toast('Salon vide'); return; }
+  diff = +$('diff').value;
   netPlayers = lobby.max;
   setActiveCars(netPlayers);
   mySlot = 0;
+  botSlots = new Set();
+  const humanSlots = new Set((lobby.players || []).map(p => p.slot));
+  for (let i = 0; i < netPlayers; i++) if (!humanSlots.has(i)) botSlots.add(i);
   cars[0].name = myPseudo();
   Object.assign(cars[0], buildCar(cars[0].body, slimConfig(config), 0x2388ff));
   for (const p of lobby.players) if (cars[p.slot]) cars[p.slot].name = p.name;
+  let botNo = 1;
+  for (const i of botSlots){
+    const look = teamOf(i, netPlayers) ? (i === 1 ? BOT_LOOK : LOOK_O2) : LOOK_B2;
+    guestLooks[i] = {...look};
+    Object.assign(cars[i], buildCar(cars[i].body, look, teamOf(i, netPlayers) ? 0xff8a20 : 0x2388ff));
+    cars[i].name = 'Bot ' + (botNo++);
+  }
   time = +$('dur').value; score = [0,0]; overtime = false; paused = false; snapSeq = 0; lastSnapSeq = -1;
   try { socket.send(JSON.stringify({ type:'started' })); } catch(e){}
   $('menu').style.display = 'none'; document.body.classList.remove('inmenu');
   kickoff();
   showRoster();
   const looks = [];
-  for (let i = 0; i < netPlayers; i++) looks.push(i === 0 ? slimConfig(config) : (guestLooks[i] || (teamOf(i, netPlayers) ? BOT_LOOK : LOOK_B2)));
+  for (let i = 0; i < netPlayers; i++){
+    if (i === 0) looks.push(slimConfig(config));
+    else if (botSlots.has(i)) looks.push(guestLooks[i]);
+    else looks.push(guestLooks[i] || (teamOf(i, netPlayers) ? BOT_LOOK : LOOK_B2));
+  }
   toAll({
-    type:'start', dur:time, n:netPlayers, slot:null,
+    type:'start', dur:time, n:netPlayers, bots:[...botSlots],
     names: cars.slice(0, netPlayers).map(c => c.name || ''),
     looks,
     snap: packSnap()
   });
-  /* chaque invité a déjà son slot via joined ; on renvoie un start dédié serait mieux — inclus dans looks + lobby */
-  for (const p of lobby.players){
-    if (p.id === myId) continue;
-    /* start global suffit : beginGuestMatch utilise mySlot local déjà connu */
-  }
 }
 function beginHost(){
   closePeer(); setNetUI('host');
@@ -1538,29 +1556,30 @@ function playerInput(){
 refresh();
 
 /* ---------- adversaire ---------- */
-function botInput(){
-  const skill = [{speed:.4,boost:false,lead:.1},{speed:.55,boost:false,lead:.2}][diff];
-  const dist = bot.p.distanceTo(ball.p);
+function botInput(car = bot, team = 1){
+  const skill = [{speed:.4,boost:false,lead:.1},{speed:.55,boost:false,lead:.2}][diff] || {speed:.55,boost:false,lead:.2};
+  const goalZ = team ? -L : L; /* orange attaque -Z, bleu attaque +Z */
+  const dist = car.p.distanceTo(ball.p);
   const future = ball.p.clone().addScaledVector(ball.v, Math.min(dist/40, 1.2)*skill.lead);
   future.x = clamp(future.x, -W+R, W-R); future.z = clamp(future.z, -L+R, L-R);
-  const shot = V(-future.x, 0, -L - future.z).normalize();
-  const toBall = future.clone().sub(bot.p).setY(0);
+  const shot = V(-future.x, 0, goalZ - future.z).normalize();
+  const toBall = future.clone().sub(car.p).setY(0);
   const gap = toBall.length(), align = toBall.dot(shot)/(gap || 1);
   const target = future.clone();
   if (align < .8) target.addScaledVector(shot, -clamp(gap*.5, 4, 14));
-  if (align < 0){ /* mauvais côté : contourner par le flanc */
+  if (align < 0){
     const side = V(-shot.z, 0, shot.x);
     target.addScaledVector(side, side.dot(toBall) > 0 ? -8 : 8);
   }
   target.x = clamp(target.x, -W+3, W-3); target.z = clamp(target.z, -L+2, L-2);
-  let a = Math.atan2(target.x - bot.p.x, target.z - bot.p.z) - bot.yaw;
+  let a = Math.atan2(target.x - car.p.x, target.z - car.p.z) - car.yaw;
   a = Math.atan2(Math.sin(a), Math.cos(a));
-  const speed = bot.v.length();
+  const speed = car.v.length();
   return {
     throttle: speed > 38*skill.speed || (Math.abs(a) > .6 && speed > 16) ? 0 : 1,
     steer: clamp(a*2.5, -1, 1), roll:0,
-    jump: bot.ground && dist < 8 && ball.p.y > 3 && ball.p.y < 8,
-    boost: skill.boost && bot.ground && Math.abs(a) < .2 && dist > 30,
+    jump: car.ground && dist < 8 && ball.p.y > 3 && ball.p.y < 8,
+    boost: skill.boost && car.ground && Math.abs(a) < .2 && dist > 30,
     drift: Math.abs(a) > 1.8 && speed > 14
   };
 }
@@ -1713,8 +1732,9 @@ function step(dt){
   const n = netMode === 'solo' ? 2 : netPlayers;
   for (let i = 0; i < n; i++){
     let inp;
-    if (netMode === 'solo') inp = i === 0 ? playerInput() : botInput();
+    if (netMode === 'solo') inp = i === 0 ? playerInput() : botInput(cars[1], 1);
     else if (i === mySlot) inp = playerInput();
+    else if (botSlots.has(i)) inp = botInput(cars[i], teamOf(i, n));
     else inp = remoteInputs[i] || EMPTY_INP;
     drive(cars[i], inp, dt);
     if (i === mySlot && cars[i].ground && cars[i].n.y < .9) track('wall', dt);
