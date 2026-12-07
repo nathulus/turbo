@@ -1212,20 +1212,43 @@ function applySnap(s, hard){
 }
 function blendCar(c, t, k, copyFlame){
   c.p.lerp(t.p, k); c.v.lerp(t.v, k); c.q.slerp(t.q, k);
-  c.yaw = t.yaw; c.boost = t.boost; c.ground = t.ground; c.steer = t.steer;
+  c.yaw += (t.yaw - c.yaw) * k;
+  c.boost = t.boost; c.ground = t.ground; c.steer = t.steer;
   c.n.copy(t.n); c.fwd.copy(t.fwd);
   c.flip = t.flip; c.flipAxis.copy(t.flipAxis); c.jumps = t.jumps; c.air = t.air;
   if (copyFlame) c.flame.visible = t.flame;
 }
 function guestNetStep(dt){
   if (!netTarget.ready) return;
-  /* pas de physique locale : évite les gros désyncs chez les joineurs */
-  const k = 1 - Math.exp(-18 * dt);
+  /* prédiction locale = ressenti immédiat ; le serveur corrige en douceur */
+  if (!paused && state === 'play') drive(cars[mySlot], playerInput(), dt);
+
+  const kRemote = 1 - Math.exp(-14 * dt);
+  const kBall = 1 - Math.exp(-16 * dt);
   for (let i = 0; i < netPlayers; i++){
-    const err = cars[i].p.distanceToSquared(netTarget.cars[i].p);
-    blendCar(cars[i], netTarget.cars[i], err > 64 ? 1 : k, true);
+    const t = netTarget.cars[i];
+    if (i === mySlot){
+      if (paused || state !== 'play'){ blendCar(cars[i], t, kRemote, true); continue; }
+      const err = cars[i].p.distanceToSquared(t.p);
+      if (err > 144){ /* > 12 m : resync dur */
+        cars[i].p.copy(t.p); cars[i].v.copy(t.v); cars[i].q.copy(t.q);
+        cars[i].yaw = t.yaw; cars[i].n.copy(t.n); cars[i].fwd.copy(t.fwd);
+        cars[i].ground = t.ground; cars[i].flip = t.flip; cars[i].flipAxis.copy(t.flipAxis);
+      } else if (err > 2.25){ /* correction douce */
+        const k = 1 - Math.exp(-6 * dt);
+        cars[i].p.lerp(t.p, k); cars[i].v.lerp(t.v, k); cars[i].q.slerp(t.q, k * .35);
+      }
+      cars[i].boost = t.boost;
+      cars[i].jumps = t.jumps; cars[i].air = t.air;
+    } else {
+      /* dead reckoning entre deux snapshots */
+      t.p.addScaledVector(t.v, dt);
+      const err = cars[i].p.distanceToSquared(t.p);
+      blendCar(cars[i], t, err > 64 ? 1 : kRemote, true);
+    }
   }
-  ball.p.lerp(netTarget.ball.p, k); ball.v.lerp(netTarget.ball.v, k);
+  netTarget.ball.p.addScaledVector(netTarget.ball.v, dt);
+  ball.p.lerp(netTarget.ball.p, kBall); ball.v.lerp(netTarget.ball.v, kBall);
   ball.mesh.visible = marker.visible = netTarget.ball.vis;
   if (netTarget.pads) pads.forEach((p,i) => { p.wait = netTarget.pads[i] || 0; p.mesh.visible = p.wait <= 0; });
   if (state === 'count') $('msg').textContent = Math.ceil(wait) || '';
@@ -2053,10 +2076,10 @@ function loop(now){
   }
   if (netMode === 'guest' && state !== 'menu'){
     netAcc += dt;
-    if (netAcc >= 1/20){ netAcc = 0; sendGuestInput(); }
+    if (netAcc >= 1/30){ netAcc = 0; sendGuestInput(); }
   } else if (netMode === 'host' && state !== 'menu' && socket && socket.readyState === 1){
     netAcc += dt;
-    if (netAcc >= 1/15){ netAcc = 0; toAll(packSnap()); }
+    if (netAcc >= 1/22){ netAcc = 0; toAll(packSnap()); }
   }
   draw(dt);
   requestAnimationFrame(loop);
