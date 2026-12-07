@@ -895,17 +895,30 @@ player.climb = true;
 let guestLook = {...BOT_LOOK};
 
 /* ---------- multijoueur (relais WebSocket via le serveur) ---------- */
-let netMode = 'solo', socket = null, roomId = '', foeReady = false, closingNet = false;
+let netMode = 'solo', socket = null, roomId = '', foeReady = false, closingNet = false, heartTimer = 0;
 const EMPTY_INP = {throttle:0, steer:0, roll:0, jump:false, boost:false, drift:false};
-let remoteInput = {...EMPTY_INP}, netAcc = 0;
+let remoteInput = {...EMPTY_INP}, netAcc = 0, lastInpSent = '', snapSeq = 0, lastSnapSeq = -1;
 const me = () => netMode === 'guest' ? bot : player;
 const foe = () => netMode === 'guest' ? player : bot;
+const r2 = n => Math.round(n * 100) / 100;
+const r3 = n => Math.round(n * 1000) / 1000;
+/* cibles d’interpolation côté invité */
+const netTarget = {
+  ready:false,
+  cars:[
+    {p:V(), v:V(), q:new THREE.Quaternion(), yaw:0, boost:33, ground:true, flame:false, steer:0, n:V(0,1,0), fwd:V(0,0,1), flip:0, flipAxis:V(), jumps:0, air:0},
+    {p:V(), v:V(), q:new THREE.Quaternion(), yaw:0, boost:33, ground:true, flame:false, steer:0, n:V(0,1,0), fwd:V(0,0,1), flip:0, flipAxis:V(), jumps:0, air:0}
+  ],
+  ball:{p:V(), v:V(), vis:true},
+  pads:null
+};
 function wsUrl(){
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   return proto + '//' + location.host + '/ws';
 }
 function netSend(data){
   if (!socket || socket.readyState !== 1) return;
+  if (socket.bufferedAmount > 65536) return;
   try { socket.send(JSON.stringify({ type:'relay', payload: data })); } catch(e){}
 }
 function makeCode(){
@@ -929,13 +942,19 @@ function setNetUI(mode){
 function closePeer(){
   closingNet = true;
   try { if (socket) socket.close(); } catch(e){}
-  socket = null; roomId = ''; foeReady = false; closingNet = false;
+  socket = null; roomId = ''; foeReady = false; closingNet = false; netTarget.ready = false; lastInpSent = ''; lastSnapSeq = -1;
   if (netMode !== 'solo') netMode = 'solo';
   remoteInput = {...EMPTY_INP};
   Object.assign(bot, buildCar(bot.body, BOT_LOOK, 0xff8a20));
 }
+function slimConfig(cfg){
+  const o = {};
+  for (const k of Object.keys(BASE)) o[k] = cfg[k];
+  return o;
+}
 function onSocketMessage(msg){
   if (!msg || !msg.type) return;
+  if (msg.type === 'pong') return;
   if (msg.type === 'created'){
     roomId = msg.code; $('roomCode').textContent = roomId;
     netMode = 'host';
@@ -945,7 +964,7 @@ function onSocketMessage(msg){
   if (msg.type === 'joined'){
     roomId = msg.code; netMode = 'guest';
     $('netStatus').textContent = 'Connecté ! En attente du lancement…';
-    netSend({type:'look', config});
+    netSend({type:'look', config:slimConfig(config)});
     return;
   }
   if (msg.type === 'peer-joined'){
@@ -956,7 +975,7 @@ function onSocketMessage(msg){
     return;
   }
   if (msg.type === 'peer-left'){
-    if (state !== 'menu') goHome('Connexion perdue avec ton ami.');
+    if (state !== 'menu') goHome('Connexion perdue avec ton ami.', true);
     else { $('netStatus').textContent = 'Ton ami s’est déconnecté.'; setNetUI('off'); closePeer(); }
     return;
   }
@@ -970,6 +989,7 @@ function openSocket(then){
   closingNet = false;
   const ws = new WebSocket(wsUrl());
   socket = ws;
+  ws.binaryType = 'arraybuffer';
   ws.onopen = () => then && then();
   ws.onmessage = e => {
     try { onSocketMessage(JSON.parse(e.data)); } catch(err){}
@@ -977,7 +997,7 @@ function openSocket(then){
   ws.onclose = () => {
     if (closingNet || socket !== ws) return;
     socket = null;
-    if (state !== 'menu') goHome('Connexion perdue avec le serveur.');
+    if (state !== 'menu') goHome('Connexion perdue avec le serveur.', true);
     else if (netMode !== 'solo'){ $('netStatus').textContent = 'Déconnecté du serveur.'; setNetUI('off'); closePeer(); }
   };
   ws.onerror = () => {
@@ -986,10 +1006,13 @@ function openSocket(then){
 }
 function onNet(msg, asHost){
   if (!msg || !msg.type) return;
-  if (msg.type === 'input' && asHost){ remoteInput = {
-    throttle:+msg.throttle||0, steer:+msg.steer||0, roll:+msg.roll||0,
-    jump:!!msg.jump, boost:!!msg.boost, drift:!!msg.drift
-  }; return; }
+  if (msg.type === 'input' && asHost){
+    remoteInput = {
+      throttle:clamp(+msg.t||0, -1, 1), steer:clamp(+msg.s||0, -1, 1), roll:clamp(+msg.r||0, -1, 1),
+      jump:!!msg.j, boost:!!msg.b, drift:!!msg.d
+    };
+    return;
+  }
   if (msg.type === 'look' && asHost){
     guestLook = {...BOT_LOOK, ...msg.config, paint:msg.config.paint ?? BOT_LOOK.paint};
     Object.assign(bot, buildCar(bot.body, guestLook, 0xff8a20));
@@ -1002,22 +1025,42 @@ function onNet(msg, asHost){
     Object.assign(bot, buildCar(bot.body, guestLook, 0xff8a20));
     score = [0,0]; overtime = false; paused = false; time = msg.dur || 180;
     $('menu').style.display = 'none'; document.body.classList.remove('inmenu');
-    applySnap(msg.snap); state = msg.snap.state; wait = msg.snap.wait;
+    applySnap(msg.snap, true);
     return;
   }
-  if (msg.type === 'snap' && !asHost){ applySnap(msg); return; }
-  if (msg.type === 'home' && !asHost){ goHome(msg.text || 'Match terminé.'); return; }
+  if (msg.type === 'snap' && !asHost){ applySnap(msg, false); return; }
+  if (msg.type === 'evt' && !asHost){ applyNetEvt(msg); return; }
+  if (msg.type === 'home' && !asHost){ goHome(msg.text || 'Match terminé.', true); return; }
 }
 function packCar(c){
-  return {
-    p:[c.p.x,c.p.y,c.p.z], v:[c.v.x,c.v.y,c.v.z], q:[c.q.x,c.q.y,c.q.z,c.q.w],
-    yaw:c.yaw, boost:c.boost, ground:c.ground, flame:!!c.flame.visible, steer:c.steer,
-    n:[c.n.x,c.n.y,c.n.z], fwd:[c.fwd.x,c.fwd.y,c.fwd.z],
-    flip:c.flip, flipAxis:[c.flipAxis.x,c.flipAxis.y,c.flipAxis.z], jumps:c.jumps, air:c.air
-  };
+  return [
+    r2(c.p.x), r2(c.p.y), r2(c.p.z),
+    r2(c.v.x), r2(c.v.y), r2(c.v.z),
+    r3(c.q.x), r3(c.q.y), r3(c.q.z), r3(c.q.w),
+    r2(c.yaw), Math.round(c.boost), c.ground ? 1 : 0, c.flame.visible ? 1 : 0, r2(c.steer),
+    r2(c.n.x), r2(c.n.y), r2(c.n.z),
+    r2(c.fwd.x), r2(c.fwd.y), r2(c.fwd.z),
+    r2(c.flip), r2(c.flipAxis.x), r2(c.flipAxis.y), r2(c.flipAxis.z), c.jumps|0, r2(c.air)
+  ];
+}
+function readCar(dst, d){
+  if (!d || d.length < 27) return;
+  dst.p.set(d[0], d[1], d[2]); dst.v.set(d[3], d[4], d[5]);
+  dst.q.set(d[6], d[7], d[8], d[9]); dst.yaw = d[10]; dst.boost = d[11];
+  dst.ground = !!d[12]; dst.flame = !!d[13]; dst.steer = d[14];
+  dst.n.set(d[15], d[16], d[17]); dst.fwd.set(d[18], d[19], d[20]);
+  dst.flip = d[21]; dst.flipAxis.set(d[22], d[23], d[24]); dst.jumps = d[25]; dst.air = d[26];
 }
 function unpackCar(c, d){
   if (!d) return;
+  if (Array.isArray(d)){
+    c.p.set(d[0], d[1], d[2]); c.v.set(d[3], d[4], d[5]);
+    c.q.set(d[6], d[7], d[8], d[9]); c.yaw = d[10]; c.boost = d[11];
+    c.ground = !!d[12]; c.flame.visible = !!d[13]; c.steer = d[14];
+    c.n.set(d[15], d[16], d[17]); c.fwd.set(d[18], d[19], d[20]);
+    c.flip = d[21]; c.flipAxis.set(d[22], d[23], d[24]); c.jumps = d[25]; c.air = d[26];
+    return;
+  }
   c.p.set(d.p[0],d.p[1],d.p[2]); c.v.set(d.v[0],d.v[1],d.v[2]);
   c.q.set(d.q[0],d.q[1],d.q[2],d.q[3]); c.yaw = d.yaw; c.boost = d.boost; c.ground = d.ground;
   c.flame.visible = !!d.flame; c.steer = d.steer;
@@ -1026,37 +1069,108 @@ function unpackCar(c, d){
 }
 function packSnap(){
   return {
-    type:'snap', state, wait, time, score:score.slice(), overtime, paused,
-    cars:[packCar(player), packCar(bot)],
-    ball:{p:[ball.p.x,ball.p.y,ball.p.z], v:[ball.v.x,ball.v.y,ball.v.z], vis:ball.mesh.visible},
-    pads:pads.map(p => p.wait),
-    lastTouch: lastTouch === player ? 0 : lastTouch === bot ? 1 : null,
-    msg:$('msg').innerHTML, msgClass:$('msg').className
+    type:'snap', n: ++snapSeq,
+    st: state, w: r2(wait), t: r2(time), sc: score.slice(), o: overtime ? 1 : 0, p: paused ? 1 : 0,
+    c:[packCar(player), packCar(bot)],
+    b:[r2(ball.p.x), r2(ball.p.y), r2(ball.p.z), r2(ball.v.x), r2(ball.v.y), r2(ball.v.z), ball.mesh.visible ? 1 : 0],
+    pd: pads.map(p => r2(p.wait)),
+    lt: lastTouch === player ? 0 : lastTouch === bot ? 1 : 2
   };
 }
-function applySnap(s){
-  if (!s) return;
-  const enteredGoal = s.state === 'goal' && state !== 'goal';
-  const whoGoal = enteredGoal ? (s.score[0] > score[0] ? 0 : 1) : -1;
-  state = s.state; wait = s.wait; time = s.time; score = s.score.slice(); overtime = !!s.overtime; paused = !!s.paused;
-  unpackCar(player, s.cars[0]); unpackCar(bot, s.cars[1]);
-  ball.p.set(s.ball.p[0],s.ball.p[1],s.ball.p[2]); ball.v.set(s.ball.v[0],s.ball.v[1],s.ball.v[2]);
-  ball.mesh.visible = marker.visible = !!s.ball.vis;
-  if (s.pads) pads.forEach((p,i) => { p.wait = s.pads[i]; p.mesh.visible = p.wait <= 0; });
-  lastTouch = s.lastTouch === 0 ? player : s.lastTouch === 1 ? bot : null;
-  if (s.msg !== undefined){ $('msg').innerHTML = s.msg; $('msg').className = s.msgClass || ''; }
-  if (whoGoal >= 0){
-    const color = whoGoal ? 0xff8a20 : 0x2388ff;
-    explode(ball.p.clone(), color, whoGoal === 1 ? (guestLook.goal || config.goal || 'classique') : 'classique');
-    $('flash').style.background = whoGoal ? '#ff8a20' : '#2388ff';
+function applyNetEvt(msg){
+  if (msg.kind === 'goal'){
+    score = msg.sc.slice(); state = 'goal'; wait = 4;
+    const who = msg.who|0;
+    const color = who ? 0xff8a20 : 0x2388ff;
+    explode(V(msg.x, msg.y, msg.z), color, who === 0 ? 'classique' : (guestLook.goal || 'classique'));
+    ball.mesh.visible = marker.visible = false;
+    const el = $('msg');
+    el.className = ''; void el.offsetWidth; el.className = 'goal';
+    el.innerHTML = `<span style="color:${who ? '#ffa040' : '#4c9bff'}">${who ? 'BUT ORANGE !' : 'BUT !'}</span><small>Tir à ${msg.spd|0} km/h · ${score[0]} - ${score[1]}</small>`;
+    $('flash').style.background = who ? '#ff8a20' : '#2388ff';
+    return;
   }
+  if (msg.kind === 'msg'){
+    $('msg').textContent = msg.text || '';
+    $('msg').className = msg.cls || '';
+    return;
+  }
+  if (msg.kind === 'hud'){
+    $('msg').innerHTML = msg.html || '';
+    $('msg').className = msg.cls || '';
+  }
+}
+function applySnap(s, hard){
+  if (!s) return;
+  if (s.n != null && s.n <= lastSnapSeq && !hard) return;
+  if (s.n != null) lastSnapSeq = s.n;
+  const prevState = state;
+  state = s.st || s.state; wait = s.w != null ? s.w : s.wait; time = s.t != null ? s.t : s.time;
+  score = (s.sc || s.score).slice(); overtime = !!(s.o != null ? s.o : s.overtime); paused = !!(s.p != null ? s.p : s.paused);
+  const carsData = s.c || s.cars;
+  const ballData = s.b || s.ball;
+  if (Array.isArray(carsData[0])){
+    readCar(netTarget.cars[0], carsData[0]);
+    readCar(netTarget.cars[1], carsData[1]);
+  } else {
+    unpackCar(player, carsData[0]); unpackCar(bot, carsData[1]);
+    readCar(netTarget.cars[0], packCar(player));
+    readCar(netTarget.cars[1], packCar(bot));
+  }
+  if (Array.isArray(ballData)){
+    netTarget.ball.p.set(ballData[0], ballData[1], ballData[2]);
+    netTarget.ball.v.set(ballData[3], ballData[4], ballData[5]);
+    netTarget.ball.vis = !!ballData[6];
+  } else {
+    netTarget.ball.p.set(ballData.p[0], ballData.p[1], ballData.p[2]);
+    netTarget.ball.v.set(ballData.v[0], ballData.v[1], ballData.v[2]);
+    netTarget.ball.vis = !!ballData.vis;
+  }
+  netTarget.pads = s.pd || s.pads || null;
+  const lt = s.lt != null ? s.lt : s.lastTouch;
+  lastTouch = lt === 0 ? player : lt === 1 ? bot : null;
+  netTarget.ready = true;
+  const resetPose = hard || (prevState !== state && (state === 'count' || state === 'play'));
+  if (resetPose){
+    unpackCar(player, carsData[0]); unpackCar(bot, carsData[1]);
+    ball.p.copy(netTarget.ball.p); ball.v.copy(netTarget.ball.v);
+    ball.mesh.visible = marker.visible = netTarget.ball.vis;
+    if (netTarget.pads) pads.forEach((p,i) => { p.wait = netTarget.pads[i] || 0; p.mesh.visible = p.wait <= 0; });
+  }
+  if (state === 'count'){ $('msg').textContent = Math.ceil(wait) || ''; $('msg').className = ''; }
+  else if (state === 'play' && wait > 0 && wait <= .7){ $('msg').textContent = 'GO !'; $('msg').className = ''; }
+  else if (state === 'play' && wait <= 0 && $('msg').textContent === 'GO !') $('msg').textContent = '';
+}
+function blendCar(c, t, k, copyFlame){
+  c.p.lerp(t.p, k); c.v.lerp(t.v, k); c.q.slerp(t.q, k);
+  c.yaw = t.yaw; c.boost = t.boost; c.ground = t.ground; c.steer = t.steer;
+  c.n.lerp(t.n, k).normalize(); c.fwd.lerp(t.fwd, k).normalize();
+  c.flip = t.flip; c.flipAxis.copy(t.flipAxis); c.jumps = t.jumps; c.air = t.air;
+  if (copyFlame) c.flame.visible = t.flame;
+}
+function guestNetStep(dt){
+  if (!netTarget.ready) return;
+  if (!paused && state === 'play') drive(bot, playerInput(), dt);
+  const kRemote = 1 - Math.exp(-14 * dt);
+  const kLocal = 1 - Math.exp(-8 * dt);
+  const kBall = 1 - Math.exp(-16 * dt);
+  blendCar(player, netTarget.cars[0], kRemote, true);
+  /* voiture locale : prédiction + correction douce vers l’autorité */
+  const err = bot.p.distanceTo(netTarget.cars[1].p);
+  blendCar(bot, netTarget.cars[1], err > 8 ? 1 : kLocal, true);
+  if (err > 8){ bot.p.copy(netTarget.cars[1].p); bot.v.copy(netTarget.cars[1].v); bot.q.copy(netTarget.cars[1].q); }
+  ball.p.lerp(netTarget.ball.p, kBall); ball.v.lerp(netTarget.ball.v, kBall);
+  ball.mesh.visible = marker.visible = netTarget.ball.vis;
+  if (netTarget.pads) pads.forEach((p,i) => { p.wait = netTarget.pads[i] || 0; p.mesh.visible = p.wait <= 0; });
+  if (state === 'count'){ $('msg').textContent = Math.ceil(wait) || ''; }
 }
 function hostMatch(){
   if (netMode !== 'host' || !foeReady) return;
-  time = +$('dur').value; score = [0,0]; overtime = false; paused = false;
+  time = +$('dur').value; score = [0,0]; overtime = false; paused = false; snapSeq = 0;
   $('menu').style.display = 'none'; document.body.classList.remove('inmenu');
   kickoff();
   netSend({type:'start', dur:time, snap:packSnap()});
+  netSend({type:'evt', kind:'msg', text: Math.ceil(wait) || '', cls:''});
 }
 function beginHost(){
   closePeer(); setNetUI('host');
@@ -1081,6 +1195,10 @@ function doJoin(){
     try { socket.send(JSON.stringify({ type:'join', code })); }
     catch(e){ $('netStatus').textContent = 'Échec de connexion.'; }
   });
+}
+function sendGuestInput(){
+  const inp = playerInput();
+  netSend({type:'input', t:r2(inp.throttle), s:r2(inp.steer), r:r2(inp.roll), j:!!inp.jump, b:!!inp.boost, d:!!inp.drift});
 }
 /* ---------- effets ---------- */
 const dot = (() => { /* pastille ronde et floue */
@@ -1543,16 +1661,24 @@ function kickoff(){
   state = 'count'; wait = 3;
 }
 function goHome(text, silent){
-  if (!silent && netMode === 'host' && socket && socket.readyState === 1) netSend({type:'home', text: text || 'Ton ami est revenu au menu.'});
   const wasNet = netMode === 'host' || netMode === 'guest';
-  state = 'menu'; paused = false;
+  const sock = socket;
+  if (!silent && netMode === 'host' && sock && sock.readyState === 1){
+    try { sock.send(JSON.stringify({ type:'relay', payload:{ type:'home', text: text || 'Ton ami est revenu au menu.' } })); } catch(e){}
+  }
+  state = 'menu'; paused = false; netTarget.ready = false;
   for (const k in keys) keys[k] = false;
-  if (wasNet){ closePeer(); setNetUI('off'); }
   $('intro').innerHTML = text || 'Foot en voiture, 1 contre 1. Contre le bot ou un ami sur ta connexion.';
   $('msg').textContent = ''; $('msg').className = '';
   $('menu').style.display = 'flex'; document.body.classList.add('inmenu');
   blast.t = 9; blast.queue = []; sparks.clear(); trail.clear(); saveProgress(); showDaily(); $('flash').style.opacity = 0;
   showGarage(false);
+  if (wasNet){
+    setNetUI('off');
+    /* laisser le message “home” partir avant de couper le socket */
+    closingNet = true;
+    setTimeout(() => { if (socket === sock || !socket) closePeer(); else closingNet = false; }, 180);
+  }
 }
 function end(){
   const [a,b] = score;
@@ -1560,9 +1686,16 @@ function end(){
   if (a > b){ track('wins'); if (b <= 1) track('solid'); }
   $('play').textContent = '▶ Contre le bot';
   if (netMode === 'host'){
-    netSend({type:'home', text:`<b>${a < b ? '🏆 Victoire' : 'Défaite'} ${b} - ${a}</b> (toi en <b style="color:#ffa040">orange</b>)`});
+    if (socket && socket.readyState === 1){
+      try {
+        socket.send(JSON.stringify({ type:'relay', payload:{
+          type:'home',
+          text:`<b>${a < b ? '🏆 Victoire' : 'Défaite'} ${b} - ${a}</b> (toi en <b style="color:#ffa040">orange</b>)`
+        }}));
+      } catch(e){}
+    }
     goHome(`<b>${a > b ? '🏆 Victoire' : 'Défaite'} ${a} - ${b}</b>`, true);
-  } else goHome(`<b>${a > b ? '🏆 Victoire' : 'Défaite'} ${a} - ${b}</b>`);
+  } else goHome(`<b>${a > b ? '🏆 Victoire' : 'Défaite'} ${a} - ${b}</b>`, true);
 }
 function showGarage(on){
   $('home').style.display = on ? 'none' : 'flex';
@@ -1652,15 +1785,21 @@ function scored(who){
   score[who]++; state = 'goal'; wait = 4;
   if (who === 0 && lastTouch === player){ track('goals'); if (speed > 100) track('fast'); }
   const color = who ? 0xff8a20 : 0x2388ff;
-  explode(ball.p.clone(), color, who === 0 ? config.goal : 'classique');
+  const at = ball.p.clone();
+  explode(at, color, who === 0 ? config.goal : (guestLook.goal || 'classique'));
   ball.mesh.visible = marker.visible = false;
   const msg = $('msg');
   msg.className = ''; void msg.offsetWidth; msg.className = 'goal';
   msg.innerHTML = `<span style="color:${who ? '#ffa040' : '#4c9bff'}">${who ? 'BUT ORANGE !' : 'BUT !'}</span><small>Tir à ${speed} km/h · ${score[0]} - ${score[1]}</small>`;
   $('flash').style.background = who ? '#ff8a20' : '#2388ff';
+  if (netMode === 'host') netSend({type:'evt', kind:'goal', who, spd:speed, sc:score.slice(), x:r2(at.x), y:r2(at.y), z:r2(at.z)});
 }
 function update(dt){
-  if (netMode === 'guest'){ effects(dt); return; }
+  if (netMode === 'guest'){
+    guestNetStep(dt);
+    effects(dt);
+    return;
+  }
   if (state==='count'){
     wait -= dt; $('msg').textContent = Math.ceil(wait) || '';
     if (wait <= 0){ state = 'play'; wait = .7; $('msg').textContent = 'GO !'; }
@@ -1762,16 +1901,19 @@ let last = performance.now(), acc = 0;
 function loop(now){
   const dt = Math.min((now-last)/1000, .05); last = now;
   if (!paused || netMode === 'guest'){ acc += dt; while (acc >= 1/120){ update(1/120); acc -= 1/120; } }
+  if (socket && socket.readyState === 1 && netMode !== 'solo'){
+    heartTimer += dt;
+    if (heartTimer >= 12){
+      heartTimer = 0;
+      try { socket.send(JSON.stringify({ type:'ping' })); } catch(e){}
+    }
+  }
   if (netMode === 'guest' && state !== 'menu'){
     netAcc += dt;
-    if (netAcc >= 1/30){
-      netAcc = 0;
-      const inp = playerInput();
-      netSend({type:'input', throttle:inp.throttle, steer:inp.steer, roll:inp.roll, jump:inp.jump, boost:inp.boost, drift:inp.drift});
-    }
+    if (netAcc >= 1/20){ netAcc = 0; sendGuestInput(); }
   } else if (netMode === 'host' && state !== 'menu' && socket && socket.readyState === 1){
     netAcc += dt;
-    if (netAcc >= 1/20){ netAcc = 0; netSend(packSnap()); }
+    if (netAcc >= 1/15){ netAcc = 0; netSend(packSnap()); }
   }
   draw(dt);
   requestAnimationFrame(loop);

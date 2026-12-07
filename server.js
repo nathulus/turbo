@@ -52,6 +52,11 @@ wss.on('connection', (ws) => {
     try { msg = JSON.parse(String(raw)); } catch (_) { return; }
     if (!msg || !msg.type) return;
 
+    if (msg.type === 'ping') {
+      send(ws, { type: 'pong' });
+      return;
+    }
+
     if (msg.type === 'create') {
       leave(ws);
       let code = String(msg.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
