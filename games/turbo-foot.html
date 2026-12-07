@@ -858,6 +858,45 @@ const me = () => cars[mySlot] || player;
 const r2 = n => Math.round(n * 100) / 100;
 const r3 = n => Math.round(n * 1000) / 1000;
 const teamOf = (slot, n) => (n === 4 ? (slot < 2 ? 0 : 1) : slot);
+/* En match : bleus = bleus foncé/clair, oranges = orange/jaune/rouge */
+const TEAM_COLORS = [
+  {
+    paint: [0x0b3d91, 0x1668e8, 0x4c9bff],
+    accent: [0x123a8a, 0x58a0ff, 0xb3d9ff],
+    rim: [0x0d47a1, 0x7ec8ff, 0xe8f2ff],
+    flame: [0x1a6dff, 0x30c8ff, 0x7ab8ff],
+    glow: 0x2388ff,
+  },
+  {
+    paint: [0xc23a24, 0xe8641c, 0xff8a20],
+    accent: [0xff4a00, 0xffa040, 0xffc400],
+    rim: [0xb83218, 0xffb060, 0xffe45c],
+    flame: [0xff3b00, 0xffa020, 0xffd24a],
+    glow: 0xff8a20,
+  },
+];
+function toneSeed(c){
+  const n = Number(c) || 0;
+  return ((n >>> 16) ^ (n >>> 8) ^ n) & 0xffff;
+}
+function pickTone(list, seed){
+  return list[Math.abs(seed | 0) % list.length];
+}
+function teamLook(cfg, team){
+  const pal = TEAM_COLORS[team ? 1 : 0];
+  const base = cfg || {};
+  return {
+    ...base,
+    paint: pickTone(pal.paint, toneSeed(base.paint)),
+    accent: pickTone(pal.accent, toneSeed(base.accent) + 1),
+    rimColor: pickTone(pal.rim, toneSeed(base.rimColor) + 2),
+    flame: pickTone(pal.flame, toneSeed(base.flame)),
+  };
+}
+function teamGlow(team){ return TEAM_COLORS[team ? 1 : 0].glow; }
+function carForTeam(body, cfg, team){
+  return buildCar(body, teamLook(cfg, team), teamGlow(team));
+}
 function mkTarget(){
   return {p:V(), v:V(), q:new THREE.Quaternion(), yaw:0, boost:33, ground:true, flame:false, steer:0, n:V(0,1,0), fwd:V(0,0,1), flip:0, flipAxis:V(), jumps:0, air:0};
 }
@@ -965,7 +1004,7 @@ function closePeer(){
   if (netMode !== 'solo') netMode = 'solo';
   remoteInputs = [null, {...EMPTY_INP}, {...EMPTY_INP}, {...EMPTY_INP}];
   setActiveCars(2);
-  Object.assign(bot, buildCar(bot.body, BOT_LOOK, 0xff8a20));
+  Object.assign(bot, carForTeam(bot.body, BOT_LOOK, 1));
   cars[2].mesh.visible = cars[3].mesh.visible = false;
   $('roster').style.display = 'none';
 }
@@ -1078,9 +1117,9 @@ function onNet(msg, fromSlot){
   }
   if (msg.type === 'look' && netMode === 'host'){
     const s = msg.slot != null ? msg.slot|0 : fromSlot|0;
-    guestLooks[s] = {...(teamOf(s, lobby.max) ? BOT_LOOK : LOOK_B2), ...msg.config};
-    const teamCol = teamOf(s, lobby.max) ? 0xff8a20 : 0x2388ff;
-    Object.assign(cars[s], buildCar(cars[s].body, guestLooks[s], teamCol));
+    const team = teamOf(s, lobby.max);
+    guestLooks[s] = teamLook({...(team ? BOT_LOOK : LOOK_B2), ...msg.config}, team);
+    Object.assign(cars[s], carForTeam(cars[s].body, guestLooks[s], team));
     if (msg.name) cars[s].name = msg.name;
     return;
   }
@@ -1106,10 +1145,11 @@ function beginGuestMatch(msg){
   if (msg.names) msg.names.forEach((n,i) => { if (cars[i]) cars[i].name = n || ''; });
   if (msg.looks) msg.looks.forEach((look,i) => {
     if (!look || !cars[i]) return;
-    guestLooks[i] = look;
-    Object.assign(cars[i], buildCar(cars[i].body, look, teamOf(i, netPlayers) ? 0xff8a20 : 0x2388ff));
+    const team = teamOf(i, netPlayers);
+    guestLooks[i] = teamLook(look, team);
+    Object.assign(cars[i], carForTeam(cars[i].body, guestLooks[i], team));
   });
-  Object.assign(cars[mySlot], buildCar(cars[mySlot].body, slimConfig(config), teamOf(mySlot, netPlayers) ? 0xff8a20 : 0x2388ff));
+  Object.assign(cars[mySlot], carForTeam(cars[mySlot].body, slimConfig(config), teamOf(mySlot, netPlayers)));
   cars[mySlot].name = myPseudo();
   $('menu').style.display = 'none'; document.body.classList.remove('inmenu');
   if ($('waitGate')) $('waitGate').style.display = 'none';
@@ -1284,14 +1324,24 @@ function hostMatch(){
     else if (i !== mySlot) remoteOwned.add(i);
   }
   cars[0].name = myPseudo();
-  Object.assign(cars[0], buildCar(cars[0].body, slimConfig(config), 0x2388ff));
+  Object.assign(cars[0], carForTeam(cars[0].body, slimConfig(config), 0));
   for (const p of lobby.players) if (cars[p.slot]) cars[p.slot].name = p.name;
   let botNo = 1;
   for (const i of botSlots){
-    const look = teamOf(i, netPlayers) ? (i === 1 ? BOT_LOOK : LOOK_O2) : LOOK_B2;
-    guestLooks[i] = {...look};
-    Object.assign(cars[i], buildCar(cars[i].body, look, teamOf(i, netPlayers) ? 0xff8a20 : 0x2388ff));
+    const team = teamOf(i, netPlayers);
+    const look = team ? (i === 1 ? BOT_LOOK : LOOK_O2) : LOOK_B2;
+    guestLooks[i] = teamLook(look, team);
+    Object.assign(cars[i], carForTeam(cars[i].body, guestLooks[i], team));
     cars[i].name = 'Bot ' + (botNo++);
+  }
+  /* Appliquer aussi le look déjà reçu des humains selon leur équipe */
+  for (let i = 0; i < netPlayers; i++){
+    if (botSlots.has(i) || i === 0) continue;
+    const team = teamOf(i, netPlayers);
+    if (guestLooks[i] && Object.keys(guestLooks[i]).length){
+      guestLooks[i] = teamLook(guestLooks[i], team);
+      Object.assign(cars[i], carForTeam(cars[i].body, guestLooks[i], team));
+    }
   }
   time = +$('dur').value; score = [0,0]; overtime = false; paused = false; snapSeq = 0; lastSnapSeq = -1;
   try { socket.send(JSON.stringify({ type:'started' })); } catch(e){}
@@ -1301,9 +1351,10 @@ function hostMatch(){
   showRoster();
   const looks = [];
   for (let i = 0; i < netPlayers; i++){
-    if (i === 0) looks.push(slimConfig(config));
+    const team = teamOf(i, netPlayers);
+    if (i === 0) looks.push(teamLook(slimConfig(config), team));
     else if (botSlots.has(i)) looks.push(guestLooks[i]);
-    else looks.push(guestLooks[i] || (teamOf(i, netPlayers) ? BOT_LOOK : LOOK_B2));
+    else looks.push(guestLooks[i] || teamLook(team ? BOT_LOOK : LOOK_B2, team));
   }
   toAll({
     type:'start', dur:time, n:netPlayers, bots:[...botSlots],
@@ -1892,7 +1943,7 @@ const showCamera = new THREE.PerspectiveCamera(40, 1, .1, 200);
 let shown, dragX = null, idle = 0;
 function dress(){
   shown = buildCar(model, config);
-  Object.assign(player, buildCar(player.body, config, 0x2388ff));
+  Object.assign(player, carForTeam(player.body, config, 0));
 }
 renderer.domElement.addEventListener('pointerdown', e => { dragX = e.clientX; });
 addEventListener('pointerup', () => dragX = null);
