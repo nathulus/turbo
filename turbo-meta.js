@@ -63,14 +63,72 @@
 
   const ODDS = [[80, 18, 2, 0], [35, 50, 13, 2], [0, 45, 45, 10]];
   const BOX_NAMES = ['Commune', 'Rare', 'Épique'];
+  const LEVELS = ['Facile', 'Moyen', 'Difficile'];
+  /* Défis Turbo (progression partagée avec le jeu) */
+  const TURBO_QUESTS = [
+    [['played',1,'Termine un match Turbo'], ['touch',10,'Touche 10 fois le ballon'], ['pads',8,'Ramasse 8 boosts']],
+    [['goals',3,'Marque 3 buts'], ['wins',1,'Gagne un match Turbo'], ['wall',8,'Roule 8 s sur les murs']],
+    [['goals',7,'Marque 7 buts'], ['air',5,'Touche 5 fois le ballon en l\'air'], ['fast',2,'Marque 2 buts à +100 km/h'], ['solid',1,'Gagne en encaissant ≤ 1 but']],
+  ];
+  /* Défis Arcade (tous les jeux) */
+  const HUB_QUESTS = [
+    [['launch',1,'Lance une partie'], ['snake',1,'Joue à Snake'], ['online',1,'Crée un salon en ligne']],
+    [['launch',3,'Lance 3 parties'], ['br',1,'Joue à Battle Royale'], ['players',1,'Ouvre le panneau Joueurs']],
+    [['launch',5,'Lance 5 parties'], ['spike',1,'Joue à Spike Rush'], ['invite',1,'Invite un joueur']],
+  ];
 
+  function today() {
+    const d = new Date();
+    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  }
   function loadProgress() {
-    const progress = { day: '', stats: {}, done: [false, false, false], boxes: [0, 0, 0], owned: [] };
+    const progress = { day: '', stats: {}, done: [false, false, false], boxes: [0, 0, 0], owned: [], hubDone: [false, false, false], hubStats: {} };
     try { Object.assign(progress, JSON.parse(localStorage.getItem('turbofoot-progress') || '{}')); } catch (e) {}
+    if (!Array.isArray(progress.hubDone)) progress.hubDone = [false, false, false];
+    if (!progress.hubStats || typeof progress.hubStats !== 'object') progress.hubStats = {};
     return progress;
   }
   function saveProgress(progress) {
     try { localStorage.setItem('turbofoot-progress', JSON.stringify(progress)); } catch (e) {}
+  }
+  function ensureDay(progress) {
+    const day = today();
+    if (progress.day !== day) {
+      progress.day = day;
+      progress.stats = {};
+      progress.done = [false, false, false];
+      progress.hubStats = {};
+      progress.hubDone = [false, false, false];
+      saveProgress(progress);
+    }
+    return progress;
+  }
+  function pickDaily(pools, day) {
+    const seed = [...day].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 100003, 7);
+    return pools.map((pool, i) => pool[(seed + i * 7) % pool.length]);
+  }
+  function dailyTurboQuests(progress) {
+    ensureDay(progress);
+    return pickDaily(TURBO_QUESTS, progress.day);
+  }
+  function dailyHubQuests(progress) {
+    ensureDay(progress);
+    return pickDaily(HUB_QUESTS, progress.day);
+  }
+  function trackHub(progress, stat, amount) {
+    ensureDay(progress);
+    progress.hubStats[stat] = (progress.hubStats[stat] || 0) + (amount || 1);
+    const list = dailyHubQuests(progress);
+    let gained = null;
+    list.forEach(([key, goal], i) => {
+      if (!progress.hubDone[i] && (progress.hubStats[key] || 0) >= goal) {
+        progress.hubDone[i] = true;
+        progress.boxes[i] = (progress.boxes[i] || 0) + 1;
+        gained = i;
+      }
+    });
+    saveProgress(progress);
+    return gained;
   }
   function lootFor(key, value) {
     const type = ['paint', 'accent', 'rimColor'].includes(key) ? 'color' : key;
@@ -112,7 +170,8 @@
   }
 
   global.TurboMeta = {
-    RARITY, LOOT, OPTIONS, TABS, BASE, BOX_NAMES, PAINTS, FLAMES,
+    RARITY, LOOT, OPTIONS, TABS, BASE, BOX_NAMES, PAINTS, FLAMES, LEVELS,
     loadProgress, saveProgress, loadCar, saveCar, lootFor, unlocked, drawItem,
+    today, ensureDay, dailyTurboQuests, dailyHubQuests, trackHub,
   };
 })(window);

@@ -347,6 +347,35 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 .prompt .row{display:flex;gap:8px}
 .prompt .row button{flex:1}
 .prompt .row .cta{padding:10px;font-size:12px}
+
+.btn-nav{
+  border:1px solid var(--line);background:rgba(0,0,0,.42);color:var(--text);
+  border-radius:999px;padding:9px 14px;cursor:pointer;font-weight:800;font-size:12px;
+  letter-spacing:.06em;text-transform:uppercase;
+}
+.btn-nav:hover{background:rgba(255,255,255,.06)}
+.btn-nav.on{
+  border-color:color-mix(in srgb,var(--accent) 50%,transparent);
+  background:color-mix(in srgb,var(--accent) 18%,rgba(0,0,0,.35));
+}
+.quests-view{display:grid;gap:16px;min-height:0}
+.quests-grid{
+  display:grid;grid-template-columns:minmax(0,1.2fr) minmax(280px,360px);
+  gap:16px;align-items:start;
+}
+@media (max-width:900px){.quests-grid{grid-template-columns:1fr}}
+.quest-card{
+  display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);
+}
+.quest-card.done{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+.quest-card .q-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.quest-card .q-lvl{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.quest-card .q-txt{font-size:14px;font-weight:700}
+.quest-card .bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.quest-card .bar i{display:block;height:100%;background:var(--accent);width:0}
+.quest-card.done .bar i{background:var(--ok)}
+.quest-card .q-prog{font-size:12px;color:var(--muted);font-weight:600}
+.quests-list{display:grid;gap:10px}
 </style>
 </head>
 <body>
@@ -357,12 +386,37 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
       <div class="brand"><em>Arcade</em> Hub<small>Multijoueur</small></div>
       <div class="top-actions">
         <div class="chip me-chip hide" id="meChip"><i></i> <span id="meName">—</span></div>
+        <button type="button" class="btn-nav" id="btnQuests">Quêtes</button>
         <button type="button" class="btn-players" id="btnPlayers" title="Joueurs en ligne">
           Joueurs <span class="count" id="onlineCount">0</span>
         </button>
       </div>
     </header>
 
+    <div class="quests-view hide" id="questsView">
+      <div class="quests-grid">
+        <aside class="panel">
+          <h2>Défis du jour</h2>
+          <div class="panel-body">
+            <p class="hint">Complète des défis Arcade ou Turbo pour gagner des boîtes.</p>
+            <div id="hubQuests" class="quests-list"></div>
+            <h2 style="margin-top:8px">Turbo Foot</h2>
+            <div id="turboQuests" class="quests-list"></div>
+          </div>
+        </aside>
+        <aside class="panel">
+          <h2>Boîtes & récompenses</h2>
+          <div class="panel-body">
+            <div class="prize" id="hubPrize">Ouvre une boîte pour gagner un objet Turbo.</div>
+            <div id="hubBoxes" class="crate-row"></div>
+            <h2 style="margin-top:8px">Objets</h2>
+            <div id="hubOwned" class="owned-grid"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <div id="playView">
     <div class="main" id="main">
       <section class="hero" id="hero">
         <div class="meta" id="meta"></div>
@@ -383,15 +437,9 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
         </div>
         <div class="turbo-actions">
           <button type="button" id="btnCustomize">Personnaliser</button>
-          <button type="button" id="btnLootBoxes">Boîtes</button>
         </div>
         <div id="turboCustomize" class="hide">
-          <div class="subtabs" id="shopTabs">
-            <button type="button" class="on" data-shop="garage">Voiture</button>
-            <button type="button" data-shop="loot">Boîtes</button>
-          </div>
           <div id="turboGaragePane" class="section"></div>
-          <div id="turboLootPane" class="section hide"></div>
         </div>
       </aside>
 
@@ -432,6 +480,7 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
       </div>
       <div class="rail" id="gameList"></div>
     </section>
+    </div>
   </div>
 </div>
 
@@ -472,17 +521,17 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 <div class="toast-stack" id="toastStack"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="games.js?v=3"></script>
-<script src="turbo-meta.js?v=3"></script>
-<script src="turbo-car3d.js?v=3"></script>
-<script src="arcade-hub.js?v=3"></script>
+<script src="games.js?v=4"></script>
+<script src="turbo-meta.js?v=4"></script>
+<script src="turbo-car3d.js?v=4"></script>
+<script src="arcade-hub.js?v=4"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let selectedId = params.get('game') || (GAMES.find(g => !g.disabled) || GAMES[0]).id;
 let mode = 'host';
-let shopTab = 'garage';
 let garageTab = 'Voiture';
+let viewMode = 'play';
 const settingValues = {};
 let turboProgress = TurboMeta.loadProgress();
 let turboCar = TurboMeta.loadCar(turboProgress);
@@ -594,7 +643,9 @@ function renderPlayers(){
           return;
         }
         hub.invite(u.id, g.id, readSettings());
-        toast(`Invitation envoyée à ${u.name}`);
+        turboProgress = TurboMeta.loadProgress();
+        const gained = TurboMeta.trackHub(turboProgress, 'invite');
+        toast(gained != null ? `Invitation envoyée · Boîte ${TurboMeta.BOX_NAMES[gained]} !` : `Invitation envoyée à ${u.name}`);
       };
       acts.appendChild(inv);
     } else if (canJoin){
@@ -626,6 +677,9 @@ function openPlayers(){
   $('btnPlayers').classList.add('on');
   $('playersDrawer').setAttribute('aria-hidden', 'false');
   renderPlayers();
+  turboProgress = TurboMeta.loadProgress();
+  const gained = TurboMeta.trackHub(turboProgress, 'players');
+  if (gained != null) toast(`Défi réussi ! Boîte ${TurboMeta.BOX_NAMES[gained]} gagnée.`);
 }
 function closePlayers(){
   playersOpen = false;
@@ -831,19 +885,27 @@ function setStatus(text, err){
 function closeTurboCustomize(){
   $('turboCustomize').classList.add('hide');
   $('btnCustomize').classList.remove('on');
-  $('btnLootBoxes').classList.remove('on');
 }
-function openTurboCustomize(tab){
-  shopTab = tab || 'garage';
+function openTurboCustomize(){
   $('turboCustomize').classList.remove('hide');
-  $('btnCustomize').classList.toggle('on', shopTab === 'garage');
-  $('btnLootBoxes').classList.toggle('on', shopTab === 'loot');
+  $('btnCustomize').classList.add('on');
   turboProgress = TurboMeta.loadProgress();
   turboCar = TurboMeta.loadCar(turboProgress);
   renderShopStats();
-  if (shopTab === 'garage') renderTurboGarage();
-  if (shopTab === 'loot') renderTurboLoot();
-  updateShopTabs();
+  renderTurboGarage();
+}
+
+function setViewMode(next){
+  viewMode = next === 'quests' ? 'quests' : 'play';
+  $('playView').classList.toggle('hide', viewMode !== 'play');
+  $('questsView').classList.toggle('hide', viewMode !== 'quests');
+  $('btnQuests').classList.toggle('on', viewMode === 'quests');
+  if (viewMode === 'quests'){
+    closePlayers();
+    renderQuestsView();
+  } else if (currentGame().id === 'turbo-foot'){
+    requestAnimationFrame(() => refreshCarPreview());
+  }
 }
 
 function syncLayout(){
@@ -864,10 +926,11 @@ function syncLayout(){
     turboProgress = TurboMeta.loadProgress();
     turboCar = TurboMeta.loadCar(turboProgress);
     renderShopStats();
-    requestAnimationFrame(() => refreshCarPreview());
+    if (viewMode === 'play') requestAnimationFrame(() => refreshCarPreview());
   } else {
     destroyCarPreview();
   }
+  if (viewMode === 'quests') renderQuestsView();
 }
 
 function applyModeUI(){
@@ -1004,10 +1067,24 @@ $('tabJoin').onclick = () => {
   setMode('join');
 };
 
+function trackLaunch(g, extra){
+  turboProgress = TurboMeta.loadProgress();
+  const gained = TurboMeta.trackHub(turboProgress, 'launch');
+  if (g.id === 'snake') TurboMeta.trackHub(turboProgress, 'snake');
+  if (g.id === 'battle-royale') TurboMeta.trackHub(turboProgress, 'br');
+  if (g.id === 'spike-rush') TurboMeta.trackHub(turboProgress, 'spike');
+  if (extra && extra.host === '1' && g.online) TurboMeta.trackHub(turboProgress, 'online');
+  if (gained != null) toast(`Défi réussi ! Boîte ${TurboMeta.BOX_NAMES[gained]} gagnée.`);
+}
+
 $('btnHost').onclick = () => {
   const g = currentGame();
   if (g.disabled || !g.file){ setStatus('Choisis un jeu disponible.', true); return; }
-  try { location.href = buildGameUrl({ host:'1' }); }
+  try {
+    const extra = g.online ? { host:'1' } : {};
+    trackLaunch(g, extra);
+    location.href = buildGameUrl(extra);
+  }
   catch(e){ setStatus(e.message || 'Impossible de lancer.', true); }
 };
 
@@ -1017,7 +1094,10 @@ $('btnJoin').onclick = () => {
   if (!g.online){ setStatus('Ce jeu est solo — pas de code de partie.', true); return; }
   const code = ($('joinCode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0, 4);
   if (code.length !== 4){ setStatus('Le code doit faire 4 caractères.', true); return; }
-  try { location.href = buildGameUrl({ join: code }); }
+  try {
+    trackLaunch(g, {});
+    location.href = buildGameUrl({ join: code });
+  }
   catch(e){ setStatus(e.message || 'Impossible de rejoindre.', true); }
 };
 
@@ -1030,32 +1110,15 @@ function renderShopStats(){
   $('shopStats').textContent = `${turboProgress.owned.length}/${TurboMeta.LOOT.length} objets · ${boxes} boîte(s)`;
 }
 
-function updateShopTabs(){
-  for (const btn of $('shopTabs').querySelectorAll('button')){
-    btn.classList.toggle('on', btn.dataset.shop === shopTab);
-  }
-  $('turboGaragePane').classList.toggle('hide', shopTab !== 'garage');
-  $('turboLootPane').classList.toggle('hide', shopTab !== 'loot');
-}
-
 $('btnCustomize').onclick = () => {
-  if (!$('turboCustomize').classList.contains('hide') && shopTab === 'garage'){
+  if (!$('turboCustomize').classList.contains('hide')){
     closeTurboCustomize();
     return;
   }
-  openTurboCustomize('garage');
+  openTurboCustomize();
 };
-$('btnLootBoxes').onclick = () => {
-  if (!$('turboCustomize').classList.contains('hide') && shopTab === 'loot'){
-    closeTurboCustomize();
-    return;
-  }
-  openTurboCustomize('loot');
-};
-$('shopTabs').onclick = (e) => {
-  const btn = e.target.closest('button[data-shop]');
-  if (!btn) return;
-  openTurboCustomize(btn.dataset.shop);
+$('btnQuests').onclick = () => {
+  setViewMode(viewMode === 'quests' ? 'play' : 'quests');
 };
 
 function renderTurboGarage(){
@@ -1110,84 +1173,90 @@ function renderTurboGarage(){
   }
 }
 
-function renderTurboLoot(){
-  const box = $('turboLootPane');
+function renderQuestCards(targetId, list, stats, done){
+  const box = $(targetId);
   box.innerHTML = '';
+  list.forEach(([key, goal, text], i) => {
+    const cur = Math.min(goal, stats[key] || 0);
+    const ok = !!done[i];
+    const card = document.createElement('div');
+    card.className = 'quest-card' + (ok ? ' done' : '');
+    card.innerHTML = `
+      <div class="q-top">
+        <span class="q-lvl">${TurboMeta.LEVELS[i]}</span>
+        <span class="q-prog">${ok ? 'Terminé' : `${cur}/${goal}`}</span>
+      </div>
+      <div class="q-txt">${text}</div>
+      <div class="bar"><i style="width:${Math.round((cur/goal)*100)}%"></i></div>
+    `;
+    box.appendChild(card);
+  });
+}
 
-  const prize = document.createElement('div');
-  prize.className = 'prize';
-  prize.id = 'turboPrize';
-  prize.textContent = 'Ouvre une boîte pour gagner un objet.';
-  box.appendChild(prize);
+function renderQuestsView(){
+  turboProgress = TurboMeta.loadProgress();
+  TurboMeta.ensureDay(turboProgress);
+  const hubList = TurboMeta.dailyHubQuests(turboProgress);
+  const turboList = TurboMeta.dailyTurboQuests(turboProgress);
+  renderQuestCards('hubQuests', hubList, turboProgress.hubStats || {}, turboProgress.hubDone || []);
+  renderQuestCards('turboQuests', turboList, turboProgress.stats || {}, turboProgress.done || []);
 
-  const cratesTitle = document.createElement('h3');
-  cratesTitle.textContent = 'Mes boîtes';
-  box.appendChild(cratesTitle);
-
-  const row = document.createElement('div');
-  row.className = 'crate-row';
+  const boxes = $('hubBoxes');
+  boxes.innerHTML = '';
   TurboMeta.BOX_NAMES.forEach((name, i) => {
     const n = turboProgress.boxes[i] || 0;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.style.borderColor = TurboMeta.RARITY[i].color;
-    btn.innerHTML = `<b>Boîte ${name}</b><small>× ${n} disponible${n>1?'s':''}</small>`;
+    btn.innerHTML = `<b>Boîte ${name}</b><small>× ${n}</small>`;
     btn.disabled = lootBusy || n <= 0 || turboProgress.owned.length >= TurboMeta.LOOT.length;
-    btn.onclick = () => openTurboBox(i);
-    row.appendChild(btn);
+    btn.onclick = () => openHubBox(i);
+    boxes.appendChild(btn);
   });
-  box.appendChild(row);
 
-  const ownedTitle = document.createElement('h3');
-  ownedTitle.textContent = 'Objets débloqués';
-  ownedTitle.style.marginTop = '8px';
-  box.appendChild(ownedTitle);
-
-  const grid = document.createElement('div');
-  grid.className = 'owned-grid';
+  const owned = $('hubOwned');
+  owned.innerHTML = '';
   const ownedItems = TurboMeta.LOOT.filter(i => turboProgress.owned.includes(i.id));
   if (!ownedItems.length){
-    const empty = document.createElement('p');
-    empty.className = 'hint';
-    empty.textContent = 'Aucun objet loot pour l’instant — gagne des boîtes en match.';
-    box.appendChild(empty);
-  } else {
-    for (const item of ownedItems){
-      const card = document.createElement('div');
-      card.className = 'owned-item';
-      card.innerHTML = `${item.name}<span style="color:${TurboMeta.RARITY[item.rarity].color}">${TurboMeta.RARITY[item.rarity].name}</span>`;
+    owned.innerHTML = '<p class="hint">Aucun objet pour l’instant. Finis des quêtes pour gagner des boîtes.</p>';
+    return;
+  }
+  for (const item of ownedItems){
+    const card = document.createElement('div');
+    card.className = 'owned-item';
+    card.innerHTML = `${item.name}<span style="color:${TurboMeta.RARITY[item.rarity].color}">${TurboMeta.RARITY[item.rarity].name}</span>`;
+    if (['color','shape','flag','goal','paint','accent','rimColor','flame'].includes(item.type) || item.type === 'color'){
       const equip = document.createElement('button');
       equip.type = 'button';
-      equip.textContent = 'Équiper';
+      equip.textContent = 'Équiper (Turbo)';
       equip.style.cssText = 'margin-top:8px;width:100%;border:1px solid var(--line);background:#1a2438;color:#fff;border-radius:8px;padding:7px;cursor:pointer;font-weight:700';
       equip.onclick = () => {
+        turboCar = TurboMeta.loadCar(turboProgress);
         turboCar[item.type === 'color' ? 'paint' : item.type] = item.value;
         TurboMeta.saveCar(turboCar);
-        setStatus(`${item.name} équipé.`);
-        renderTurboGarage();
+        toast(`${item.name} équipé.`);
         refreshCarPreview();
       };
       card.appendChild(equip);
-      grid.appendChild(card);
     }
-    box.appendChild(grid);
+    owned.appendChild(card);
   }
 }
 
-function openTurboBox(i){
+function openHubBox(i){
   if (lootBusy || !(turboProgress.boxes[i] > 0)) return;
   const item = TurboMeta.drawItem(turboProgress, i);
-  if (!item){ setStatus('Collection complète.', true); return; }
+  if (!item){ toast('Collection complète.', true); return; }
   lootBusy = true;
   turboProgress.boxes[i]--;
   turboProgress.owned.push(item.id);
   TurboMeta.saveProgress(turboProgress);
   const rarity = TurboMeta.RARITY[item.rarity];
-  $('turboPrize').innerHTML = `<span style="color:${rarity.color}">${rarity.name}</span> · ${item.name}`;
+  $('hubPrize').innerHTML = `<span style="color:${rarity.color}">${rarity.name}</span> · ${item.name}`;
   lootBusy = false;
   renderShopStats();
-  renderTurboLoot();
-  setStatus('Boîte ouverte !');
+  renderQuestsView();
+  toast('Boîte ouverte !');
 }
 
 const launchMsg = params.get('msg');
