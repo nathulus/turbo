@@ -9,10 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#06080f; --text:#f3f6ff; --muted:#93a0bd;
+  --bg:#070a12; --text:#f4f7ff; --muted:#8f9bb8;
   --accent:#4c9bff; --accent2:#ff9a3c;
-  --panel:rgba(10,14,24,.84); --line:rgba(255,255,255,.12);
-  --ok:#3ddc84; --radius:16px;
+  --panel:rgba(9,13,22,.88); --line:rgba(255,255,255,.1);
+  --ok:#3ddc84; --radius:14px; --soft:rgba(255,255,255,.035);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--bg);color:var(--text);font-family:Rajdhani,system-ui,sans-serif}
@@ -24,125 +24,153 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .stage{position:relative;min-height:100dvh;width:100%;display:flex;flex-direction:column;isolation:isolate}
 .bg{
   position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:#0a101c center 30%/cover no-repeat;filter:saturate(1.1) contrast(1.05);
+  background:#0a101c center 30%/cover no-repeat;filter:saturate(1.05) contrast(1.04);
+  animation:bgFade .7s ease both;
 }
 .bg::before,.bg::after{content:"";position:absolute;inset:0}
 .bg::before{
   background:
-    linear-gradient(105deg,#06080ff5 0%,#06080fcc 36%,#06080f66 58%,#06080ff0 100%),
-    linear-gradient(180deg,#06080f88 0%,transparent 26%,#06080f 86%);
+    linear-gradient(105deg,#070a12f7 0%,#070a12d0 34%,#070a1266 58%,#070a12f2 100%),
+    linear-gradient(180deg,#070a1288 0%,transparent 28%,#070a12 88%);
 }
 .bg::after{
-  background:radial-gradient(ellipse 70% 50% at 70% 35%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%);
+  background:radial-gradient(ellipse 65% 48% at 72% 32%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 72%);
 }
+@keyframes bgFade{from{opacity:.55;transform:scale(1.03)}to{opacity:1;transform:none}}
 
 .ui{
-  position:relative;z-index:1;width:min(1280px,100%);margin:0 auto;
-  padding:20px clamp(16px,3vw,28px) 24px;display:grid;
-  grid-template-rows:auto minmax(0,1fr) auto;gap:18px;min-height:100dvh;
+  position:relative;z-index:1;width:min(1240px,100%);margin:0 auto;
+  padding:18px clamp(16px,3vw,28px) 22px;display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;gap:16px;min-height:100dvh;
 }
 
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{
-  font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(20px,2.6vw,28px);
-  letter-spacing:.12em;text-transform:uppercase;line-height:1;
+  font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(18px,2.4vw,26px);
+  letter-spacing:.14em;text-transform:uppercase;line-height:1;
 }
 .brand em{
-  font-style:normal;background:linear-gradient(100deg,var(--accent),#fff 45%,var(--accent2));
+  font-style:normal;background:linear-gradient(100deg,var(--accent),#fff 48%,var(--accent2));
   -webkit-background-clip:text;background-clip:text;color:transparent;
 }
 .brand small{
-  display:block;margin-top:5px;font-family:Rajdhani,sans-serif;font-weight:600;
-  font-size:11px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase;
+  display:block;margin-top:6px;font-family:Rajdhani,sans-serif;font-weight:600;
+  font-size:11px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase;
 }
 .chip{
   display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid var(--line);
-  border-radius:999px;background:rgba(0,0,0,.4);color:var(--muted);font-weight:700;
-  font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  border-radius:999px;background:rgba(0,0,0,.38);color:var(--muted);font-weight:700;
+  font-size:12px;letter-spacing:.06em;text-transform:uppercase;
 }
 .chip i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
 
 .main{
-  display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,380px);
-  gap:18px;align-items:stretch;min-height:0;
+  display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,360px);
+  gap:16px;align-items:stretch;min-height:0;
 }
-.main.turbo{grid-template-columns:minmax(0,1.45fr) minmax(300px,380px)}
+.main.turbo{grid-template-columns:minmax(0,1.5fr) minmax(300px,360px)}
 @media (max-width:980px){
   .main,.main.turbo{grid-template-columns:1fr}
 }
 
-.hero{display:flex;flex-direction:column;justify-content:flex-end;gap:12px;min-width:0;padding:8px 4px}
+.hero{display:flex;flex-direction:column;justify-content:flex-end;gap:14px;min-width:0;padding:10px 4px 4px;animation:rise .45s ease both}
 .meta{display:flex;flex-wrap:wrap;gap:8px}
 .pill{
-  padding:5px 10px;border-radius:999px;font-weight:700;font-size:12px;letter-spacing:.08em;
-  text-transform:uppercase;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);
-  background:color-mix(in srgb,var(--accent) 16%,transparent);
+  padding:5px 10px;border-radius:999px;font-weight:700;font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);
+  background:color-mix(in srgb,var(--accent) 14%,transparent);
 }
-.pill.soft{border-color:var(--line);background:rgba(255,255,255,.05);color:var(--muted)}
+.pill.soft{border-color:var(--line);background:var(--soft);color:var(--muted)}
 .hero h1{
-  font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(34px,5.5vw,64px);
-  line-height:.95;letter-spacing:.02em;text-transform:uppercase;text-shadow:0 8px 28px #000a;
+  font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(32px,5.2vw,58px);
+  line-height:.96;letter-spacing:.02em;text-transform:uppercase;text-shadow:0 10px 28px #000a;
 }
-.hero p{max-width:42ch;color:#d7dff3;font-size:clamp(15px,1.7vw,18px);font-weight:600;line-height:1.4}
+.hero p{max-width:40ch;color:#d5deef;font-size:clamp(15px,1.6vw,17px);font-weight:600;line-height:1.45}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:2px}
+.hero-actions .cta{width:auto;min-width:180px;padding:12px 18px}
+.hero-note{font-size:12px;color:var(--muted);font-weight:600;max-width:28ch;line-height:1.35}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 .panel{
   background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
-  backdrop-filter:blur(16px);padding:16px;display:flex;flex-direction:column;gap:12px;
-  box-shadow:0 18px 48px #0007;max-height:min(78dvh,820px);overflow:auto;
+  backdrop-filter:blur(18px);padding:16px;display:flex;flex-direction:column;gap:14px;
+  box-shadow:0 16px 40px #0006;max-height:min(78dvh,820px);overflow:auto;
+  animation:rise .5s ease .05s both;
 }
+.panel-head{display:grid;gap:4px}
 .panel h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.panel-body{display:flex;flex-direction:column;gap:12px}
+.panel .panel-title{
+  font-family:Orbitron,sans-serif;font-size:18px;letter-spacing:.04em;text-transform:uppercase;font-weight:800;
+}
+.panel-body{display:flex;flex-direction:column;gap:14px}
+.flow-step{
+  display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);
+}
+.flow-step .step-label{
+  display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);
+}
+.flow-step .step-num{
+  width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--accent) 22%,transparent);color:#dce9ff;font-size:11px;
+}
+.flow-step .step-help{font-size:12px;color:var(--muted);font-weight:600;line-height:1.35}
 
 label{display:grid;gap:6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 input,select{
   width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
-  background:rgba(0,0,0,.4);color:var(--text);outline:none;
+  background:rgba(0,0,0,.42);color:var(--text);outline:none;
 }
-input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
 #settings{display:grid;gap:10px}
 
-.tabs{display:none;grid-template-columns:1fr 1fr;gap:8px}
+.tabs{display:none;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid var(--line)}
 .tabs.show{display:grid}
 .tabs button{
-  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
-  border-radius:10px;padding:10px;cursor:pointer;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  border:0;background:transparent;color:var(--muted);
+  border-radius:9px;padding:10px 8px;cursor:pointer;font-weight:800;letter-spacing:.04em;text-transform:uppercase;font-size:12px;
 }
-.tabs button:hover{background:rgba(255,255,255,.08)}
+.tabs button:hover{color:var(--text);background:rgba(255,255,255,.04)}
 .tabs button.on{
-  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent));
-  border-color:transparent;color:#041018;
+  background:color-mix(in srgb,var(--accent) 88%,#fff);
+  color:#041018;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 25%,transparent);
 }
 
 .cta{
-  width:100%;border:0;border-radius:12px;padding:13px 14px;cursor:pointer;
-  font-family:Orbitron,sans-serif;font-weight:800;font-size:14px;letter-spacing:.1em;text-transform:uppercase;
-  color:#041018;background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--accent) 65%,#fff));
-  box-shadow:0 10px 28px color-mix(in srgb,var(--accent) 30%,transparent);
+  width:100%;border:0;border-radius:11px;padding:13px 14px;cursor:pointer;
+  font-family:Orbitron,sans-serif;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;
+  color:#041018;background:linear-gradient(180deg,#fff,color-mix(in srgb,var(--accent) 58%,#fff));
+  box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 24%,transparent);
 }
 .cta:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.cta.secondary{
+  color:var(--text);background:rgba(255,255,255,.05);border:1px solid var(--line);box-shadow:none;
+  font-family:Rajdhani,sans-serif;letter-spacing:.06em;
+}
+.cta.secondary:hover{background:rgba(255,255,255,.08);filter:none}
 
 .shop-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px}
 .shop-head h1{
-  font-family:Orbitron,sans-serif;font-size:clamp(22px,3vw,32px);letter-spacing:.04em;text-transform:uppercase;
+  font-family:Orbitron,sans-serif;font-size:clamp(20px,2.8vw,28px);letter-spacing:.04em;text-transform:uppercase;
 }
-.shop-stats{color:var(--muted);font-size:13px;font-weight:700}
+.shop-stats{color:var(--muted);font-size:12px;font-weight:700}
 .car-preview{
-  position:relative;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;
+  position:relative;width:100%;aspect-ratio:16/10;border-radius:12px;overflow:hidden;
   border:1px solid var(--line);background:#0a1024;box-shadow:inset 0 0 40px #0008;
 }
 .car-preview .hint-abs{
   position:absolute;left:10px;bottom:8px;z-index:2;font-size:11px;font-weight:700;
   color:#9aa8c7;pointer-events:none;text-shadow:0 1px 4px #000;
 }
-.subtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+.subtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:2px;padding:4px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid var(--line)}
 .subtabs button{
-  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
-  border-radius:8px;padding:9px;cursor:pointer;font-weight:700;font-size:12px;letter-spacing:.04em;text-transform:uppercase;
+  border:0;background:transparent;color:var(--muted);
+  border-radius:8px;padding:9px;cursor:pointer;font-weight:800;font-size:12px;letter-spacing:.04em;text-transform:uppercase;
 }
-.subtabs button.on{background:color-mix(in srgb,var(--accent) 28%,transparent);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.subtabs button.on{background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--text)}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px}
 .chip-row button{
-  border:2px solid transparent;background:#1a2438;color:#fff;border-radius:8px;padding:7px 10px;
+  border:2px solid transparent;background:#161e30;color:#fff;border-radius:8px;padding:7px 10px;
   cursor:pointer;font-size:12px;font-weight:700;
 }
 .chip-row button.sw{width:28px;height:28px;padding:0;border-radius:50%}
@@ -166,29 +194,38 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 .section{display:grid;gap:10px;margin-top:4px}
 .section > h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 
-.hint{font-size:13px;color:var(--muted);line-height:1.35;font-weight:600}
+.hint{font-size:13px;color:var(--muted);line-height:1.4;font-weight:600}
 .status{min-height:1.15em;font-size:13px;font-weight:700;color:var(--ok)}
 .status.err{color:#ff7a7a}
 .codeBox{display:none;padding:12px;border-radius:12px;border:1px dashed var(--line);text-align:center;background:rgba(0,0,0,.3)}
 .codeBox .code{font-family:Orbitron,sans-serif;font-size:28px;letter-spacing:.24em;color:var(--accent);margin-top:4px}
+.social-callout{
+  display:grid;gap:8px;padding:12px;border-radius:12px;
+  border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,transparent),rgba(0,0,0,.18));
+}
+.social-callout strong{font-size:13px;font-weight:800;letter-spacing:.02em}
+.social-callout p{font-size:12px;color:var(--muted);font-weight:600;line-height:1.35}
+.social-callout .cta{padding:10px;font-size:12px;box-shadow:none}
 
-.library{display:grid;gap:10px}
-.library-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.library-head span{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.library{display:grid;gap:12px;padding-top:2px}
+.library-head{display:flex;align-items:end;justify-content:space-between;gap:10px}
+.library-head span{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .library-head em{font-style:normal;color:var(--muted);font-size:12px;font-weight:600}
 .rail{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 @media (max-width:900px){
   .rail{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(200px,70vw);overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;scrollbar-width:thin}
 }
 .tile{
-  position:relative;border:1px solid var(--line);padding:0;cursor:pointer;border-radius:14px;overflow:hidden;
+  position:relative;border:1px solid var(--line);padding:0;cursor:pointer;border-radius:12px;overflow:hidden;
   aspect-ratio:16/10;color:#fff;text-align:left;background:#0b1220;
-  transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease;box-shadow:0 8px 22px #0005;scroll-snap-align:start;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;box-shadow:0 8px 20px #0005;scroll-snap-align:start;
 }
-.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
-.tile::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.05) 20%,rgba(0,0,0,.82) 100%)}
-.tile:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--gaccent,var(--accent)) 55%,#fff)}
-.tile.on{border-color:var(--gaccent,var(--accent));box-shadow:0 0 0 1px color-mix(in srgb,var(--gaccent,var(--accent)) 45%,transparent),0 14px 30px #0008;transform:translateY(-3px)}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block;transition:transform .35s ease}
+.tile::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.08) 18%,rgba(0,0,0,.84) 100%)}
+.tile:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--gaccent,var(--accent)) 50%,#fff)}
+.tile:hover img{transform:scale(1.04)}
+.tile.on{border-color:var(--gaccent,var(--accent));box-shadow:0 0 0 1px color-mix(in srgb,var(--gaccent,var(--accent)) 40%,transparent),0 14px 28px #0008;transform:translateY(-3px)}
 .tile .info{position:absolute;left:12px;right:12px;bottom:11px;z-index:2}
 .tile b{display:block;font-family:Orbitron,sans-serif;font-size:12px;letter-spacing:.05em;text-transform:uppercase}
 .tile small{display:block;margin-top:3px;color:#c7d2ee;font-size:12px;font-weight:600}
@@ -200,15 +237,16 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 
 .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .btn-players{
-  border:1px solid var(--line);background:rgba(0,0,0,.42);color:var(--text);
-  border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:700;font-size:12px;
-  letter-spacing:.08em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;
+  border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));
+  background:color-mix(in srgb,var(--accent) 14%,rgba(0,0,0,.4));color:var(--text);
+  border-radius:999px;padding:9px 14px;cursor:pointer;font-weight:800;font-size:12px;
+  letter-spacing:.06em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;
 }
-.btn-players:hover{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:rgba(255,255,255,.06)}
-.btn-players.on{border-color:color-mix(in srgb,var(--accent) 50%,transparent);background:color-mix(in srgb,var(--accent) 16%,rgba(0,0,0,.4))}
+.btn-players:hover{background:color-mix(in srgb,var(--accent) 22%,rgba(0,0,0,.35))}
+.btn-players.on{border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 26%,rgba(0,0,0,.35))}
 .btn-players .count{
-  min-width:1.35em;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.08);
-  font-size:11px;font-weight:800;color:#dce6ff;
+  min-width:1.35em;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.35);
+  font-size:11px;font-weight:800;color:#e8f0ff;
 }
 .me-chip{max-width:132px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -322,11 +360,11 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
   <div class="bg" id="bg"></div>
   <div class="ui">
     <header class="top">
-      <div class="brand"><em>Arcade</em> Hub<small>Game Launcher</small></div>
+      <div class="brand"><em>Arcade</em> Hub<small>Lanceur multijoueur</small></div>
       <div class="top-actions">
         <div class="chip me-chip hide" id="meChip"><i></i> <span id="meName">—</span></div>
-        <button type="button" class="btn-players" id="btnPlayers">
-          Joueurs <span class="count" id="onlineCount">0</span>
+        <button type="button" class="btn-players" id="btnPlayers" title="Voir qui est en ligne">
+          En ligne <span class="count" id="onlineCount">0</span>
         </button>
       </div>
     </header>
@@ -336,13 +374,17 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
         <div class="meta" id="meta"></div>
         <h1 id="title">—</h1>
         <p id="blurb">Choisis un jeu dans ta bibliothèque.</p>
+        <div class="hero-actions">
+          <button type="button" class="cta" id="heroPlay">Lancer</button>
+          <p class="hero-note" id="heroNote">Utilise le panneau à droite pour créer ou rejoindre une partie.</p>
+        </div>
       </section>
 
       <aside class="panel hide" id="turboShop">
         <div class="shop-head">
           <div>
-            <h2>Garage Turbo</h2>
-            <h1>Ma voiture</h1>
+            <h2>Personnalisation</h2>
+            <h1>Garage</h1>
           </div>
           <div class="shop-stats" id="shopStats"></div>
         </div>
@@ -351,38 +393,57 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
         </div>
         <div class="subtabs" id="shopTabs">
           <button type="button" class="on" data-shop="garage">Voiture</button>
-          <button type="button" data-shop="loot">Boîtes & objets</button>
+          <button type="button" data-shop="loot">Boîtes</button>
         </div>
         <div id="turboGaragePane" class="section"></div>
         <div id="turboLootPane" class="section hide"></div>
       </aside>
 
       <aside class="panel" id="partyPanel">
-        <h2 id="partyTitle">Partie</h2>
+        <div class="panel-head">
+          <h2 id="partyEyebrow">Lancer une partie</h2>
+          <div class="panel-title" id="partyTitle">Partie</div>
+        </div>
         <div class="panel-body">
-          <label id="pseudoWrap">Pseudo
-            <input id="pseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username">
-          </label>
-
-          <div class="tabs" id="modeTabs">
-            <button type="button" class="on" id="tabHost">Créer</button>
-            <button type="button" id="tabJoin">Rejoindre</button>
+          <div class="flow-step" id="pseudoWrap">
+            <div class="step-label"><span class="step-num">1</span> Ton pseudo</div>
+            <label>Affiché aux autres joueurs
+              <input id="pseudo" maxlength="12" placeholder="Ex. Alex" autocomplete="username">
+            </label>
           </div>
 
-          <div id="hostPane">
-            <div id="settings"></div>
-            <button class="cta" id="btnHost" type="button">Jouer</button>
-            <div class="codeBox" id="codeBox">
-              <div class="hint">Code à partager</div>
-              <div class="code" id="roomCode">----</div>
+          <div class="flow-step" id="modeStep">
+            <div class="step-label"><span class="step-num">2</span> Mode</div>
+            <div class="tabs" id="modeTabs">
+              <button type="button" class="on" id="tabHost">Créer</button>
+              <button type="button" id="tabJoin">Rejoindre</button>
+            </div>
+            <p class="step-help" id="modeHelp">Crée un salon, puis partage le code ou invite depuis En ligne.</p>
+          </div>
+
+          <div class="flow-step" id="actionStep">
+            <div class="step-label"><span class="step-num">3</span> Action</div>
+            <div id="hostPane">
+              <div id="settings"></div>
+              <button class="cta" id="btnHost" type="button">Créer le salon</button>
+              <div class="codeBox" id="codeBox">
+                <div class="hint">Code à partager</div>
+                <div class="code" id="roomCode">----</div>
+              </div>
+            </div>
+
+            <div id="joinPane" hidden>
+              <label>Code à 4 caractères
+                <input id="joinCode" maxlength="4" placeholder="ABCD" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.18em;text-align:center;font-weight:800">
+              </label>
+              <button class="cta" id="btnJoin" type="button">Rejoindre la partie</button>
             </div>
           </div>
 
-          <div id="joinPane" hidden>
-            <label>Code de partie
-              <input id="joinCode" maxlength="4" placeholder="ABCD" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.18em;text-align:center;font-weight:800">
-            </label>
-            <button class="cta" id="btnJoin" type="button">Rejoindre</button>
+          <div class="social-callout" id="socialCallout">
+            <strong>Jouer avec des amis</strong>
+            <p>Ouvre <b>En ligne</b> pour inviter quelqu’un ou rejoindre son salon s’il accepte.</p>
+            <button type="button" class="cta secondary" id="btnOpenPlayers">Voir les joueurs</button>
           </div>
 
           <div class="status" id="status"></div>
@@ -393,7 +454,7 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 
     <section class="library">
       <div class="library-head">
-        <span>Bibliothèque</span>
+        <span>Choisir un jeu</span>
         <em id="libCount"></em>
       </div>
       <div class="rail" id="gameList"></div>
@@ -404,12 +465,12 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 <div class="overlay hide" id="pseudoGate">
   <div class="modal">
     <h2>Bienvenue</h2>
-    <p>Choisis ton pseudo pour voir qui est en ligne et inviter des joueurs.</p>
-    <label>Pseudo
-      <input id="gatePseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username">
+    <p>Choisis ton pseudo une seule fois. Tu pourras ensuite voir qui est en ligne et lancer des parties.</p>
+    <label>Ton pseudo
+      <input id="gatePseudo" maxlength="12" placeholder="Ex. Alex" autocomplete="username">
     </label>
     <div class="modal-actions">
-      <button type="button" class="cta" id="gateEnter">Continuer</button>
+      <button type="button" class="cta" id="gateEnter">Entrer</button>
     </div>
   </div>
 </div>
@@ -418,8 +479,8 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 <aside class="players-drawer" id="playersDrawer" aria-hidden="true">
   <div class="players-head">
     <div>
-      <h2>Joueurs</h2>
-      <p class="sub" id="playersHint">En ligne maintenant</p>
+      <h2>En ligne</h2>
+      <p class="sub" id="playersHint">Invite ou rejoins un salon</p>
     </div>
     <button type="button" class="btn-icon" id="playersClose" aria-label="Fermer">×</button>
   </div>
@@ -521,7 +582,7 @@ function renderPlayers(){
   if (!others.length){
     const empty = document.createElement('p');
     empty.className = 'players-empty';
-    empty.textContent = 'Quand un ami ouvre Arcade Hub, il apparaît ici. Tu pourras l’inviter ou rejoindre son salon.';
+    empty.textContent = 'Personne d’autre connecté. Demande à un ami d’ouvrir Arcade Hub : tu pourras l’inviter ici.';
     list.appendChild(empty);
     return;
   }
@@ -741,7 +802,7 @@ function enterHub(name){
   bindHub(n);
 }
 
-$('btnPlayers').onclick = () => {
+function togglePlayersPanel(){
   if (!hub || !hub.connected){
     $('pseudoGate').classList.remove('hide');
     setTimeout(() => $('gatePseudo').focus(), 50);
@@ -750,6 +811,15 @@ $('btnPlayers').onclick = () => {
   }
   if (playersOpen) closePlayers();
   else openPlayers();
+}
+$('btnPlayers').onclick = togglePlayersPanel;
+$('btnOpenPlayers').onclick = () => {
+  if (playersOpen) return;
+  togglePlayersPanel();
+};
+$('heroPlay').onclick = () => {
+  if (mode === 'join' && currentGame().online) $('btnJoin').click();
+  else $('btnHost').click();
 };
 $('playersClose').onclick = closePlayers;
 $('playersBackdrop').onclick = closePlayers;
@@ -779,12 +849,19 @@ function syncLayout(){
   $('main').classList.toggle('turbo', isTurbo);
   $('hero').classList.toggle('hide', isTurbo);
   $('turboShop').classList.toggle('hide', !isTurbo);
-  $('partyTitle').textContent = isTurbo ? 'Créer / Rejoindre' : 'Partie';
+  $('partyEyebrow').textContent = online ? 'Multijoueur' : 'Partie solo';
+  $('partyTitle').textContent = online ? (isTurbo ? 'Salon Turbo' : 'Salon') : 'Lancer';
   $('modeTabs').classList.toggle('show', online);
+  $('modeStep').classList.toggle('hide', !online);
   $('tabJoin').disabled = !online;
   if (!online && mode !== 'host'){ mode = 'host'; }
-  $('btnHost').textContent = online ? 'Créer le salon' : 'Jouer';
+  $('btnHost').textContent = online ? 'Créer le salon' : 'Lancer le jeu';
+  $('heroPlay').textContent = online ? (mode === 'join' ? 'Rejoindre' : 'Créer le salon') : 'Lancer';
+  $('heroNote').textContent = online
+    ? 'Ou invite un ami via En ligne — plus simple qu’un code.'
+    : 'Jeu solo : un clic suffit pour commencer.';
   $('pseudoWrap').classList.toggle('hide', !online);
+  $('socialCallout').classList.toggle('hide', !online);
   applyModeUI();
   if (isTurbo){
     turboProgress = TurboMeta.loadProgress();
@@ -805,6 +882,13 @@ function applyModeUI(){
   $('hostPane').hidden = mode !== 'host';
   $('joinPane').hidden = mode !== 'join';
   $('codeBox').style.display = 'none';
+  const online = !!currentGame().online;
+  if (online){
+    $('modeHelp').textContent = mode === 'join'
+      ? 'Entre le code reçu, ou demande à rejoindre via En ligne.'
+      : 'Crée un salon, puis partage le code ou invite depuis En ligne.';
+    $('heroPlay').textContent = mode === 'join' ? 'Rejoindre' : 'Créer le salon';
+  }
 }
 
 function renderFeature(){
@@ -817,8 +901,10 @@ function renderFeature(){
     <span class="pill soft">${g.online ? 'Multijoueur' : 'Solo'}</span>
     <span class="pill soft">${g.players || '—'} joueur(s)</span>
   `;
-  $('gameHint').textContent = g.disabled ? 'Jeu indisponible pour le moment.' : g.tagline;
-  $('libCount').textContent = `${GAMES.length} jeux`;
+  $('gameHint').textContent = g.disabled
+    ? 'Jeu indisponible pour le moment.'
+    : (g.online ? 'Astuce : le bouton En ligne sert à inviter sans code.' : g.tagline);
+  $('libCount').textContent = `${GAMES.length} jeux disponibles`;
   document.documentElement.style.setProperty('--accent', g.accent || '#4c9bff');
   document.documentElement.style.setProperty('--accent2', g.accent2 || '#ff9a3c');
 }
@@ -930,6 +1016,7 @@ function setMode(next){
   applyModeUI();
   renderSettings();
   setStatus('');
+  syncLayout();
 }
 
 $('tabHost').onclick = () => setMode('host');
