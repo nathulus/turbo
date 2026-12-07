@@ -3,127 +3,284 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Arcade — Lanceur</title>
+<title>Arcade Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#070b16; --panel:#0d1528; --line:#ffffff18; --text:#eef3ff; --muted:#8fa3c7;
-  --accent:#4c9bff; --accent2:#ff9a3c; --ok:#38d06a;
+  --bg:#05070d;
+  --text:#f4f7ff;
+  --muted:#9aa8c7;
+  --accent:#4c9bff;
+  --accent2:#ff9a3c;
+  --panel:rgba(8,12,22,.72);
+  --line:rgba(255,255,255,.12);
+  --ok:#3ddc84;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:Manrope,system-ui,sans-serif}
-body{
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:Rajdhani,system-ui,sans-serif}
+body{overflow:hidden}
+button,input,select{font:inherit}
+
+/* ===== STAGE ===== */
+.stage{position:relative;height:100dvh;width:100%;overflow:hidden;isolation:isolate}
+
+.bg{
+  position:absolute;inset:0;z-index:0;
+  background-size:cover;background-position:center top;
+  transform:scale(1.08);
+  filter:saturate(1.15) contrast(1.05);
+  transition:opacity .55s ease, transform 8s ease;
+  animation:ken 18s ease-in-out infinite alternate;
+}
+.bg::after{
+  content:"";position:absolute;inset:0;
   background:
-    radial-gradient(1200px 600px at 10% -10%, #1668e855, transparent 55%),
-    radial-gradient(900px 500px at 100% 0%, #f0781833, transparent 50%),
-    linear-gradient(180deg, #0a1020 0%, #070b16 45%, #050812 100%);
+    linear-gradient(90deg, #05070df2 0%, #05070d88 38%, #05070d55 62%, #05070de8 100%),
+    linear-gradient(180deg, #05070d66 0%, transparent 28%, #05070dcc 72%, #05070d 100%);
 }
-.wrap{width:min(1100px,100%);margin:0 auto;padding:28px 18px 48px;display:grid;gap:22px}
-header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
-.brand{font-family:"Bebas Neue",sans-serif;font-size:clamp(42px,8vw,72px);letter-spacing:.04em;line-height:.9}
-.brand span{background:linear-gradient(90deg,var(--accent),#fff 45%,var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--muted);font-size:14px;max-width:42ch}
-.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:18px}
-@media (max-width:860px){.layout{grid-template-columns:1fr}}
+@keyframes ken{
+  from{transform:scale(1.08) translate3d(0,0,0)}
+  to{transform:scale(1.16) translate3d(-2%, -1%, 0)}
+}
+
+.noise{
+  position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.ui{
+  position:relative;z-index:2;height:100%;
+  display:grid;grid-template-rows:auto 1fr auto;
+  padding:22px clamp(18px,3vw,40px) 18px;
+  gap:18px;
+}
+
+/* ===== TOP ===== */
+.top{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  animation:inDown .6s ease both;
+}
+@keyframes inDown{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+
+.brand{
+  font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(22px,3vw,34px);
+  letter-spacing:.14em;line-height:1;text-transform:uppercase;
+}
+.brand em{
+  font-style:normal;
+  background:linear-gradient(100deg,var(--accent),#fff 42%,var(--accent2));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.brand small{
+  display:block;margin-top:4px;font-family:Rajdhani,sans-serif;font-weight:600;
+  font-size:12px;letter-spacing:.28em;color:var(--muted);text-transform:uppercase;
+}
+
+.chip{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 14px;border:1px solid var(--line);border-radius:999px;
+  background:rgba(0,0,0,.35);backdrop-filter:blur(10px);
+  color:var(--muted);font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;
+}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok);animation:pulse 1.8s ease infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* ===== MAIN ===== */
+.main{
+  display:grid;grid-template-columns:1.35fr .85fr;gap:clamp(16px,3vw,36px);
+  align-items:end;min-height:0;
+}
+@media (max-width:980px){
+  body{overflow:auto}
+  .stage,.ui{height:auto;min-height:100dvh}
+  .main{grid-template-columns:1fr;align-items:stretch}
+}
+
+.hero{display:flex;flex-direction:column;justify-content:flex-end;gap:14px;min-width:0;padding-bottom:8px;animation:inLeft .7s .05s ease both}
+@keyframes inLeft{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+
+.meta{display:flex;flex-wrap:wrap;gap:8px}
+.pill{
+  padding:6px 10px;border-radius:6px;font-weight:700;font-size:12px;letter-spacing:.1em;
+  text-transform:uppercase;border:1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background:color-mix(in srgb, var(--accent) 18%, transparent);color:#fff;
+}
+.pill.soft{border-color:var(--line);background:rgba(255,255,255,.06);color:var(--muted)}
+
+.hero h1{
+  font-family:Orbitron,sans-serif;font-weight:900;
+  font-size:clamp(40px,7vw,84px);line-height:.92;letter-spacing:.02em;
+  text-transform:uppercase;text-shadow:0 10px 40px #000a;
+  max-width:12ch;
+}
+.hero p{
+  max-width:46ch;color:#d5def5;font-size:clamp(16px,2vw,20px);font-weight:600;line-height:1.35;
+  text-shadow:0 2px 16px #0008;
+}
+
+/* ===== SIDE PANEL ===== */
 .panel{
-  background:linear-gradient(180deg,#121c35cc,#0b1324e6);
-  border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;
-  box-shadow:0 20px 50px #0007;
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  backdrop-filter:blur(18px);padding:18px;display:grid;gap:12px;align-content:start;
+  box-shadow:0 24px 60px #0008;animation:inRight .7s .1s ease both;
 }
-.panel h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.games{display:grid;gap:10px}
-.game{
-  display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;
-  text-align:left;padding:14px 16px;border-radius:14px;border:1px solid #ffffff12;
-  background:#0a1226;color:inherit;cursor:pointer;font:inherit;transition:.15s transform,.15s filter,.15s border-color;
+@keyframes inRight{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+.panel h2{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:700}
+
+.cover-mini{
+  width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid var(--line);
+  background:#0a101c center/cover no-repeat;position:relative;
 }
-.game:hover{transform:translateY(-2px);filter:brightness(1.08)}
-.game.on{border-color:color-mix(in srgb, var(--gaccent, var(--accent)) 70%, #fff);box-shadow:0 0 0 1px color-mix(in srgb, var(--gaccent, var(--accent)) 35%, transparent)}
-.game.disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
-.game b{display:block;font-size:18px}
-.game small{color:var(--muted);font-size:12px}
-.game .tag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gaccent, var(--accent))}
-label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);font-weight:700}
+.cover-mini::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,transparent 40%,#0009);
+}
+
+label{display:grid;gap:6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 input,select{
-  font:inherit;padding:11px 12px;border-radius:10px;border:1px solid #ffffff14;
-  background:#070d1c;color:var(--text);outline:none;
+  width:100%;padding:12px 12px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(0,0,0,.45);color:var(--text);outline:none;
 }
-input:focus,select:focus{border-color:var(--accent)}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent)}
+
 #settings{display:grid;gap:10px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media (max-width:520px){.row{grid-template-columns:1fr}}
-.actions{display:grid;gap:8px;margin-top:4px}
-button.cta,button.alt{
-  font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 14px;cursor:pointer;
-  transition:.12s transform,.12s filter;
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs button{
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
+  border-radius:10px;padding:10px;cursor:pointer;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  transition:.15s background,.15s border-color,.15s transform;
 }
-button.cta{background:linear-gradient(180deg,#2b86ff,#0f4fc4);color:#fff;box-shadow:0 8px 24px #1668e855}
-button.alt{background:#1a2748;color:#fff}
-button.cta:hover,button.alt:hover{transform:translateY(-2px);filter:brightness(1.1)}
-button:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:none}
-.hint{font-size:12px;color:var(--muted);line-height:1.45}
-.status{min-height:1.2em;font-size:13px;font-weight:700;color:var(--ok)}
+.tabs button:hover{transform:translateY(-1px);background:rgba(255,255,255,.08)}
+.tabs button.on{
+  background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 85%,#fff),var(--accent));
+  border-color:transparent;color:#041018;
+}
+
+.cta{
+  width:100%;border:0;border-radius:12px;padding:14px 16px;cursor:pointer;
+  font-family:Orbitron,sans-serif;font-weight:800;font-size:15px;letter-spacing:.12em;text-transform:uppercase;
+  color:#041018;background:linear-gradient(180deg,#fff, color-mix(in srgb, var(--accent) 70%, #fff));
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 12px 36px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition:.15s transform,.15s filter,.15s box-shadow;
+}
+.cta:hover{transform:translateY(-2px) scale(1.01);filter:brightness(1.05)}
+.cta:active{transform:translateY(0) scale(.99)}
+.alt{
+  width:100%;border:1px solid var(--line);background:rgba(255,255,255,.05);color:#fff;
+  border-radius:12px;padding:12px;cursor:pointer;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+}
+.alt:hover{background:rgba(255,255,255,.1)}
+
+.hint{font-size:13px;color:var(--muted);line-height:1.4;font-weight:600}
+.status{min-height:1.2em;font-size:14px;font-weight:700;color:var(--ok)}
 .status.err{color:#ff7a7a}
-.codeBox{
-  display:none;padding:12px;border-radius:12px;background:#07101f;border:1px dashed #ffffff22;text-align:center;
+.codeBox{display:none;padding:12px;border-radius:12px;border:1px dashed var(--line);text-align:center;background:rgba(0,0,0,.35)}
+.codeBox .code{font-family:Orbitron,sans-serif;font-size:34px;letter-spacing:.28em;color:var(--accent);margin-top:4px}
+
+/* ===== LIBRARY STRIP ===== */
+.library{
+  display:grid;gap:10px;animation:inUp .7s .15s ease both;
 }
-.codeBox .code{font-family:"Bebas Neue",sans-serif;font-size:40px;letter-spacing:.22em;color:var(--accent)}
-.tabs{display:flex;gap:8px}
-.tabs button{flex:1}
-.tabs button.on{background:linear-gradient(180deg,#2b86ff,#0f4fc4)}
+@keyframes inUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.library > span{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+
+.rail{
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(148px,1fr);
+  gap:12px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory;
+  scrollbar-width:thin;scrollbar-color:#ffffff33 transparent;
+}
+.tile{
+  position:relative;scroll-snap-align:start;border:0;padding:0;cursor:pointer;
+  border-radius:14px;overflow:hidden;aspect-ratio:3/4;color:#fff;text-align:left;
+  background:#0b1220 center/cover no-repeat;isolation:isolate;
+  transform:translateY(0) scale(1);transition:transform .2s ease, box-shadow .2s ease, outline-color .2s ease;
+  outline:2px solid transparent;outline-offset:2px;
+  box-shadow:0 10px 30px #0006;
+}
+.tile::before{
+  content:"";position:absolute;inset:0;z-index:1;
+  background:linear-gradient(180deg, transparent 35%, #000d 100%);
+}
+.tile:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 18px 40px #000a}
+.tile.on{
+  outline-color:var(--gaccent, var(--accent));
+  box-shadow:0 0 0 1px color-mix(in srgb, var(--gaccent, var(--accent)) 50%, transparent), 0 18px 44px color-mix(in srgb, var(--gaccent, var(--accent)) 28%, transparent);
+  transform:translateY(-8px) scale(1.04);
+}
+.tile.disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.4)}
+.tile .info{position:absolute;left:12px;right:12px;bottom:12px;z-index:2}
+.tile b{display:block;font-family:Orbitron,sans-serif;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.tile small{display:block;margin-top:4px;color:#c9d4ef;font-size:12px;font-weight:600;opacity:.9}
+.tile .badge{
+  position:absolute;top:10px;left:10px;z-index:2;
+  padding:4px 8px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  background:rgba(0,0,0,.55);border:1px solid var(--line);backdrop-filter:blur(8px);
+}
+.tile .badge.onl{color:#9dffc0;border-color:#3ddc8455}
+
+@media (max-width:640px){
+  .rail{grid-auto-columns:minmax(132px, 72vw)}
+  .hero h1{font-size:clamp(34px,12vw,54px)}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <div class="brand"><span>ARCADE</span> HUB</div>
-      <p class="sub">Choisis un jeu, règle ta partie, crée un salon ou rejoins avec un code.</p>
-    </div>
-  </header>
+<div class="stage">
+  <div class="bg" id="bg"></div>
+  <div class="noise"></div>
 
-  <div class="layout">
-    <section class="panel">
-      <h2>Jeux</h2>
-      <div class="games" id="gameList"></div>
-      <p class="hint" id="gameHint">Sélectionne un jeu pour voir ses réglages.</p>
-    </section>
+  <div class="ui">
+    <header class="top">
+      <div class="brand"><em>Arcade</em> Hub<small>Game Launcher</small></div>
+      <div class="chip"><i></i> Prêt à jouer</div>
+    </header>
 
-    <section class="panel">
-      <h2>Partie</h2>
-      <label>Pseudo
-        <input id="pseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username">
-      </label>
+    <div class="main">
+      <section class="hero">
+        <div class="meta" id="meta"></div>
+        <h1 id="title">—</h1>
+        <p id="blurb">Choisis un jeu dans ta bibliothèque.</p>
+      </section>
 
-      <div class="tabs">
-        <button class="alt on" id="tabHost" type="button">Créer</button>
-        <button class="alt" id="tabJoin" type="button">Rejoindre</button>
-      </div>
+      <aside class="panel">
+        <div class="cover-mini" id="coverMini"></div>
+        <h2>Lancer la partie</h2>
 
-      <div id="hostPane">
-        <div id="settings"></div>
-        <div class="actions">
-          <button class="cta" id="btnHost" type="button">▶ Lancer / créer le salon</button>
-        </div>
-        <div class="codeBox" id="codeBox">
-          <div>Code à partager</div>
-          <div class="code" id="roomCode">----</div>
-          <p class="hint">Tes amis ouvrent le lanceur, choisissent le même jeu, puis rejoignent avec ce code.</p>
-        </div>
-      </div>
-
-      <div id="joinPane" style="display:none">
-        <label>Code de partie
-          <input id="joinCode" maxlength="4" placeholder="ABCD" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.15em;text-align:center;font-weight:800">
+        <label id="pseudoWrap">Pseudo
+          <input id="pseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username">
         </label>
-        <div class="actions">
-          <button class="cta" id="btnJoin" type="button">🔗 Rejoindre</button>
-        </div>
-      </div>
 
-      <div class="status" id="status"></div>
+        <div class="tabs">
+          <button type="button" class="on" id="tabHost">Créer</button>
+          <button type="button" id="tabJoin">Rejoindre</button>
+        </div>
+
+        <div id="hostPane">
+          <div id="settings"></div>
+          <button class="cta" id="btnHost" type="button">Jouer</button>
+          <div class="codeBox" id="codeBox">
+            <div class="hint">Code à partager</div>
+            <div class="code" id="roomCode">----</div>
+          </div>
+        </div>
+
+        <div id="joinPane" style="display:none">
+          <label>Code de partie
+            <input id="joinCode" maxlength="4" placeholder="ABCD" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.18em;text-align:center;font-weight:800">
+          </label>
+          <button class="cta" id="btnJoin" type="button">Rejoindre</button>
+        </div>
+
+        <div class="status" id="status"></div>
+        <p class="hint" id="gameHint"></p>
+      </aside>
+    </div>
+
+    <section class="library">
+      <span>Bibliothèque</span>
+      <div class="rail" id="gameList"></div>
     </section>
   </div>
 </div>
@@ -151,10 +308,28 @@ function syncOnlineUI(){
   const g = currentGame();
   const online = !!g.online;
   $('tabJoin').disabled = !online;
-  $('tabJoin').style.opacity = online ? '1' : '.4';
+  $('tabJoin').style.opacity = online ? '1' : '.45';
   if (!online && mode === 'join') setMode('host');
-  $('btnHost').textContent = online ? '▶ Créer le salon' : '▶ Jouer';
-  $('pseudo').parentElement.style.display = online ? 'flex' : 'none';
+  $('btnHost').textContent = online ? 'Créer le salon' : 'Jouer';
+  $('pseudoWrap').style.display = online ? 'grid' : 'none';
+}
+
+function renderFeature(){
+  const g = currentGame();
+  $('bg').style.backgroundImage = `url("${g.cover}")`;
+  $('coverMini').style.backgroundImage = `url("${g.cover}")`;
+  $('title').textContent = g.name;
+  $('blurb').textContent = g.blurb || g.tagline;
+  $('meta').innerHTML = `
+    <span class="pill">${g.genre || 'Jeu'}</span>
+    <span class="pill soft">${g.online ? 'Multijoueur' : 'Solo'}</span>
+    <span class="pill soft">${g.players || '—'} joueur(s)</span>
+  `;
+  $('gameHint').textContent = g.disabled
+    ? 'Jeu indisponible pour le moment.'
+    : g.tagline;
+  document.documentElement.style.setProperty('--accent', g.accent || '#4c9bff');
+  document.documentElement.style.setProperty('--accent2', g.accent2 || '#ff9a3c');
 }
 
 function renderGames(){
@@ -163,25 +338,25 @@ function renderGames(){
   for (const g of GAMES){
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'game' + (g.id === selectedId ? ' on' : '') + (g.disabled ? ' disabled' : '');
+    btn.className = 'tile' + (g.id === selectedId ? ' on' : '') + (g.disabled ? ' disabled' : '');
     btn.style.setProperty('--gaccent', g.accent);
-    btn.innerHTML = `<div><b>${g.name}</b><small>${g.tagline}</small></div><div class="tag">${g.online ? 'En ligne' : 'Solo'}</div>`;
+    btn.style.backgroundImage = `url("${g.cover}")`;
+    btn.innerHTML = `
+      <span class="badge ${g.online ? 'onl' : ''}">${g.online ? 'Online' : 'Solo'}</span>
+      <span class="info"><b>${g.name}</b><small>${g.genre || ''}</small></span>
+    `;
     btn.onclick = () => {
       if (g.disabled){ setStatus('Ce jeu arrive bientôt.', true); return; }
       selectedId = g.id;
       renderGames();
+      renderFeature();
       renderSettings();
       syncOnlineUI();
       setStatus('');
     };
     list.appendChild(btn);
   }
-  const g = currentGame();
-  $('gameHint').textContent = g.disabled
-    ? 'Jeu indisponible pour le moment.'
-    : `${g.name} — les réglages à droite s’adaptent à ce jeu.`;
-  document.documentElement.style.setProperty('--accent', g.accent || '#4c9bff');
-  document.documentElement.style.setProperty('--accent2', g.accent2 || '#ff9a3c');
+  renderFeature();
   syncOnlineUI();
 }
 
@@ -190,7 +365,7 @@ function renderSettings(){
   const box = $('settings');
   box.innerHTML = '';
   if (!g.settings || !g.settings.length){
-    box.innerHTML = '<p class="hint">Aucun réglage pour ce jeu.</p>';
+    box.innerHTML = '<p class="hint">Prêt — aucun réglage requis.</p>';
     return;
   }
   const hostFields = g.settings.filter(s => mode === 'host' || !s.hostOnly);
@@ -269,7 +444,7 @@ $('btnHost').onclick = () => {
   if (g.disabled || !g.file){ setStatus('Choisis un jeu disponible.', true); return; }
   try {
     const url = buildGameUrl({ host: '1' });
-    setStatus('Ouverture de ' + g.name + '…');
+    setStatus('Lancement de ' + g.name + '…');
     location.href = url;
   } catch(e){
     setStatus(e.message || 'Impossible de lancer.', true);

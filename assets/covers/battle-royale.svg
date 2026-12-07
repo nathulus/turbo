@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" role="img" aria-label="Battle Royale">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7ec8ff"/>
+      <stop offset="40%" stop-color="#f0b27a"/>
+      <stop offset="100%" stop-color="#2a1840"/>
+    </linearGradient>
+    <radialGradient id="storm" cx="50%" cy="55%" r="48%">
+      <stop offset="60%" stop-color="#0000"/>
+      <stop offset="78%" stop-color="#7c5cff55"/>
+      <stop offset="100%" stop-color="#2a104899"/>
+    </radialGradient>
+    <linearGradient id="land" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4fae5a"/>
+      <stop offset="100%" stop-color="#245c32"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#sky)"/>
+  <circle cx="470" cy="140" r="56" fill="#ffe08a"/>
+  <!-- island -->
+  <ellipse cx="300" cy="470" rx="230" ry="150" fill="url(#land)"/>
+  <ellipse cx="300" cy="470" rx="230" ry="150" fill="url(#storm)"/>
+  <ellipse cx="300" cy="470" rx="148" ry="96" fill="none" stroke="#ffe066" stroke-width="4" stroke-dasharray="10 8" opacity=".85"/>
+  <!-- houses -->
+  <g fill="#e8d7c0" stroke="#5a4634" stroke-width="2">
+    <rect x="210" y="420" width="40" height="28"/><polygon points="208,420 230,400 252,420"/>
+    <rect x="330" y="450" width="36" height="24"/><polygon points="328,450 348,432 368,450"/>
+    <rect x="270" y="500" width="30" height="20"/><polygon points="268,500 285,484 302,500"/>
+  </g>
+  <!-- trees -->
+  <g>
+    <circle cx="160" cy="455" r="16" fill="#1f7a35"/><rect x="157" y="468" width="6" height="12" fill="#6b4423"/>
+    <circle cx="420" cy="430" r="18" fill="#2a9244"/><rect x="417" y="445" width="6" height="12" fill="#6b4423"/>
+    <circle cx="390" cy="520" r="14" fill="#3aa044"/><rect x="387" y="530" width="5" height="10" fill="#6b4423"/>
+  </g>
+  <!-- parachutes -->
+  <g>
+    <path d="M140 250 Q160 220 180 250" fill="#7c5cff"/>
+    <line x1="160" y1="250" x2="160" y2="275" stroke="#fff" stroke-width="2"/>
+    <rect x="152" y="275" width="16" height="10" rx="2" fill="#ffe066"/>
+    <path d="M430 210 Q450 180 470 210" fill="#ff6b7a"/>
+    <line x1="450" y1="210" x2="450" y2="236" stroke="#fff" stroke-width="2"/>
+    <rect x="442" y="236" width="16" height="10" rx="2" fill="#fff"/>
+  </g>
+  <rect x="0" y="620" width="600" height="180" fill="#12081fcc"/>
+  <text x="36" y="724" fill="#fff" font-family="Arial Black, sans-serif" font-size="38" letter-spacing="1">BATTLE ROYALE</text>
+  <text x="36" y="760" fill="#ffe066" font-family="Arial, sans-serif" font-size="18" font-weight="700">ZONE · LOOT · SURVIS</text>
+</svg>
