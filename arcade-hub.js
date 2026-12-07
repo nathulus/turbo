@@ -104,11 +104,15 @@
         return;
       }
       if (msg.type === 'lobby') {
+        const lobby = msg.lobby
+          ? { ...msg.lobby, settings: (msg.lobby && msg.lobby.settings) || msg.settings || {} }
+          : null;
         if (api.room) {
-          api.room.lobby = msg.lobby;
-          if (msg.lobby && msg.lobby.game) api.room.game = msg.lobby.game;
+          api.room.lobby = lobby;
+          if (lobby && lobby.game) api.room.game = lobby.game;
+          if (lobby && lobby.settings) api.room.settings = lobby.settings;
         }
-        emit('lobby', msg.lobby);
+        emit('lobby', lobby);
         return;
       }
       if (msg.type === 'party-go') {
@@ -170,6 +174,7 @@
     });
     api.joinRoom = (code) => send({ type: 'join', code, name: api.name });
     api.setGame = (game) => send({ type: 'set-game', game });
+    api.setSettings = (settings) => send({ type: 'set-settings', settings: settings || {} });
     api.setReady = (ready) => send({ type: 'ready', ready: !!ready });
     api.startParty = () => send({ type: 'start-party' });
     api.leaveRoom = () => {

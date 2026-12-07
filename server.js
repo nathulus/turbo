@@ -91,7 +91,8 @@ function lobbyOf(room) {
   return {
     max: room.max,
     started: room.started,
-    game: room.game || 'turbo-foot',
+    game: room.game || 'pending',
+    settings: room.settings || {},
     players: room.players.map((p) => ({
       id: p.id,
       name: p.name,
@@ -512,6 +513,26 @@ wss.on('connection', (ws) => {
       for (const p of room.players) p.ready = p.id === room.hostId ? true : false;
       if (ws.hubId) setPresence(ws, { status: 'lobby', roomCode: room.code, game });
       broadcast(room, { type: 'lobby', lobby: lobbyOf(room) });
+      return;
+    }
+
+    if (msg.type === 'set-settings') {
+      const room = rooms.get(ws.roomCode);
+      if (!room || room.started) return;
+      const me = room.players.find((p) => p.ws === ws);
+      if (!me || me.id !== room.hostId) return;
+      const patch = msg.settings && typeof msg.settings === 'object' ? msg.settings : {};
+      room.settings = { ...(room.settings || {}), ...patch };
+      if (room.game === 'turbo-foot') {
+        const wantMax = +room.settings.max === 4 ? 4 : 2;
+        if (wantMax < room.players.length) {
+          send(ws, { type: 'error', text: 'Trop de joueurs déjà présents pour ce mode.' });
+          room.settings.max = String(room.max);
+        } else {
+          room.max = wantMax;
+        }
+      }
+      broadcast(room, { type: 'lobby', lobby: lobbyOf(room), settings: room.settings });
       return;
     }
 

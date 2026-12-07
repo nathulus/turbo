@@ -277,6 +277,9 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 #lobbyGamePick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent)}
 #lobbyActions{display:grid;gap:8px}
 #lobbyActions .cta{margin-top:0}
+#lobbySettings{display:grid;gap:10px}
+#lobbySettings[hidden]{display:none!important}
+#lobbySettings .hint{margin:0}
 .btn-ghost{
   width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;
   font-weight:700;font-size:13px;background:rgba(255,255,255,.05);color:var(--text);
@@ -722,6 +725,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
             </div>
             <div id="lobbyGamePick" hidden></div>
             <p class="hint" id="lobbyGameLabel"></p>
+            <div id="lobbySettings" hidden></div>
             <div id="lobbyPlayers"></div>
             <div id="lobbyActions">
               <button class="cta" id="btnStartMatch" type="button" hidden>Lancer la partie</button>
@@ -796,7 +800,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 <script src="games.js?v=13"></script>
 <script src="turbo-meta.js?v=12"></script>
 <script src="turbo-car3d.js?v=12"></script>
-<script src="arcade-hub.js?v=13"></script>
+<script src="arcade-hub.js?v=14"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -1130,8 +1134,9 @@ function bindHub(name){
             playerId: detail.id,
             hostId: detail.hostId || (detail.lobby && detail.lobby.players && detail.lobby.players[0] && detail.lobby.players[0].id) || detail.id,
             slot: detail.slot,
-            game: (detail.lobby && detail.lobby.game) || currentGame().id,
+            game: (detail.lobby && detail.lobby.game) || 'pending',
             lobby: detail.lobby,
+            settings: (detail.lobby && detail.lobby.settings) || {},
             ready: type === 'room-created',
           };
           if (hub && hub.room) hub.room.hostId = partyLobby.hostId;
@@ -1147,6 +1152,7 @@ function bindHub(name){
           if (!partyLobby) return;
           partyLobby.lobby = detail;
           if (detail.game) partyLobby.game = detail.game;
+          if (detail.settings) partyLobby.settings = detail.settings;
           const me = (detail.players || []).find(p => p.id === partyLobby.playerId);
           if (me) partyLobby.ready = !!me.ready;
           renderPartyLobby();
@@ -1178,6 +1184,64 @@ function clearPartyLobby(){
   applyModeUI();
 }
 
+function lobbySettingsValues(){
+  const saved = (partyLobby && partyLobby.settings) || settingValues['turbo-foot'] || {};
+  const g = getGame('turbo-foot');
+  const out = {};
+  for (const s of (g.settings || [])){
+    const el = $('lobby_set_' + s.key);
+    out[s.key] = el ? el.value : (saved[s.key] ?? s.default ?? '');
+  }
+  return out;
+}
+
+function pushLobbyTurboSettings(){
+  if (!hub || !partyLobby || !isHostInLobby()) return;
+  const settings = lobbySettingsValues();
+  partyLobby.settings = settings;
+  if (!settingValues['turbo-foot']) settingValues['turbo-foot'] = {};
+  Object.assign(settingValues['turbo-foot'], settings);
+  hub.setSettings(settings);
+}
+
+function renderLobbySettings(game, host){
+  const box = $('lobbySettings');
+  if (!box) return;
+  if (game !== 'turbo-foot'){
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  if (host && $('lobby_set_diff') && partyLobby){
+    partyLobby.settings = lobbySettingsValues();
+  }
+  box.hidden = false;
+  const g = getGame('turbo-foot');
+  const saved = (partyLobby && partyLobby.settings) || settingValues['turbo-foot'] || {};
+  if (!host){
+    const diff = (g.settings.find(s => s.key === 'diff') || {}).options || [];
+    const dur = (g.settings.find(s => s.key === 'dur') || {}).options || [];
+    const max = (g.settings.find(s => s.key === 'max') || {}).options || [];
+    const labelOf = (opts, val) => ((opts.find(o => String(o.value) === String(val)) || {}).label || val || '—');
+    box.innerHTML = `<p class="hint">Réglages hôte · ${labelOf(diff, saved.diff)} · ${labelOf(dur, saved.dur)} · ${labelOf(max, saved.max)}</p>`;
+    return;
+  }
+  let html = '';
+  for (const s of (g.settings || [])){
+    const value = saved[s.key] ?? s.default ?? '';
+    html += `<label>${s.label}<select id="lobby_set_${s.key}">`;
+    for (const o of (s.options || [])){
+      html += `<option value="${o.value}" ${String(o.value)===String(value)?'selected':''}>${o.label}</option>`;
+    }
+    html += `</select></label>`;
+  }
+  box.innerHTML = html;
+  for (const s of (g.settings || [])){
+    const el = $('lobby_set_' + s.key);
+    if (el) el.onchange = () => pushLobbyTurboSettings();
+  }
+}
+
 function renderPartyLobby(){
   const pane = $('lobbyPane');
   if (!partyLobby){
@@ -1207,6 +1271,7 @@ function renderPartyLobby(){
   } else {
     label.textContent = pending ? 'En attente du choix de jeu…' : ('Jeu : ' + (GAME_LABELS[game] || game));
   }
+  renderLobbySettings(game, host);
   const players = (partyLobby.lobby && partyLobby.lobby.players) || [];
   const max = (partyLobby.lobby && partyLobby.lobby.max) || 2;
   $('lobbyPlayers').innerHTML = players.map(p => {
@@ -1470,6 +1535,11 @@ function selectGame(id){
     hub.setGame(id);
     selectedId = id;
     rememberSettings();
+    if (id === 'turbo-foot'){
+      const settings = readSettings();
+      partyLobby.settings = settings;
+      hub.setSettings(settings);
+    }
     renderGames();
     renderFeature();
     renderSettings();
