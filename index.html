@@ -393,36 +393,116 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .crate-card b{display:block;font-size:13px;font-weight:800}
 .crate-card small{display:block;margin-top:4px;color:var(--muted);font-weight:600}
 .crate-card.open-anim .lid{transform:translateX(-50%) translateY(-10px) rotate(-18deg);transition:.25s ease}
-.wheel-wrap{display:grid;justify-items:center;gap:12px;padding:8px 0}
-.wheel{
-  --rot:0deg;
-  width:min(240px,70vw);aspect-ratio:1;border-radius:50%;
-  border:6px solid rgba(255,255,255,.15);
-  background:conic-gradient(
-    #8fa3c7 0 45deg,#4c9bff 45deg 90deg,#b8c4d6 90deg 135deg,#3ddc84 135deg 180deg,
-    #4c9bff 180deg 225deg,#ffc400 225deg 270deg,#c46bff 270deg 315deg,#ff9a3c 315deg 360deg
-  );
-  box-shadow:0 0 0 8px rgba(0,0,0,.25),0 18px 40px #0007;
-  transform:rotate(var(--rot));transition:transform 3.2s cubic-bezier(.12,.7,.1,1);
-  position:relative;
+.reel-wrap{display:grid;justify-items:center;gap:14px;padding:4px 0 8px;width:100%}
+.reel-frame{
+  position:relative;width:100%;max-width:720px;height:132px;border-radius:18px;
+  border:1px solid var(--line);background:rgba(0,0,0,.35);overflow:hidden;
+  box-shadow:inset 0 0 40px #0008;
 }
-.wheel-pointer{
-  width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;
-  border-top:18px solid #fff;filter:drop-shadow(0 2px 4px #0008);margin-bottom:-6px;z-index:2;
+.reel-frame::before,.reel-frame::after{
+  content:"";position:absolute;top:0;bottom:0;width:72px;z-index:3;pointer-events:none;
 }
+.reel-frame::before{left:0;background:linear-gradient(90deg,#060a12,transparent)}
+.reel-frame::after{right:0;background:linear-gradient(270deg,#060a12,transparent)}
+.reel-marker{
+  position:absolute;left:50%;top:8px;bottom:8px;width:3px;transform:translateX(-50%);
+  background:linear-gradient(180deg,#fff,#ffd56a);border-radius:99px;z-index:4;
+  box-shadow:0 0 16px #ffd56a88;
+}
+.reel-marker::before{
+  content:"";position:absolute;left:50%;top:-2px;transform:translateX(-50%);
+  border-left:8px solid transparent;border-right:8px solid transparent;border-top:10px solid #fff;
+}
+.reel-track{
+  --x:0px;display:flex;align-items:center;gap:10px;height:100%;padding:12px;
+  transform:translateX(var(--x));will-change:transform;
+}
+.reel-track.spinning{transition:transform 3.4s cubic-bezier(.12,.75,.08,1)}
+.reel-tile{
+  flex:0 0 108px;height:108px;border-radius:16px;border:1px solid rgba(255,255,255,.12);
+  background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(0,0,0,.35));
+  display:grid;place-items:center;gap:4px;padding:8px;text-align:center;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--prize,#4c9bff) 35%,transparent);
+}
+.reel-tile .vis{width:54px;height:54px;display:grid;place-items:center}
+.reel-tile b{font-size:12px;font-weight:800;line-height:1.15;color:#eef3ff}
 .wheel-label{font-size:13px;color:var(--muted);font-weight:600;text-align:center;min-height:1.2em}
-.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-.shop-card{
-  border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(0,0,0,.22);
-  display:grid;gap:8px;
+
+.vis-coin{
+  width:48px;height:48px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffe9a0,#ffc400 55%,#c48900);
+  color:#3a2500;font-weight:900;font-size:13px;display:grid;place-items:center;
+  box-shadow:inset 0 -4px 8px #0004,0 4px 12px #0005;border:2px solid #ffe08a;
 }
-.shop-card .name{font-weight:800;font-size:13px}
-.shop-card .meta{font-size:11px;font-weight:700;text-transform:uppercase}
+.vis-box{
+  width:46px;height:40px;border-radius:8px 8px 10px 10px;position:relative;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--prize,#4c9bff) 70%,#fff),var(--prize,#4c9bff));
+  box-shadow:0 6px 12px #0006;
+}
+.vis-box::before{
+  content:"";position:absolute;left:-3px;right:-3px;top:-8px;height:12px;border-radius:6px;
+  background:linear-gradient(180deg,#fff8,color-mix(in srgb,var(--prize,#4c9bff) 50%,#111));
+  border:1px solid rgba(255,255,255,.2);
+}
+.vis-box::after{
+  content:"¢";position:absolute;left:50%;top:50%;transform:translate(-50%,-40%);
+  width:16px;height:16px;border-radius:4px;background:#0b1220;color:#ffd56a;
+  font-size:10px;font-weight:900;display:grid;place-items:center;
+}
+.vis-swatch{
+  width:48px;height:48px;border-radius:14px;border:2px solid rgba(255,255,255,.25);
+  box-shadow:inset 0 0 12px #0005,0 6px 14px #0005;
+}
+.vis-car{
+  width:56px;height:34px;position:relative;
+}
+.vis-car i{
+  display:block;position:absolute;inset:8px 4px 6px;border-radius:8px 14px 6px 6px;
+  background:linear-gradient(180deg,#7eb6ff,#2f6fd6);box-shadow:0 4px 10px #0006;
+}
+.vis-car i::before,.vis-car i::after{
+  content:"";position:absolute;bottom:-4px;width:12px;height:12px;border-radius:50%;
+  background:#1a2030;border:2px solid #cfd8ea;
+}
+.vis-car i::before{left:4px}.vis-car i::after{right:4px}
+.vis-flag{
+  width:44px;height:32px;border-radius:4px;position:relative;
+  background:repeating-linear-gradient(90deg,#fff 0 8px,#222 8px 16px);
+  box-shadow:0 6px 12px #0005;
+}
+.vis-flag::before{
+  content:"";position:absolute;left:-4px;top:-4px;bottom:-8px;width:3px;background:#cfd8ea;border-radius:2px;
+}
+.vis-goal{
+  width:48px;height:48px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#fff8,#ffd56a 30%,transparent 60%),
+    conic-gradient(from 20deg,#ff9a3c,#ffc400,#fff0,#4c9bff,#ff9a3c);
+  box-shadow:0 0 18px #ffc40055;
+}
+.vis-generic{
+  width:48px;height:48px;border-radius:14px;display:grid;place-items:center;
+  font-size:22px;font-weight:900;background:rgba(255,255,255,.08);color:#dce6ff;
+}
+
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.shop-card{
+  border:1px solid var(--line);border-radius:18px;padding:14px 12px 12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.28));
+  display:grid;gap:10px;justify-items:center;text-align:center;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rarity,#4c9bff) 22%,transparent);
+}
+.shop-card .art{
+  width:100%;aspect-ratio:1.15;border-radius:14px;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rarity,#4c9bff) 28%,transparent),rgba(0,0,0,.25));
+}
+.shop-card .name{font-weight:800;font-size:13px;line-height:1.25}
+.shop-card .meta{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .shop-card button{
-  border:0;border-radius:10px;padding:9px;cursor:pointer;font-weight:800;
+  width:100%;border:0;border-radius:12px;padding:10px;cursor:pointer;font-weight:800;
   background:linear-gradient(180deg,#ffe08a,#ffc400);color:#2a1c00;
 }
-.shop-card button:disabled{opacity:.4;cursor:not-allowed;background:#333;color:#aaa}
+.shop-card button:disabled{opacity:.45;cursor:not-allowed;background:#2a3142;color:#9aa6bf}
+.shop-card.owned{opacity:.72}
 .reveal-pop{
   position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
   background:rgba(3,6,12,.86);padding:18px;
@@ -430,8 +510,9 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .reveal-pop.hide{display:none!important}
 .reveal-box{
   width:min(360px,100%);background:rgba(10,14,22,.97);border:1px solid var(--line);
-  border-radius:18px;padding:22px;display:grid;gap:10px;text-align:center;
+  border-radius:18px;padding:22px;display:grid;gap:10px;text-align:center;justify-items:center;
 }
+.reveal-box .art{width:72px;height:72px;display:grid;place-items:center;margin-bottom:4px}
 .reveal-box .tag{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .reveal-box .title{font-family:Bebas Neue,sans-serif;font-size:34px;letter-spacing:.04em}
 .reveal-box .sub{color:var(--muted);font-weight:600}
@@ -449,7 +530,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
         </button>
         <nav class="top-nav" aria-label="Récompenses">
           <button type="button" class="btn-nav primary" data-go="secShop" id="btnNavShop">Boutique</button>
-          <button type="button" class="btn-nav" data-go="secWheel" id="btnNavWheel">Roue <i class="dot hide" id="dotWheel"></i></button>
+          <button type="button" class="btn-nav" data-go="secWheel" id="btnNavWheel">Tirage <i class="dot hide" id="dotWheel"></i></button>
           <button type="button" class="btn-nav" data-go="secBoxes" id="btnNavBoxes">Boîtes <i class="dot hide" id="dotBoxes"></i></button>
           <button type="button" class="btn-nav" data-go="secDefis" id="btnNavDefis">Défis</button>
         </nav>
@@ -467,12 +548,14 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
       </div>
       <div class="rewards-scroll" id="rewardsScroll">
         <section class="reward-sec" id="secWheel">
-          <div class="sec-head"><h2>Roue du jour</h2></div>
-          <div class="wheel-wrap">
-            <div class="wheel-pointer"></div>
-            <div class="wheel" id="dailyWheel"></div>
-            <div class="wheel-label" id="wheelLabel">1 tour gratuit par jour</div>
-            <button type="button" class="cta" id="btnSpinWheel" style="max-width:220px">Tourner</button>
+          <div class="sec-head"><h2>Tirage du jour</h2></div>
+          <div class="reel-wrap">
+            <div class="reel-frame">
+              <div class="reel-marker" aria-hidden="true"></div>
+              <div class="reel-track" id="reelTrack"></div>
+            </div>
+            <div class="wheel-label" id="wheelLabel">1 tirage gratuit par jour</div>
+            <button type="button" class="cta" id="btnSpinWheel" style="max-width:240px">Lancer le bandeau</button>
           </div>
         </section>
         <section class="reward-sec" id="secBoxes">
@@ -596,6 +679,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 
 <div class="reveal-pop hide" id="revealPop">
   <div class="reveal-box">
+    <div class="art" id="revealArt"></div>
     <div class="tag" id="revealTag">Récompense</div>
     <div class="title" id="revealTitle">—</div>
     <div class="sub" id="revealSub"></div>
@@ -607,10 +691,10 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 <div class="toast-stack" id="toastStack"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="games.js?v=9"></script>
-<script src="turbo-meta.js?v=9"></script>
-<script src="turbo-car3d.js?v=9"></script>
-<script src="arcade-hub.js?v=9"></script>
+<script src="games.js?v=10"></script>
+<script src="turbo-meta.js?v=10"></script>
+<script src="turbo-car3d.js?v=10"></script>
+<script src="arcade-hub.js?v=10"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -990,7 +1074,7 @@ function openTurboCustomize(){
 let rewardsSection = 'secShop';
 const SECTION_TITLES = {
   secShop: 'Boutique',
-  secWheel: 'Roue',
+  secWheel: 'Tirage',
   secBoxes: 'Boîtes',
   secDefis: 'Défis',
 };
@@ -1334,8 +1418,67 @@ function renderQuestCards(targetId, list, stats, done){
 }
 
 let wheelBusy = false;
+const REEL_LOOPS = 8;
+const REEL_TILE = 118; /* 108 + gap 10 */
 
-function showReveal(tag, title, sub){
+function hexColor(n){
+  return '#' + Number(n).toString(16).padStart(6, '0');
+}
+function prizeVisual(reward){
+  if (reward.type === 'coins'){
+    return `<div class="vis-coin">¢${reward.amount}</div>`;
+  }
+  const color = TurboMeta.RARITY[reward.amount] ? TurboMeta.RARITY[reward.amount].color : reward.color;
+  return `<div class="vis-box" style="--prize:${color}"></div>`;
+}
+function itemVisual(item){
+  if (item.type === 'color'){
+    return `<div class="vis-swatch" style="background:${hexColor(item.value)}"></div>`;
+  }
+  if (item.type === 'shape'){
+    return `<div class="vis-car"><i style="background:linear-gradient(180deg,#9ec5ff,#2f6fd6)"></i></div>`;
+  }
+  if (item.type === 'flag'){
+    return `<div class="vis-flag"></div>`;
+  }
+  if (item.type === 'goal'){
+    return `<div class="vis-goal"></div>`;
+  }
+  return `<div class="vis-generic">${(item.name || '?').slice(0, 1)}</div>`;
+}
+function buildReelTrack(highlightIndex){
+  const track = $('reelTrack');
+  if (!track) return;
+  track.classList.remove('spinning');
+  track.innerHTML = '';
+  const prizes = TurboMeta.WHEEL;
+  for (let loop = 0; loop < REEL_LOOPS; loop++){
+    prizes.forEach((reward, i) => {
+      const tile = document.createElement('div');
+      tile.className = 'reel-tile';
+      tile.style.setProperty('--prize', reward.color);
+      tile.dataset.index = String(i);
+      tile.innerHTML = `<div class="vis">${prizeVisual(reward)}</div><b>${reward.label}</b>`;
+      if (highlightIndex != null && loop === REEL_LOOPS - 2 && i === highlightIndex){
+        tile.style.outline = '2px solid #ffd56a';
+      }
+      track.appendChild(tile);
+    });
+  }
+  const idle = highlightIndex != null ? highlightIndex : 3;
+  track.style.setProperty('--x', reelOffsetFor(idle) + 'px');
+}
+function reelOffsetFor(index){
+  const frame = $('reelTrack')?.parentElement;
+  if (!frame) return 0;
+  const center = frame.clientWidth / 2;
+  const tileCenter = 12 + index * REEL_TILE + 54; /* padding + n*stride + half tile */
+  const loopBase = (REEL_LOOPS - 2) * TurboMeta.WHEEL.length * REEL_TILE;
+  return center - (loopBase + tileCenter);
+}
+
+function showReveal(tag, title, sub, artHtml){
+  $('revealArt').innerHTML = artHtml || `<div class="vis-generic">★</div>`;
   $('revealTag').textContent = tag;
   $('revealTag').style.color = '';
   $('revealTitle').textContent = title;
@@ -1378,8 +1521,9 @@ function renderQuestsView(){
 
   const canSpin = TurboMeta.canSpinWheel(turboProgress);
   $('btnSpinWheel').disabled = wheelBusy || !canSpin;
-  $('btnSpinWheel').textContent = canSpin ? 'Tourner' : 'Reviens demain';
-  $('wheelLabel').textContent = canSpin ? '1 tour gratuit par jour' : 'Déjà utilisée aujourd’hui';
+  $('btnSpinWheel').textContent = canSpin ? 'Lancer le bandeau' : 'Reviens demain';
+  $('wheelLabel').textContent = canSpin ? '1 tirage gratuit par jour' : 'Déjà utilisé aujourd’hui';
+  if (!wheelBusy) buildReelTrack();
 
   const shop = $('hubShop');
   shop.innerHTML = '';
@@ -1389,11 +1533,14 @@ function renderQuestsView(){
   for (const item of catalog){
     const owned = turboProgress.owned.includes(item.id);
     const price = TurboMeta.shopPrice(item);
+    const rarity = TurboMeta.RARITY[item.rarity];
     const card = document.createElement('div');
-    card.className = 'shop-card';
+    card.className = 'shop-card' + (owned ? ' owned' : '');
+    card.style.setProperty('--rarity', rarity.color);
     card.innerHTML = `
+      <div class="art">${itemVisual(item)}</div>
       <div class="name">${item.name}</div>
-      <div class="meta" style="color:${TurboMeta.RARITY[item.rarity].color}">${TurboMeta.RARITY[item.rarity].name}</div>
+      <div class="meta" style="color:${rarity.color}">${rarity.name}</div>
     `;
     const buy = document.createElement('button');
     buy.type = 'button';
@@ -1428,7 +1575,8 @@ function openHubBox(i, btn){
     showReveal(
       rarity.name,
       result.item ? result.item.name : 'Pièces',
-      `+${result.coins} ¢` + (result.item ? '' : ' (collection complète)')
+      `+${result.coins} ¢` + (result.item ? '' : ' (collection complète)'),
+      result.item ? itemVisual(result.item) : `<div class="vis-coin">¢${result.coins}</div>`
     );
     $('revealTag').style.color = rarity.color;
     renderQuestsView();
@@ -1446,7 +1594,7 @@ function buyShopItem(id){
     return;
   }
   turboProgress = TurboMeta.loadProgress();
-  showReveal('Boutique', result.item.name, `−${result.price} ¢`);
+  showReveal('Boutique', result.item.name, `−${result.price} ¢`, itemVisual(result.item));
   $('revealTag').style.color = TurboMeta.RARITY[result.item.rarity].color;
   renderQuestsView();
 }
@@ -1455,7 +1603,7 @@ $('btnSpinWheel').onclick = () => {
   if (wheelBusy) return;
   turboProgress = TurboMeta.loadProgress();
   if (!TurboMeta.canSpinWheel(turboProgress)){
-    toast('Roue déjà utilisée aujourd’hui.', true);
+    toast('Tirage déjà utilisé aujourd’hui.', true);
     return;
   }
   wheelBusy = true;
@@ -1466,18 +1614,27 @@ $('btnSpinWheel').onclick = () => {
     renderQuestsView();
     return;
   }
-  const turns = 5 + result.index;
-  const angle = 360 * turns + (360 - (result.index * 45 + 22.5));
-  $('dailyWheel').style.setProperty('--rot', angle + 'deg');
-  $('wheelLabel').textContent = '…';
+  buildReelTrack();
+  const track = $('reelTrack');
+  const targetX = reelOffsetFor(result.index);
+  $('wheelLabel').textContent = 'Le bandeau défile…';
+  requestAnimationFrame(() => {
+    track.classList.add('spinning');
+    track.style.setProperty('--x', targetX + 'px');
+  });
   setTimeout(() => {
     wheelBusy = false;
     turboProgress = TurboMeta.loadProgress();
     const r = result.reward;
-    if (r.type === 'coins') showReveal('Roue', `+${r.amount} ¢`, 'Crédit ajouté');
-    else showReveal('Roue', `Boîte ${TurboMeta.BOX_NAMES[r.amount]}`, 'Ajoutée à ton inventaire');
+    buildReelTrack(result.index);
+    track.style.setProperty('--x', reelOffsetFor(result.index) + 'px');
+    if (r.type === 'coins'){
+      showReveal('Tirage', `+${r.amount} ¢`, 'Crédit ajouté', prizeVisual(r));
+    } else {
+      showReveal('Tirage', `Boîte ${TurboMeta.BOX_NAMES[r.amount]}`, 'Ajoutée à ton inventaire', prizeVisual(r));
+    }
     renderQuestsView();
-  }, 3300);
+  }, 3600);
 };
 
 const launchMsg = params.get('msg');
