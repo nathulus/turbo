@@ -94,8 +94,16 @@ body.inmenu .hud,body.inmenu #score,body.inmenu #boost,body.inmenu #info,body.in
 #toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#38d06a;color:#04210f;font-weight:800;padding:10px 18px;border-radius:10px;display:none;z-index:7;white-space:nowrap;font-size:14px}
 #netPanel{width:100%;background:#111a35cc;border-radius:10px;padding:10px 12px;font-size:13px;display:none;flex-direction:column;gap:8px;box-shadow:0 0 0 1px #ffffff1a}
 #netPanel .code{font-size:28px;font-weight:900;letter-spacing:.2em;color:#4c9bff;font-variant-numeric:tabular-nums}
-#netPanel input{font:inherit;padding:8px 12px;border-radius:8px;border:0;width:100%;text-align:center;letter-spacing:.15em;text-transform:uppercase;font-weight:800;background:#0a1226;color:#fff}
+#netPanel input,#netPanel select{font:inherit;padding:8px 12px;border-radius:8px;border:0;width:100%;background:#0a1226;color:#fff}
+#netPanel #joinCode{text-align:center;letter-spacing:.15em;text-transform:uppercase;font-weight:800}
+#netPanel #pseudo{text-align:left;letter-spacing:0;text-transform:none;font-weight:600}
 #netStatus{opacity:.85;min-height:1.2em}
+#lobbyList{display:flex;flex-direction:column;gap:4px}
+#lobbyList div{padding:6px 8px;border-radius:6px;background:#0a1226aa;display:flex;justify-content:space-between;gap:8px}
+#lobbyList .blue{color:#4c9bff}#lobbyList .orange{color:#ffa040}
+#roster{position:fixed;top:56px;left:10px;z-index:2;font-size:12px;font-weight:700;text-shadow:0 2px 8px #000;display:none;flex-direction:column;gap:2px}
+body.inmenu #roster{display:none!important}
+@media (max-width:640px){#roster{top:100px}}
 
 /* --- relooking --- */
 #score{top:12px;border-radius:14px;box-shadow:0 8px 30px #0008,0 0 0 1px #ffffff26;font-size:30px;font-variant-numeric:tabular-nums;z-index:1}
@@ -151,10 +159,11 @@ button:active{transform:none}
   <button id="lootClose" class="alt">Fermer</button>
 </div>
 <button class="hud" id="homeBtn">🏠 Accueil</button>
+<div id="roster"></div>
 <div id="menu">
   <div id="home">
     <h1>TURBO FOOT</h1>
-    <p id="intro">Foot en voiture, 1 contre 1. Contre le bot ou un ami sur ta connexion.</p>
+    <p id="intro">Foot en voiture. Contre le bot, ou en ligne en 1v1 / 2v2.</p>
     <div class="row" id="soloOpts">
       <select id="diff"><option value="0">Facile</option><option value="1" selected>Normal</option></select>
       <select id="dur"><option value="120">2 min</option><option value="180" selected>3 min</option><option value="300">5 min</option></select>
@@ -163,15 +172,27 @@ button:active{transform:none}
     <button id="hostGame" class="alt">🌐 Créer une partie</button>
     <button id="joinGame" class="alt">🔗 Rejoindre un ami</button>
     <div id="netPanel">
+      <label style="opacity:.8">Pseudo</label>
+      <input id="pseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username" spellcheck="false">
       <div id="netStatus"></div>
       <div id="hostBox" style="display:none">
-        <div>Code à donner :</div>
-        <div class="code" id="roomCode">----</div>
-        <p style="opacity:.7;font-size:12px">Ton ami ouvre le même fichier, clique « Rejoindre » et entre ce code.</p>
-        <button id="startNet" style="display:none;width:100%">▶ Lancer le match</button>
+        <label style="opacity:.8">Nombre de joueurs</label>
+        <select id="maxPlayers">
+          <option value="2" selected>2 joueurs — 1v1</option>
+          <option value="4">4 joueurs — 2v2</option>
+        </select>
+        <button id="openRoom" style="width:100%">Ouvrir le salon</button>
+        <div id="roomReady" style="display:none">
+          <div>Code à donner :</div>
+          <div class="code" id="roomCode">----</div>
+          <div id="lobbyList"></div>
+          <p style="opacity:.7;font-size:12px">Les joueurs rejoignent avec ce code. Tu lances quand le salon est plein.</p>
+          <button id="startNet" style="display:none;width:100%">▶ Lancer le match</button>
+        </div>
       </div>
       <div id="joinBox" style="display:none">
         <input id="joinCode" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false">
+        <div id="lobbyListJoin"></div>
         <button id="doJoin" style="width:100%">Se connecter</button>
       </div>
       <button id="cancelNet" class="alt" style="width:100%">Annuler</button>
@@ -886,45 +907,83 @@ function buildCar(body, cfg, team){
   return {flame, wheels, pivots, flag, country, color:new THREE.Color(cfg.flame)};
 }
 const BOT_LOOK = {shape:'bloc', paint:0xf07818, accent:0x15171d, decal:'twin', rims:'spokes', rimColor:0x6b7280, spoiler:'high', flame:0xffa020};
+const LOOK_B2 = {shape:'fleche', paint:0x2b86ff, accent:0xf2f4f8, decal:'stripe', rims:'star', rimColor:0xf2f4f8, spoiler:'low', flag:'none', country:'none', hat:'none', front:'none', flame:0x30c8ff, goal:'classique'};
+const LOOK_O2 = {shape:'bloc', paint:0xff9a3c, accent:0x15171d, decal:'twin', rims:'spokes', rimColor:0x6b7280, spoiler:'high', flag:'none', country:'none', hat:'none', front:'none', flame:0xffa020, goal:'classique'};
 function makeCar(look, team){
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); scene.add(g);
-  return { mesh:g, body, ...buildCar(body, look, team), p:V(), v:V(), q:new THREE.Quaternion(), yaw:0, boost:33, ground:true, n:V(0,1,0), fwd:V(0,0,1), climb:false, jumps:0, air:0, flip:0, flipAxis:V(), held:false, steer:0 };
+  return { mesh:g, body, ...buildCar(body, look, team), p:V(), v:V(), q:new THREE.Quaternion(), yaw:0, boost:33, ground:true, n:V(0,1,0), fwd:V(0,0,1), climb:false, jumps:0, air:0, flip:0, flipAxis:V(), held:false, steer:0, name:'' };
 }
-const player = makeCar(config, 0x2388ff), bot = makeCar(BOT_LOOK, 0xff8a20), cars = [player, bot];
+const player = makeCar(config, 0x2388ff), bot = makeCar(BOT_LOOK, 0xff8a20);
+const cars = [player, bot, makeCar(LOOK_B2, 0x2388ff), makeCar(LOOK_O2, 0xff8a20)];
+cars[2].mesh.visible = cars[3].mesh.visible = false;
 player.climb = true;
-let guestLook = {...BOT_LOOK};
+let guestLooks = [{}, {...BOT_LOOK}, {...LOOK_B2}, {...LOOK_O2}];
+let activeCars = 2;
 
-/* ---------- multijoueur (relais WebSocket via le serveur) ---------- */
-let netMode = 'solo', socket = null, roomId = '', foeReady = false, closingNet = false, heartTimer = 0;
+/* ---------- multijoueur (lobby + relais WebSocket) ---------- */
+let netMode = 'solo', socket = null, roomId = '', closingNet = false, heartTimer = 0;
+let mySlot = 0, myId = '', lobby = { max:2, players:[] }, netPlayers = 2;
 const EMPTY_INP = {throttle:0, steer:0, roll:0, jump:false, boost:false, drift:false};
-let remoteInput = {...EMPTY_INP}, netAcc = 0, lastInpSent = '', snapSeq = 0, lastSnapSeq = -1;
-const me = () => netMode === 'guest' ? bot : player;
-const foe = () => netMode === 'guest' ? player : bot;
+let remoteInputs = [null, {...EMPTY_INP}, {...EMPTY_INP}, {...EMPTY_INP}];
+let netAcc = 0, snapSeq = 0, lastSnapSeq = -1;
+const me = () => cars[mySlot] || player;
 const r2 = n => Math.round(n * 100) / 100;
 const r3 = n => Math.round(n * 1000) / 1000;
-/* cibles d’interpolation côté invité */
-const netTarget = {
-  ready:false,
-  cars:[
-    {p:V(), v:V(), q:new THREE.Quaternion(), yaw:0, boost:33, ground:true, flame:false, steer:0, n:V(0,1,0), fwd:V(0,0,1), flip:0, flipAxis:V(), jumps:0, air:0},
-    {p:V(), v:V(), q:new THREE.Quaternion(), yaw:0, boost:33, ground:true, flame:false, steer:0, n:V(0,1,0), fwd:V(0,0,1), flip:0, flipAxis:V(), jumps:0, air:0}
-  ],
-  ball:{p:V(), v:V(), vis:true},
-  pads:null
-};
+const teamOf = (slot, n) => (n === 4 ? (slot < 2 ? 0 : 1) : slot);
+function mkTarget(){
+  return {p:V(), v:V(), q:new THREE.Quaternion(), yaw:0, boost:33, ground:true, flame:false, steer:0, n:V(0,1,0), fwd:V(0,0,1), flip:0, flipAxis:V(), jumps:0, air:0};
+}
+const netTarget = { ready:false, cars:[mkTarget(), mkTarget(), mkTarget(), mkTarget()], ball:{p:V(), v:V(), vis:true}, pads:null };
+try { if (localStorage.getItem('turbofoot-pseudo')) $('pseudo').value = localStorage.getItem('turbofoot-pseudo'); } catch(e){}
+function myPseudo(){
+  const n = ($('pseudo').value || '').trim().slice(0, 12) || 'Joueur';
+  try { localStorage.setItem('turbofoot-pseudo', n); } catch(e){}
+  return n;
+}
+function setActiveCars(n){
+  activeCars = n;
+  netPlayers = n;
+  for (let i = 0; i < cars.length; i++) cars[i].mesh.visible = i < n;
+}
 function wsUrl(){
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
   return proto + '//' + location.host + '/ws';
 }
-function netSend(data){
+function toHost(data){
+  if (!socket || socket.readyState !== 1) return;
+  try { socket.send(JSON.stringify({ type:'toHost', payload: data })); } catch(e){}
+}
+function toAll(data){
   if (!socket || socket.readyState !== 1) return;
   if (socket.bufferedAmount > 65536) return;
-  try { socket.send(JSON.stringify({ type:'relay', payload: data })); } catch(e){}
+  try { socket.send(JSON.stringify({ type:'toAll', payload: data })); } catch(e){}
+}
+function netSend(data){ /* compat : hôte → tous, sinon → hôte */
+  if (netMode === 'host') toAll(data); else toHost(data);
 }
 function makeCode(){
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let s = ''; for (let i=0;i<4;i++) s += chars[Math.floor(Math.random()*chars.length)];
   return s;
+}
+function renderLobby(listEl){
+  if (!listEl) return;
+  const max = lobby.max || 2;
+  listEl.innerHTML = '';
+  for (let slot = 0; slot < max; slot++){
+    const p = (lobby.players || []).find(x => x.slot === slot);
+    const team = teamOf(slot, max);
+    const row = document.createElement('div');
+    row.innerHTML = p
+      ? `<span class="${team ? 'orange' : 'blue'}">${p.name}${p.id === myId ? ' (toi)' : ''}</span><span>${team ? 'Orange' : 'Bleu'}</span>`
+      : `<span style="opacity:.5">En attente…</span><span>Slot ${slot+1}</span>`;
+    listEl.appendChild(row);
+  }
+  const full = (lobby.players || []).length >= max;
+  $('netStatus').textContent = full
+    ? (netMode === 'host' ? 'Salon plein — tu peux lancer !' : 'Salon plein — en attente du lancement…')
+    : `Joueurs ${ (lobby.players||[]).length } / ${max}`;
+  $('startNet').style.display = netMode === 'host' && full ? 'block' : 'none';
 }
 function setNetUI(mode){
   const on = mode !== 'off';
@@ -937,100 +996,118 @@ function setNetUI(mode){
   $('hostGame').style.display = on ? 'none' : '';
   $('joinGame').style.display = on ? 'none' : '';
   $('startNet').style.display = 'none';
-  foeReady = false;
+  $('maxPlayers').disabled = mode === 'host' && !!roomId && netMode === 'host';
 }
 function closePeer(){
   closingNet = true;
   try { if (socket) socket.close(); } catch(e){}
-  socket = null; roomId = ''; foeReady = false; closingNet = false; netTarget.ready = false; lastInpSent = ''; lastSnapSeq = -1;
+  socket = null; roomId = ''; myId = ''; mySlot = 0; closingNet = false;
+  netTarget.ready = false; lastSnapSeq = -1; lobby = { max:2, players:[] };
   if (netMode !== 'solo') netMode = 'solo';
-  remoteInput = {...EMPTY_INP};
+  remoteInputs = [null, {...EMPTY_INP}, {...EMPTY_INP}, {...EMPTY_INP}];
+  setActiveCars(2);
   Object.assign(bot, buildCar(bot.body, BOT_LOOK, 0xff8a20));
+  cars[2].mesh.visible = cars[3].mesh.visible = false;
+  $('roster').style.display = 'none';
 }
 function slimConfig(cfg){
   const o = {};
   for (const k of Object.keys(BASE)) o[k] = cfg[k];
   return o;
 }
+function applyLobby(data){
+  lobby = data || lobby;
+  renderLobby($('lobbyList'));
+  renderLobby($('lobbyListJoin'));
+}
 function onSocketMessage(msg){
   if (!msg || !msg.type) return;
   if (msg.type === 'pong') return;
   if (msg.type === 'created'){
-    roomId = msg.code; $('roomCode').textContent = roomId;
-    netMode = 'host';
-    $('netStatus').textContent = 'En attente d’un ami…';
+    roomId = msg.code; myId = msg.id; mySlot = msg.slot|0; netMode = 'host';
+    $('roomCode').textContent = roomId;
+    $('maxPlayers').disabled = true;
+    applyLobby(msg.lobby);
     return;
   }
   if (msg.type === 'joined'){
-    roomId = msg.code; netMode = 'guest';
-    $('netStatus').textContent = 'Connecté ! En attente du lancement…';
-    netSend({type:'look', config:slimConfig(config)});
+    roomId = msg.code; myId = msg.id; mySlot = msg.slot|0; netMode = 'guest';
+    applyLobby(msg.lobby);
+    toHost({ type:'look', slot: mySlot, config: slimConfig(config), name: myPseudo() });
     return;
   }
-  if (msg.type === 'peer-joined'){
-    foeReady = true;
-    $('netStatus').textContent = 'Ami connecté ! Tu peux lancer.';
-    $('startNet').style.display = 'block';
-    netSend({type:'hello', dur:+$('dur').value});
+  if (msg.type === 'lobby'){ applyLobby(msg.lobby); return; }
+  if (msg.type === 'peer-left' || msg.type === 'host-left'){
+    if (state !== 'menu') goHome(msg.text || 'Un joueur a quitté.', true);
+    else { $('netStatus').textContent = msg.text || 'Déconnecté.'; setNetUI('off'); closePeer(); }
     return;
   }
-  if (msg.type === 'peer-left'){
-    if (state !== 'menu') goHome('Connexion perdue avec ton ami.', true);
-    else { $('netStatus').textContent = 'Ton ami s’est déconnecté.'; setNetUI('off'); closePeer(); }
-    return;
-  }
-  if (msg.type === 'error'){
-    $('netStatus').textContent = msg.text || 'Erreur réseau.';
-    return;
-  }
-  if (msg.type === 'relay') onNet(msg.payload, netMode === 'host');
+  if (msg.type === 'error'){ $('netStatus').textContent = msg.text || 'Erreur réseau.'; return; }
+  if (msg.type === 'from') onNet(msg.payload, msg.slot);
 }
 function openSocket(then){
   closingNet = false;
   const ws = new WebSocket(wsUrl());
   socket = ws;
-  ws.binaryType = 'arraybuffer';
   ws.onopen = () => then && then();
-  ws.onmessage = e => {
-    try { onSocketMessage(JSON.parse(e.data)); } catch(err){}
-  };
+  ws.onmessage = e => { try { onSocketMessage(JSON.parse(e.data)); } catch(err){} };
   ws.onclose = () => {
     if (closingNet || socket !== ws) return;
     socket = null;
     if (state !== 'menu') goHome('Connexion perdue avec le serveur.', true);
     else if (netMode !== 'solo'){ $('netStatus').textContent = 'Déconnecté du serveur.'; setNetUI('off'); closePeer(); }
   };
-  ws.onerror = () => {
-    $('netStatus').textContent = 'Impossible de joindre le serveur.';
-  };
+  ws.onerror = () => { $('netStatus').textContent = 'Impossible de joindre le serveur.'; };
 }
-function onNet(msg, asHost){
+function onNet(msg, fromSlot){
   if (!msg || !msg.type) return;
-  if (msg.type === 'input' && asHost){
-    remoteInput = {
+  if (msg.type === 'input' && netMode === 'host'){
+    const s = msg.slot != null ? msg.slot|0 : fromSlot|0;
+    if (s === mySlot) return;
+    remoteInputs[s] = {
       throttle:clamp(+msg.t||0, -1, 1), steer:clamp(+msg.s||0, -1, 1), roll:clamp(+msg.r||0, -1, 1),
       jump:!!msg.j, boost:!!msg.b, drift:!!msg.d
     };
     return;
   }
-  if (msg.type === 'look' && asHost){
-    guestLook = {...BOT_LOOK, ...msg.config, paint:msg.config.paint ?? BOT_LOOK.paint};
-    Object.assign(bot, buildCar(bot.body, guestLook, 0xff8a20));
+  if (msg.type === 'look' && netMode === 'host'){
+    const s = msg.slot != null ? msg.slot|0 : fromSlot|0;
+    guestLooks[s] = {...(teamOf(s, lobby.max) ? BOT_LOOK : LOOK_B2), ...msg.config};
+    const teamCol = teamOf(s, lobby.max) ? 0xff8a20 : 0x2388ff;
+    Object.assign(cars[s], buildCar(cars[s].body, guestLooks[s], teamCol));
+    if (msg.name) cars[s].name = msg.name;
     return;
   }
-  if (msg.type === 'hello' && !asHost){ if (msg.dur) time = msg.dur; return; }
-  if (msg.type === 'start' && !asHost){
-    netMode = 'guest';
-    guestLook = {...BOT_LOOK, ...config};
-    Object.assign(bot, buildCar(bot.body, guestLook, 0xff8a20));
-    score = [0,0]; overtime = false; paused = false; time = msg.dur || 180;
-    $('menu').style.display = 'none'; document.body.classList.remove('inmenu');
-    applySnap(msg.snap, true);
+  if (msg.type === 'start' && netMode === 'guest'){
+    beginGuestMatch(msg);
     return;
   }
-  if (msg.type === 'snap' && !asHost){ applySnap(msg, false); return; }
-  if (msg.type === 'evt' && !asHost){ applyNetEvt(msg); return; }
-  if (msg.type === 'home' && !asHost){ goHome(msg.text || 'Match terminé.', true); return; }
+  if (msg.type === 'snap' && netMode === 'guest'){ applySnap(msg, false); return; }
+  if (msg.type === 'evt' && netMode === 'guest'){ applyNetEvt(msg); return; }
+  if (msg.type === 'home'){
+    if (msg.sc) score = msg.sc.slice();
+    goHome(msg.text || endText(msg.sc), true);
+    return;
+  }
+}
+function beginGuestMatch(msg){
+  netMode = 'guest';
+  netPlayers = msg.n || lobby.max || 2;
+  setActiveCars(netPlayers);
+  mySlot = msg.slot != null ? msg.slot|0 : mySlot;
+  score = [0,0]; overtime = false; paused = false; time = msg.dur || 180; lastSnapSeq = -1;
+  if (msg.names) msg.names.forEach((n,i) => { if (cars[i]) cars[i].name = n || ''; });
+  if (msg.looks) msg.looks.forEach((look,i) => {
+    if (!look || !cars[i]) return;
+    guestLooks[i] = look;
+    Object.assign(cars[i], buildCar(cars[i].body, look, teamOf(i, netPlayers) ? 0xff8a20 : 0x2388ff));
+  });
+  /* sa voiture locale : son garage */
+  Object.assign(cars[mySlot], buildCar(cars[mySlot].body, slimConfig(config), teamOf(mySlot, netPlayers) ? 0xff8a20 : 0x2388ff));
+  cars[mySlot].name = myPseudo();
+  $('menu').style.display = 'none'; document.body.classList.remove('inmenu');
+  showRoster();
+  applySnap(msg.snap, true);
 }
 function packCar(c){
   return [
@@ -1071,10 +1148,10 @@ function packSnap(){
   return {
     type:'snap', n: ++snapSeq,
     st: state, w: r2(wait), t: r2(time), sc: score.slice(), o: overtime ? 1 : 0, p: paused ? 1 : 0,
-    c:[packCar(player), packCar(bot)],
+    c: cars.slice(0, netPlayers).map(packCar),
     b:[r2(ball.p.x), r2(ball.p.y), r2(ball.p.z), r2(ball.v.x), r2(ball.v.y), r2(ball.v.z), ball.mesh.visible ? 1 : 0],
     pd: pads.map(p => r2(p.wait)),
-    lt: lastTouch === player ? 0 : lastTouch === bot ? 1 : 2
+    lt: lastTouch ? cars.indexOf(lastTouch) : 2
   };
 }
 function applyNetEvt(msg){
@@ -1082,7 +1159,7 @@ function applyNetEvt(msg){
     score = msg.sc.slice(); state = 'goal'; wait = 4;
     const who = msg.who|0;
     const color = who ? 0xff8a20 : 0x2388ff;
-    explode(V(msg.x, msg.y, msg.z), color, who === 0 ? 'classique' : (guestLook.goal || 'classique'));
+    explode(V(msg.x, msg.y, msg.z), color, 'classique');
     ball.mesh.visible = marker.visible = false;
     const el = $('msg');
     el.className = ''; void el.offsetWidth; el.className = 'goal';
@@ -1092,11 +1169,6 @@ function applyNetEvt(msg){
   }
   if (msg.kind === 'msg'){
     $('msg').textContent = msg.text || '';
-    $('msg').className = msg.cls || '';
-    return;
-  }
-  if (msg.kind === 'hud'){
-    $('msg').innerHTML = msg.html || '';
     $('msg').className = msg.cls || '';
   }
 }
@@ -1109,30 +1181,20 @@ function applySnap(s, hard){
   score = (s.sc || s.score).slice(); overtime = !!(s.o != null ? s.o : s.overtime); paused = !!(s.p != null ? s.p : s.paused);
   const carsData = s.c || s.cars;
   const ballData = s.b || s.ball;
-  if (Array.isArray(carsData[0])){
-    readCar(netTarget.cars[0], carsData[0]);
-    readCar(netTarget.cars[1], carsData[1]);
-  } else {
-    unpackCar(player, carsData[0]); unpackCar(bot, carsData[1]);
-    readCar(netTarget.cars[0], packCar(player));
-    readCar(netTarget.cars[1], packCar(bot));
-  }
+  const n = carsData.length;
+  for (let i = 0; i < n; i++) readCar(netTarget.cars[i], carsData[i]);
   if (Array.isArray(ballData)){
     netTarget.ball.p.set(ballData[0], ballData[1], ballData[2]);
     netTarget.ball.v.set(ballData[3], ballData[4], ballData[5]);
     netTarget.ball.vis = !!ballData[6];
-  } else {
-    netTarget.ball.p.set(ballData.p[0], ballData.p[1], ballData.p[2]);
-    netTarget.ball.v.set(ballData.v[0], ballData.v[1], ballData.v[2]);
-    netTarget.ball.vis = !!ballData.vis;
   }
   netTarget.pads = s.pd || s.pads || null;
-  const lt = s.lt != null ? s.lt : s.lastTouch;
-  lastTouch = lt === 0 ? player : lt === 1 ? bot : null;
+  const lt = s.lt != null ? s.lt : -1;
+  lastTouch = (lt >= 0 && lt < cars.length) ? cars[lt] : null;
   netTarget.ready = true;
   const resetPose = hard || (prevState !== state && (state === 'count' || state === 'play'));
   if (resetPose){
-    unpackCar(player, carsData[0]); unpackCar(bot, carsData[1]);
+    for (let i = 0; i < n; i++) unpackCar(cars[i], carsData[i]);
     ball.p.copy(netTarget.ball.p); ball.v.copy(netTarget.ball.v);
     ball.mesh.visible = marker.visible = netTarget.ball.vis;
     if (netTarget.pads) pads.forEach((p,i) => { p.wait = netTarget.pads[i] || 0; p.mesh.visible = p.wait <= 0; });
@@ -1144,41 +1206,80 @@ function applySnap(s, hard){
 function blendCar(c, t, k, copyFlame){
   c.p.lerp(t.p, k); c.v.lerp(t.v, k); c.q.slerp(t.q, k);
   c.yaw = t.yaw; c.boost = t.boost; c.ground = t.ground; c.steer = t.steer;
-  c.n.lerp(t.n, k).normalize(); c.fwd.lerp(t.fwd, k).normalize();
+  c.n.copy(t.n); c.fwd.copy(t.fwd);
   c.flip = t.flip; c.flipAxis.copy(t.flipAxis); c.jumps = t.jumps; c.air = t.air;
   if (copyFlame) c.flame.visible = t.flame;
 }
 function guestNetStep(dt){
   if (!netTarget.ready) return;
-  if (!paused && state === 'play') drive(bot, playerInput(), dt);
-  const kRemote = 1 - Math.exp(-14 * dt);
-  const kLocal = 1 - Math.exp(-8 * dt);
-  const kBall = 1 - Math.exp(-16 * dt);
-  blendCar(player, netTarget.cars[0], kRemote, true);
-  /* voiture locale : prédiction + correction douce vers l’autorité */
-  const err = bot.p.distanceTo(netTarget.cars[1].p);
-  blendCar(bot, netTarget.cars[1], err > 8 ? 1 : kLocal, true);
-  if (err > 8){ bot.p.copy(netTarget.cars[1].p); bot.v.copy(netTarget.cars[1].v); bot.q.copy(netTarget.cars[1].q); }
-  ball.p.lerp(netTarget.ball.p, kBall); ball.v.lerp(netTarget.ball.v, kBall);
+  /* pas de physique locale : évite les gros désyncs chez les joineurs */
+  const k = 1 - Math.exp(-18 * dt);
+  for (let i = 0; i < netPlayers; i++){
+    const err = cars[i].p.distanceToSquared(netTarget.cars[i].p);
+    blendCar(cars[i], netTarget.cars[i], err > 64 ? 1 : k, true);
+  }
+  ball.p.lerp(netTarget.ball.p, k); ball.v.lerp(netTarget.ball.v, k);
   ball.mesh.visible = marker.visible = netTarget.ball.vis;
   if (netTarget.pads) pads.forEach((p,i) => { p.wait = netTarget.pads[i] || 0; p.mesh.visible = p.wait <= 0; });
-  if (state === 'count'){ $('msg').textContent = Math.ceil(wait) || ''; }
+  if (state === 'count') $('msg').textContent = Math.ceil(wait) || '';
+}
+function showRoster(){
+  const el = $('roster');
+  el.style.display = 'flex';
+  el.innerHTML = '';
+  for (let i = 0; i < netPlayers; i++){
+    const team = teamOf(i, netPlayers);
+    const div = document.createElement('div');
+    div.style.color = team ? '#ffa040' : '#4c9bff';
+    div.textContent = (cars[i].name || ('J'+(i+1))) + (i === mySlot ? ' ●' : '');
+    el.appendChild(div);
+  }
 }
 function hostMatch(){
-  if (netMode !== 'host' || !foeReady) return;
-  time = +$('dur').value; score = [0,0]; overtime = false; paused = false; snapSeq = 0;
+  if (netMode !== 'host') return;
+  if ((lobby.players || []).length < lobby.max) { toast('Attends que le salon soit plein'); return; }
+  netPlayers = lobby.max;
+  setActiveCars(netPlayers);
+  mySlot = 0;
+  cars[0].name = myPseudo();
+  Object.assign(cars[0], buildCar(cars[0].body, slimConfig(config), 0x2388ff));
+  for (const p of lobby.players) if (cars[p.slot]) cars[p.slot].name = p.name;
+  time = +$('dur').value; score = [0,0]; overtime = false; paused = false; snapSeq = 0; lastSnapSeq = -1;
+  try { socket.send(JSON.stringify({ type:'started' })); } catch(e){}
   $('menu').style.display = 'none'; document.body.classList.remove('inmenu');
   kickoff();
-  netSend({type:'start', dur:time, snap:packSnap()});
-  netSend({type:'evt', kind:'msg', text: Math.ceil(wait) || '', cls:''});
+  showRoster();
+  const looks = [];
+  for (let i = 0; i < netPlayers; i++) looks.push(i === 0 ? slimConfig(config) : (guestLooks[i] || (teamOf(i, netPlayers) ? BOT_LOOK : LOOK_B2)));
+  toAll({
+    type:'start', dur:time, n:netPlayers, slot:null,
+    names: cars.slice(0, netPlayers).map(c => c.name || ''),
+    looks,
+    snap: packSnap()
+  });
+  /* chaque invité a déjà son slot via joined ; on renvoie un start dédié serait mieux — inclus dans looks + lobby */
+  for (const p of lobby.players){
+    if (p.id === myId) continue;
+    /* start global suffit : beginGuestMatch utilise mySlot local déjà connu */
+  }
 }
 function beginHost(){
   closePeer(); setNetUI('host');
+  $('maxPlayers').disabled = false;
+  $('openRoom').style.display = 'block';
+  $('roomReady').style.display = 'none';
+  $('netStatus').textContent = 'Choisis le nombre de joueurs, puis ouvre le salon.';
+}
+function openRoom(){
   roomId = makeCode(); $('roomCode').textContent = roomId;
   $('netStatus').textContent = 'Connexion au serveur…';
+  $('openRoom').style.display = 'none';
   openSocket(() => {
-    try { socket.send(JSON.stringify({ type:'create', code: roomId })); }
-    catch(e){ $('netStatus').textContent = 'Échec de création de salon.'; }
+    try {
+      socket.send(JSON.stringify({ type:'create', code: roomId, name: myPseudo(), max: +$('maxPlayers').value === 4 ? 4 : 2 }));
+      $('roomReady').style.display = 'block';
+      $('maxPlayers').disabled = true;
+    } catch(e){ $('netStatus').textContent = 'Échec de création de salon.'; $('openRoom').style.display = 'block'; }
   });
 }
 function beginJoin(){
@@ -1192,13 +1293,13 @@ function doJoin(){
   closePeer(); setNetUI('join'); roomId = code; $('joinCode').value = code;
   $('netStatus').textContent = 'Connexion…';
   openSocket(() => {
-    try { socket.send(JSON.stringify({ type:'join', code })); }
+    try { socket.send(JSON.stringify({ type:'join', code, name: myPseudo() })); }
     catch(e){ $('netStatus').textContent = 'Échec de connexion.'; }
   });
 }
 function sendGuestInput(){
   const inp = playerInput();
-  netSend({type:'input', t:r2(inp.throttle), s:r2(inp.steer), r:r2(inp.roll), j:!!inp.jump, b:!!inp.boost, d:!!inp.drift});
+  toHost({type:'input', slot: mySlot, t:r2(inp.throttle), s:r2(inp.steer), r:r2(inp.roll), j:!!inp.jump, b:!!inp.boost, d:!!inp.drift});
 }
 /* ---------- effets ---------- */
 const dot = (() => { /* pastille ronde et floue */
@@ -1390,6 +1491,7 @@ click('reset', () => { binds = copy(DEFAULTS); listening = null; save(); refresh
 click('hostGame', beginHost);
 click('joinGame', beginJoin);
 click('doJoin', doJoin);
+click('openRoom', openRoom);
 click('startNet', hostMatch);
 click('cancelNet', () => { closePeer(); setNetUI('off'); $('netStatus').textContent = ''; });
 $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); doJoin(); }});
@@ -1594,8 +1696,8 @@ function hitBall(car){
   const vn = ball.v.clone().sub(car.v).dot(n);
   if (vn >= 0) return;
   lastTouch = car;
-  if (vn < -6) burst(ball.p.clone(), Math.min(40, Math.floor(-vn*1.2)), 10 - vn*.4, car === player ? 0x7ab8ff : 0xffb060, .5, 0);
-  if (car === player && touchWait <= 0){
+  if (vn < -6) burst(ball.p.clone(), Math.min(40, Math.floor(-vn*1.2)), 10 - vn*.4, teamOf(cars.indexOf(car), netPlayers||2) ? 0xffb060 : 0x7ab8ff, .5, 0);
+  if (car === me() && touchWait <= 0){
     touchWait = .4; track('touch');
     if (!car.ground && car.p.y > 3) track('air');
   }
@@ -1608,15 +1710,26 @@ function hitBall(car){
 function step(dt){
   if (netMode === 'guest') return;
   touchWait -= dt;
-  drive(player, playerInput(), dt);
-  if (player.ground && player.n.y < .9) track('wall', dt);
-  drive(bot, netMode === 'host' ? remoteInput : botInput(), dt);
-  const between = player.p.clone().sub(bot.p), gap = between.length();
-  if (gap < 3 && gap > 0){
-    between.divideScalar(gap);
-    player.p.addScaledVector(between, (3-gap)/2); bot.p.addScaledVector(between, -(3-gap)/2);
-    const rel = player.v.clone().sub(bot.v).dot(between);
-    if (rel < 0){ player.v.addScaledVector(between, -rel*.7); bot.v.addScaledVector(between, rel*.7); }
+  const n = netMode === 'solo' ? 2 : netPlayers;
+  for (let i = 0; i < n; i++){
+    let inp;
+    if (netMode === 'solo') inp = i === 0 ? playerInput() : botInput();
+    else if (i === mySlot) inp = playerInput();
+    else inp = remoteInputs[i] || EMPTY_INP;
+    drive(cars[i], inp, dt);
+    if (i === mySlot && cars[i].ground && cars[i].n.y < .9) track('wall', dt);
+  }
+  for (let i = 0; i < n; i++){
+    for (let j = i + 1; j < n; j++){
+      const a = cars[i], b = cars[j];
+      const between = a.p.clone().sub(b.p), gap = between.length();
+      if (gap < 3 && gap > 0){
+        between.divideScalar(gap);
+        a.p.addScaledVector(between, (3-gap)/2); b.p.addScaledVector(between, -(3-gap)/2);
+        const rel = a.v.clone().sub(b.v).dot(between);
+        if (rel < 0){ a.v.addScaledVector(between, -rel*.7); b.v.addScaledVector(between, rel*.7); }
+      }
+    }
   }
   ball.v.y -= G*.8*dt;
   ball.v.multiplyScalar(1 - .08*dt);
@@ -1628,14 +1741,15 @@ function step(dt){
     ball.v.x *= 1 - .35*dt; ball.v.z *= 1 - .35*dt;
   }
   if (ball.p.y > H-R){ ball.p.y = H-R; ball.v.y = -Math.abs(ball.v.y)*.7; }
-  cars.forEach(hitBall);
+  for (let i = 0; i < n; i++) hitBall(cars[i]);
   bounds(ball.p, ball.v, R, .75);
   posts();
   for (const pad of pads){
     if (pad.wait > 0){ pad.wait -= dt; pad.mesh.visible = pad.wait <= 0; continue; }
-    for (const car of cars){
+    for (let i = 0; i < n; i++){
+      const car = cars[i];
       if (car.boost < 100 && car.p.y < 2.5 && Math.hypot(car.p.x-pad.x, car.p.z-pad.z) < (pad.big?3:2.2)){
-        if (car === player) track('pads');
+        if (car === me()) track('pads');
         car.boost = pad.big ? 100 : Math.min(100, car.boost+12);
         pad.wait = pad.big ? 10 : 4; pad.mesh.visible = false; break;
       }
@@ -1649,14 +1763,20 @@ function kickoff(){
   ball.mesh.visible = marker.visible = true; blast.t = 9; blast.queue = []; sparks.clear(); trail.clear();
   lastTouch = null;
   $('msg').className = '';
-  const side = Math.random() < .5 ? -1 : 1, x = Math.random() < .4 ? 0 : 12*side;
-  cars.forEach((car,i) => {
-    const s = i ? 1 : -1;
-    car.p.set(-s*x, .8, s*32); car.v.set(0,0,0);
+  const n = netMode === 'solo' ? 2 : netPlayers;
+  setActiveCars(n);
+  const side = Math.random() < .5 ? -1 : 1, off = Math.random() < .4 ? 0 : 10*side;
+  for (let i = 0; i < n; i++){
+    const car = cars[i];
+    const team = teamOf(i, n);
+    const mate = n === 4 ? (i % 2) : 0;
+    const s = team ? 1 : -1;
+    const x = n === 4 ? (mate ? 12 : -12) : (-s * off);
+    car.p.set(x, .8, s * 32); car.v.set(0,0,0);
     car.yaw = Math.atan2(-car.p.x, -car.p.z); car.q.setFromAxisAngle(UP, car.yaw);
     car.n.copy(UP); car.fwd.set(Math.sin(car.yaw), 0, Math.cos(car.yaw));
-    car.boost = 33; car.ground = true; car.flip = 0; car.jumps = 0; car.flame.visible = false;
-  });
+    car.boost = 33; car.ground = true; car.flip = 0; car.jumps = 0; car.flame.visible = false; car.held = false;
+  }
   pads.forEach(p => { p.wait = 0; p.mesh.visible = true; });
   state = 'count'; wait = 3;
 }
@@ -1664,38 +1784,37 @@ function goHome(text, silent){
   const wasNet = netMode === 'host' || netMode === 'guest';
   const sock = socket;
   if (!silent && netMode === 'host' && sock && sock.readyState === 1){
-    try { sock.send(JSON.stringify({ type:'relay', payload:{ type:'home', text: text || 'Ton ami est revenu au menu.' } })); } catch(e){}
+    try { sock.send(JSON.stringify({ type:'toAll', payload:{ type:'home', text: text || 'L’hôte est revenu au menu.' } })); } catch(e){}
   }
   state = 'menu'; paused = false; netTarget.ready = false;
   for (const k in keys) keys[k] = false;
-  $('intro').innerHTML = text || 'Foot en voiture, 1 contre 1. Contre le bot ou un ami sur ta connexion.';
+  $('roster').style.display = 'none';
+  $('intro').innerHTML = text || 'Foot en voiture. Contre le bot, ou en ligne en 1v1 / 2v2.';
   $('msg').textContent = ''; $('msg').className = '';
   $('menu').style.display = 'flex'; document.body.classList.add('inmenu');
   blast.t = 9; blast.queue = []; sparks.clear(); trail.clear(); saveProgress(); showDaily(); $('flash').style.opacity = 0;
   showGarage(false);
   if (wasNet){
     setNetUI('off');
-    /* laisser le message “home” partir avant de couper le socket */
     closingNet = true;
     setTimeout(() => { if (socket === sock || !socket) closePeer(); else closingNet = false; }, 180);
   }
 }
+function endText(sc){
+  const s = sc || score;
+  const myTeam = teamOf(mySlot, netPlayers || 2);
+  const mine = s[myTeam], foe = s[1 - myTeam];
+  return `<b>${mine > foe ? '🏆 Victoire' : mine < foe ? 'Défaite' : 'Égalité'} ${mine} - ${foe}</b>`;
+}
 function end(){
-  const [a,b] = score;
   track('played');
-  if (a > b){ track('wins'); if (b <= 1) track('solid'); }
+  const myTeam = teamOf(mySlot, netPlayers || 2);
+  if (score[myTeam] > score[1 - myTeam]){ track('wins'); if (score[1 - myTeam] <= 1) track('solid'); }
   $('play').textContent = '▶ Contre le bot';
   if (netMode === 'host'){
-    if (socket && socket.readyState === 1){
-      try {
-        socket.send(JSON.stringify({ type:'relay', payload:{
-          type:'home',
-          text:`<b>${a < b ? '🏆 Victoire' : 'Défaite'} ${b} - ${a}</b> (toi en <b style="color:#ffa040">orange</b>)`
-        }}));
-      } catch(e){}
-    }
-    goHome(`<b>${a > b ? '🏆 Victoire' : 'Défaite'} ${a} - ${b}</b>`, true);
-  } else goHome(`<b>${a > b ? '🏆 Victoire' : 'Défaite'} ${a} - ${b}</b>`, true);
+    toAll({ type:'home', sc: score.slice() });
+    goHome(endText(), true);
+  } else goHome(endText(), true);
 }
 function showGarage(on){
   $('home').style.display = on ? 'none' : 'flex';
@@ -1778,21 +1897,23 @@ garageChoices(); dress(); showDaily();
 
 $('play').onclick = () => {
   diff = +$('diff').value; time = +$('dur').value; score = [0,0]; overtime = false; paused = false;
+  mySlot = 0; netMode = 'solo'; setActiveCars(2);
+  $('roster').style.display = 'none';
   $('menu').style.display = 'none'; document.body.classList.remove('inmenu'); $('play').blur(); window.focus(); kickoff();
 };
 function scored(who){
   const speed = Math.round(ball.v.length()*3.6);
   score[who]++; state = 'goal'; wait = 4;
-  if (who === 0 && lastTouch === player){ track('goals'); if (speed > 100) track('fast'); }
+  if (who === teamOf(mySlot, netPlayers||2) && lastTouch === me()){ track('goals'); if (speed > 100) track('fast'); }
   const color = who ? 0xff8a20 : 0x2388ff;
   const at = ball.p.clone();
-  explode(at, color, who === 0 ? config.goal : (guestLook.goal || 'classique'));
+  explode(at, color, who === 0 ? config.goal : 'classique');
   ball.mesh.visible = marker.visible = false;
   const msg = $('msg');
   msg.className = ''; void msg.offsetWidth; msg.className = 'goal';
   msg.innerHTML = `<span style="color:${who ? '#ffa040' : '#4c9bff'}">${who ? 'BUT ORANGE !' : 'BUT !'}</span><small>Tir à ${speed} km/h · ${score[0]} - ${score[1]}</small>`;
   $('flash').style.background = who ? '#ff8a20' : '#2388ff';
-  if (netMode === 'host') netSend({type:'evt', kind:'goal', who, spd:speed, sc:score.slice(), x:r2(at.x), y:r2(at.y), z:r2(at.z)});
+  if (netMode === 'host') toAll({type:'evt', kind:'goal', who, spd:speed, sc:score.slice(), x:r2(at.x), y:r2(at.y), z:r2(at.z)});
 }
 function update(dt){
   if (netMode === 'guest'){
@@ -1821,7 +1942,7 @@ function update(dt){
     wait -= dt;
     const slow = wait > 3 ? .35 : 1;      /* ralenti à l'impact */
     const none = {throttle:0, steer:0, roll:0, jump:false, boost:false, drift:false};
-    cars.forEach(car => drive(car, none, dt*slow));
+    for (let i = 0; i < (netMode === 'solo' ? 2 : netPlayers); i++) drive(cars[i], none, dt*slow);
     effects(dt*slow);
     if (wait <= 0){
       if (overtime || (time <= 0 && score[0] !== score[1])) end();
@@ -1834,7 +1955,9 @@ function update(dt){
 const camPos = V(0,8,-48), camLook = V();
 function draw(dt){
   if (state === 'menu'){ drawShowroom(dt); return; }
-  for (const car of cars){
+  const drawn = netMode === 'solo' ? 2 : netPlayers;
+  for (let ci = 0; ci < drawn; ci++){
+    const car = cars[ci];
     car.mesh.position.copy(car.p); car.mesh.quaternion.copy(car.q);
     if (paused) continue;
     for (const cloth of [car.flag, car.country]) if (cloth) cloth.rotation.y = .9 + Math.sin(performance.now()/90)*.15;
@@ -1881,7 +2004,7 @@ function draw(dt){
   const fovTo = 72 + clamp(local.v.length()/46, 0, 1)*14 + (local.flame.visible ? 4 : 0);
   camera.fov += (fovTo - camera.fov)*(1 - Math.exp(-6*dt)); camera.updateProjectionMatrix();
   /* ballon : traînée et halo aux couleurs du dernier tireur */
-  const teamCol = lastTouch === player ? 0x4c9bff : lastTouch === bot ? 0xff9a3c : 0xdde8ff;
+  const teamCol = lastTouch ? (teamOf(cars.indexOf(lastTouch), netPlayers||2) ? 0xff9a3c : 0x4c9bff) : 0xdde8ff;
   ballGlow.material.color.set(teamCol);
   if (!paused && state === 'play' && ball.v.length() > 24) for (let i=0;i<1;i++) trail.emit(ball.p.clone(), V(rand(2),rand(2),rand(2)), teamCol, .45);
   const tt = performance.now()/1000;
@@ -1913,7 +2036,7 @@ function loop(now){
     if (netAcc >= 1/20){ netAcc = 0; sendGuestInput(); }
   } else if (netMode === 'host' && state !== 'menu' && socket && socket.readyState === 1){
     netAcc += dt;
-    if (netAcc >= 1/15){ netAcc = 0; netSend(packSnap()); }
+    if (netAcc >= 1/15){ netAcc = 0; toAll(packSnap()); }
   }
   draw(dt);
   requestAnimationFrame(loop);
