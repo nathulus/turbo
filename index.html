@@ -190,7 +190,6 @@ button:active{transform:none}
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 if (!window.THREE) {
   document.getElementById('menu').innerHTML = '<p>Impossible de charger le moteur 3D. Vérifie ta connexion internet puis recharge la page.</p>';
@@ -895,29 +894,19 @@ const player = makeCar(config, 0x2388ff), bot = makeCar(BOT_LOOK, 0xff8a20), car
 player.climb = true;
 let guestLook = {...BOT_LOOK};
 
-/* ---------- multijoueur (même Wi‑Fi / connexion) ---------- */
-let netMode = 'solo', peer = null, conn = null, roomId = '', foeReady = false;
+/* ---------- multijoueur (relais WebSocket via le serveur) ---------- */
+let netMode = 'solo', socket = null, roomId = '', foeReady = false, closingNet = false;
 const EMPTY_INP = {throttle:0, steer:0, roll:0, jump:false, boost:false, drift:false};
 let remoteInput = {...EMPTY_INP}, netAcc = 0;
 const me = () => netMode === 'guest' ? bot : player;
 const foe = () => netMode === 'guest' ? player : bot;
-function netSend(data){ if (conn && conn.open) try { conn.send(data); } catch(e){} }
-function peerId(code){ return 'turbofoot-' + String(code).toUpperCase(); }
-function peerOpts(id){
-  const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-  const opts = {
-    debug: 0,
-    host: location.hostname,
-    port: location.port ? +location.port : (location.protocol === 'https:' ? 443 : 80),
-    path: '/peerjs',
-    secure: location.protocol === 'https:',
-    config: { iceServers: [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' }
-    ]}
-  };
-  if (local && !location.port) opts.port = 3000;
-  return id ? new Peer(id, opts) : new Peer(opts);
+function wsUrl(){
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return proto + '//' + location.host + '/ws';
+}
+function netSend(data){
+  if (!socket || socket.readyState !== 1) return;
+  try { socket.send(JSON.stringify({ type:'relay', payload: data })); } catch(e){}
 }
 function makeCode(){
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -938,26 +927,62 @@ function setNetUI(mode){
   foeReady = false;
 }
 function closePeer(){
-  try { if (conn) conn.close(); } catch(e){}
-  try { if (peer) peer.destroy(); } catch(e){}
-  peer = conn = null; roomId = ''; foeReady = false;
+  closingNet = true;
+  try { if (socket) socket.close(); } catch(e){}
+  socket = null; roomId = ''; foeReady = false; closingNet = false;
   if (netMode !== 'solo') netMode = 'solo';
   remoteInput = {...EMPTY_INP};
   Object.assign(bot, buildCar(bot.body, BOT_LOOK, 0xff8a20));
 }
-function wireConn(c, asHost){
-  conn = c;
-  c.on('open', () => {
-    $('netStatus').textContent = asHost ? 'Ami connecté ! Tu peux lancer.' : 'Connecté ! En attente du lancement…';
-    if (asHost){ foeReady = true; $('startNet').style.display = 'block'; netSend({type:'hello', dur:+$('dur').value}); }
-    else netSend({type:'look', config});
-  });
-  c.on('data', msg => onNet(msg, asHost));
-  c.on('close', () => {
+function onSocketMessage(msg){
+  if (!msg || !msg.type) return;
+  if (msg.type === 'created'){
+    roomId = msg.code; $('roomCode').textContent = roomId;
+    netMode = 'host';
+    $('netStatus').textContent = 'En attente d’un ami…';
+    return;
+  }
+  if (msg.type === 'joined'){
+    roomId = msg.code; netMode = 'guest';
+    $('netStatus').textContent = 'Connecté ! En attente du lancement…';
+    netSend({type:'look', config});
+    return;
+  }
+  if (msg.type === 'peer-joined'){
+    foeReady = true;
+    $('netStatus').textContent = 'Ami connecté ! Tu peux lancer.';
+    $('startNet').style.display = 'block';
+    netSend({type:'hello', dur:+$('dur').value});
+    return;
+  }
+  if (msg.type === 'peer-left'){
     if (state !== 'menu') goHome('Connexion perdue avec ton ami.');
-    else { $('netStatus').textContent = 'Déconnecté.'; setNetUI('off'); closePeer(); }
-  });
-  c.on('error', () => $('netStatus').textContent = 'Erreur de connexion.');
+    else { $('netStatus').textContent = 'Ton ami s’est déconnecté.'; setNetUI('off'); closePeer(); }
+    return;
+  }
+  if (msg.type === 'error'){
+    $('netStatus').textContent = msg.text || 'Erreur réseau.';
+    return;
+  }
+  if (msg.type === 'relay') onNet(msg.payload, netMode === 'host');
+}
+function openSocket(then){
+  closingNet = false;
+  const ws = new WebSocket(wsUrl());
+  socket = ws;
+  ws.onopen = () => then && then();
+  ws.onmessage = e => {
+    try { onSocketMessage(JSON.parse(e.data)); } catch(err){}
+  };
+  ws.onclose = () => {
+    if (closingNet || socket !== ws) return;
+    socket = null;
+    if (state !== 'menu') goHome('Connexion perdue avec le serveur.');
+    else if (netMode !== 'solo'){ $('netStatus').textContent = 'Déconnecté du serveur.'; setNetUI('off'); closePeer(); }
+  };
+  ws.onerror = () => {
+    $('netStatus').textContent = 'Impossible de joindre le serveur.';
+  };
 }
 function onNet(msg, asHost){
   if (!msg || !msg.type) return;
@@ -1034,25 +1059,15 @@ function hostMatch(){
   netSend({type:'start', dur:time, snap:packSnap()});
 }
 function beginHost(){
-  if (!window.Peer){ toast('PeerJS indisponible — vérifie ta connexion internet'); return; }
   closePeer(); setNetUI('host');
   roomId = makeCode(); $('roomCode').textContent = roomId;
-  $('netStatus').textContent = 'Ouverture de la salle…';
-  peer = peerOpts(peerId(roomId));
-  peer.on('open', () => {
-    netMode = 'host';
-    $('netStatus').textContent = 'En attente d’un ami…';
-  });
-  peer.on('connection', c => {
-    if (conn && conn.open){ c.close(); return; }
-    wireConn(c, true);
-  });
-  peer.on('error', err => {
-    $('netStatus').textContent = 'Impossible de créer la salle (' + (err.type || 'erreur') + '). Réessaie.';
+  $('netStatus').textContent = 'Connexion au serveur…';
+  openSocket(() => {
+    try { socket.send(JSON.stringify({ type:'create', code: roomId })); }
+    catch(e){ $('netStatus').textContent = 'Échec de création de salon.'; }
   });
 }
 function beginJoin(){
-  if (!window.Peer){ toast('PeerJS indisponible — vérifie ta connexion internet'); return; }
   closePeer(); setNetUI('join');
   $('netStatus').textContent = 'Entre le code à 4 lettres.';
   $('joinCode').value = ''; setTimeout(() => $('joinCode').focus(), 50);
@@ -1062,15 +1077,9 @@ function doJoin(){
   if (code.length !== 4){ $('netStatus').textContent = 'Le code doit faire 4 caractères.'; return; }
   closePeer(); setNetUI('join'); roomId = code; $('joinCode').value = code;
   $('netStatus').textContent = 'Connexion…';
-  peer = peerOpts();
-  peer.on('open', () => {
-    const c = peer.connect(peerId(code), {reliable:true});
-    wireConn(c, false);
-    netMode = 'guest';
-    $('netStatus').textContent = 'Connexion au salon…';
-  });
-  peer.on('error', err => {
-    $('netStatus').textContent = 'Salon introuvable ou hors ligne. Vérifie le code.';
+  openSocket(() => {
+    try { socket.send(JSON.stringify({ type:'join', code })); }
+    catch(e){ $('netStatus').textContent = 'Échec de connexion.'; }
   });
 }
 /* ---------- effets ---------- */
@@ -1534,7 +1543,7 @@ function kickoff(){
   state = 'count'; wait = 3;
 }
 function goHome(text, silent){
-  if (!silent && netMode === 'host' && conn && conn.open) netSend({type:'home', text: text || 'Ton ami est revenu au menu.'});
+  if (!silent && netMode === 'host' && socket && socket.readyState === 1) netSend({type:'home', text: text || 'Ton ami est revenu au menu.'});
   const wasNet = netMode === 'host' || netMode === 'guest';
   state = 'menu'; paused = false;
   for (const k in keys) keys[k] = false;
@@ -1760,7 +1769,7 @@ function loop(now){
       const inp = playerInput();
       netSend({type:'input', throttle:inp.throttle, steer:inp.steer, roll:inp.roll, jump:inp.jump, boost:inp.boost, drift:inp.drift});
     }
-  } else if (netMode === 'host' && state !== 'menu' && conn && conn.open){
+  } else if (netMode === 'host' && state !== 'menu' && socket && socket.readyState === 1){
     netAcc += dt;
     if (netAcc >= 1/20){ netAcc = 0; netSend(packSnap()); }
   }
