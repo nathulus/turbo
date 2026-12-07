@@ -721,7 +721,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
               <div class="code" id="roomCode">----</div>
             </div>
             <div id="lobbyGamePick" hidden></div>
-            <p class="hint" id="lobbyGameLabel" hidden></p>
+            <p class="hint" id="lobbyGameLabel"></p>
             <div id="lobbyPlayers"></div>
             <div id="lobbyActions">
               <button class="cta" id="btnStartMatch" type="button" hidden>Lancer la partie</button>
@@ -1174,28 +1174,11 @@ function renderPartyLobby(){
   const game = partyLobby.game || currentGame().id;
   const board = PARTY_BOARD.has(game);
   const host = isHostInLobby();
-  const pick = $('lobbyGamePick');
+  $('lobbyGamePick').hidden = true;
+  $('lobbyGamePick').innerHTML = '';
   const label = $('lobbyGameLabel');
-  if (board && host){
-    pick.hidden = false;
-    label.hidden = true;
-    pick.innerHTML = ['puissance-4','echecs','dames'].map(id => {
-      const g = getGame(id);
-      return `<button type="button" data-game="${id}" class="${id===game?'on':''}">${g.name}</button>`;
-    }).join('');
-    pick.onclick = (e) => {
-      const btn = e.target.closest('button[data-game]');
-      if (!btn || !hub) return;
-      hub.setGame(btn.dataset.game);
-    };
-  } else if (board){
-    pick.hidden = true;
-    label.hidden = false;
-    label.textContent = 'Jeu choisi : ' + (GAME_LABELS[game] || game);
-  } else {
-    pick.hidden = true;
-    label.hidden = true;
-  }
+  label.hidden = false;
+  label.textContent = 'Jeu : ' + (GAME_LABELS[game] || game);
   const players = (partyLobby.lobby && partyLobby.lobby.players) || [];
   const max = (partyLobby.lobby && partyLobby.lobby.max) || (board ? 2 : 2);
   $('lobbyPlayers').innerHTML = players.map(p => {
