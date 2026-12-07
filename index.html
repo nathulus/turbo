@@ -26,9 +26,9 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .stage{position:relative;height:100dvh;width:100%;isolation:isolate}
 .bg{
   position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:#0a101c center/cover no-repeat;transform:scale(1.04);
-  transition:background-image .35s ease, filter .35s ease;
-  filter:saturate(1.08) contrast(1.05);
+  background:#0a101c center/cover no-repeat;transform:scale(1.03);
+  transition:background-image .35s ease;
+  will-change:background-image;
 }
 .bg::before{
   content:"";position:absolute;inset:0;
@@ -43,45 +43,84 @@ button:disabled{opacity:.4;cursor:not-allowed}
 
 .ui{
   position:relative;z-index:1;height:100%;width:min(1360px,100%);margin:0 auto;
-  padding:16px clamp(14px,2.5vw,28px) 14px;
-  display:grid;grid-template-rows:auto 1fr auto;gap:12px;
+  padding:14px clamp(14px,2.5vw,28px) 12px;
+  display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;
+  overflow:hidden;
 }
+#playView,#questsView{grid-row:2;min-height:0}
 
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:52px}
 .brand{
   font-family:Bebas Neue,sans-serif;font-size:clamp(28px,3vw,36px);
-  letter-spacing:.08em;line-height:1;text-transform:uppercase;
+  letter-spacing:.08em;line-height:1;text-transform:uppercase;flex-shrink:0;
 }
 .brand em{font-style:normal;color:var(--accent)}
 .brand small{display:none}
-.top-actions{display:flex;align-items:center;gap:6px}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.top-nav{
+  display:flex;align-items:center;gap:4px;padding:4px;border-radius:14px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);
+}
 .chip,.me-chip{
-  display:inline-flex;align-items:center;gap:8px;padding:8px 12px;
+  display:inline-flex;align-items:center;gap:8px;padding:8px 10px;
   color:var(--muted);font-weight:700;font-size:13px;
 }
 .chip i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
-.btn-nav,.btn-players{
-  border:0;background:transparent;color:var(--muted);border-radius:10px;
-  padding:10px 14px;cursor:pointer;font-weight:700;font-size:14px;
+.balance-btn{
+  display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(255,196,0,.45);
+  background:linear-gradient(180deg,rgba(255,220,100,.22),rgba(255,196,0,.1));
+  color:#ffd56a;border-radius:999px;padding:9px 15px;cursor:pointer;font-weight:800;font-size:14px;
 }
-.btn-nav:hover,.btn-players:hover{color:var(--text);background:var(--soft)}
-.btn-nav.on,.btn-players.on{color:var(--text);background:rgba(255,255,255,.08)}
-.btn-players{display:inline-flex;align-items:center;gap:8px}
+.balance-btn:hover{filter:brightness(1.08)}
+.balance-btn b{font-variant-numeric:tabular-nums;font-size:16px;letter-spacing:.02em}
+.btn-nav{
+  border:0;background:transparent;color:#c5d0e6;border-radius:10px;
+  padding:9px 13px;cursor:pointer;font-weight:700;font-size:13px;
+  display:inline-flex;align-items:center;gap:7px;position:relative;
+}
+.btn-nav:hover{color:var(--text);background:rgba(255,255,255,.08)}
+.btn-nav.on{color:var(--text);background:rgba(255,255,255,.12)}
+.btn-nav.primary{
+  background:rgba(78,161,255,.16);color:#dcecff;
+}
+.btn-nav.primary:hover,.btn-nav.primary.on{background:rgba(78,161,255,.28);color:#fff}
+.btn-nav .dot{
+  width:7px;height:7px;border-radius:50%;background:var(--accent2);
+  box-shadow:0 0 8px var(--accent2);
+}
+.btn-nav .dot.hide{display:none}
+.btn-players{
+  border:0;background:rgba(255,255,255,.05);color:var(--text);border-radius:12px;
+  padding:9px 12px;cursor:pointer;font-weight:700;font-size:13px;
+  display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);
+}
+.btn-players:hover,.btn-players.on{background:rgba(255,255,255,.1)}
 .btn-players .count{
-  min-width:1.3em;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.1);
+  min-width:1.3em;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.12);
   font-size:12px;font-weight:800;
 }
 
-#playView{min-height:0;display:grid;grid-template-rows:1fr auto;gap:12px}
+#playView{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;overflow:hidden}
 .main{
-  display:grid;grid-template-columns:1fr minmax(260px,320px);
-  gap:18px;align-items:end;min-height:0;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,310px);
+  gap:18px;align-items:stretch;min-height:0;overflow:hidden;
 }
-.main.turbo{grid-template-columns:1fr minmax(260px,320px)}
+.main.turbo{grid-template-columns:minmax(0,1.2fr) minmax(260px,310px)}
+#partyPanel{
+  height:100%;max-height:100%;overflow:auto;contain:layout paint;
+  display:flex;flex-direction:column;
+}
+#partyPanel .panel-body{flex:1;min-height:0;display:flex;flex-direction:column}
+#hostPane,#joinPane{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+#hostPane[hidden],#joinPane[hidden]{display:none!important}
+#hostPane .cta,#joinPane .cta{margin-top:auto}
 @media (max-width:900px){
   body{overflow:auto}
-  .stage,.ui{height:auto;min-height:100dvh}
-  .main,.main.turbo{grid-template-columns:1fr}
+  .stage,.ui{height:auto;min-height:100dvh;overflow:visible}
+  #playView{overflow:visible}
+  .top-nav{order:3;width:100%;justify-content:space-between}
+  .main,.main.turbo{grid-template-columns:1fr;overflow:visible;align-items:stretch}
+  #partyPanel{max-height:none;height:auto}
 }
 
 .hero{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:8px 0 4px;max-width:34rem}
@@ -99,8 +138,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .hero p{color:#d5deef;font-size:16px;font-weight:600;line-height:1.4;max-width:36ch;opacity:.9}
 
 .panel{
-  background:var(--glass);border:1px solid var(--line);border-radius:18px;
-  backdrop-filter:blur(18px);padding:16px;display:flex;flex-direction:column;gap:12px;
+  background:rgba(8,12,20,.82);border:1px solid var(--line);border-radius:18px;
+  padding:16px;display:flex;flex-direction:column;gap:12px;
 }
 .panel h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
 .panel-body{display:flex;flex-direction:column;gap:12px}
@@ -130,34 +169,36 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .cta:hover{filter:brightness(1.05);transform:translateY(-1px)}
 
 #turboShop{
-  background:transparent;border:0;backdrop-filter:none;padding:0;box-shadow:none;
-  max-height:none;overflow:visible;gap:10px;justify-content:flex-end;
+  background:transparent;border:0;padding:0;box-shadow:none;
+  min-height:0;height:100%;overflow:hidden;gap:10px;justify-content:flex-start;
 }
-.shop-head{display:flex;align-items:end;justify-content:space-between;gap:10px}
-.shop-head h2{margin:0}
+.shop-head{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.shop-head h2{margin:0;font-size:12px;letter-spacing:.14em}
 .shop-head h1{
-  font-family:Bebas Neue,sans-serif;font-size:clamp(36px,5vw,64px);letter-spacing:.04em;line-height:.9;
+  font-family:Bebas Neue,sans-serif;font-size:clamp(32px,4.2vw,48px);letter-spacing:.04em;line-height:1;
 }
-.shop-stats{color:var(--muted);font-size:13px;font-weight:600}
+.shop-stats{display:none}
+.shop-head > div{display:flex;align-items:baseline;gap:10px}
 .car-preview,.car-preview.lg{
-  position:relative;width:100%;min-height:min(46dvh,460px);aspect-ratio:auto;
-  border:0;border-radius:20px;overflow:hidden;
+  position:relative;width:100%;flex:1 1 auto;
+  min-height:220px;height:auto;
+  border:0;border-radius:18px;overflow:hidden;contain:strict;
   background:radial-gradient(ellipse at 50% 65%,color-mix(in srgb,var(--accent) 18%,#121a2c),#060a14 72%);
-  box-shadow:inset 0 -50px 80px #0007;
+  box-shadow:inset 0 -40px 60px #0006;
 }
 .car-preview .hint-abs{
   position:absolute;left:14px;bottom:12px;z-index:2;font-size:12px;font-weight:600;
   color:#9aa8c7;pointer-events:none;
 }
-.turbo-actions{display:flex;gap:8px}
+.turbo-actions{display:flex;gap:8px;flex-shrink:0}
 .turbo-actions button{
   border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--text);
   border-radius:999px;padding:10px 16px;cursor:pointer;font-weight:700;font-size:13px;
 }
 .turbo-actions button.on,.turbo-actions button:hover{background:rgba(255,255,255,.1)}
 #turboCustomize{
-  background:var(--glass);border:1px solid var(--line);border-radius:16px;
-  padding:12px;backdrop-filter:blur(14px);max-height:38dvh;overflow:auto;
+  background:rgba(8,12,20,.9);border:1px solid var(--line);border-radius:16px;
+  padding:12px;max-height:min(28dvh,260px);overflow:auto;flex-shrink:0;
 }
 
 .chip-row{display:flex;flex-wrap:wrap;gap:6px}
@@ -190,7 +231,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .codeBox{display:none;padding:12px;border-radius:12px;border:1px dashed var(--line);text-align:center;background:rgba(0,0,0,.25)}
 .codeBox .code{font-family:Bebas Neue,sans-serif;font-size:34px;letter-spacing:.2em;color:var(--accent)}
 
-.library{display:grid;gap:8px}
+.library{display:grid;gap:8px;flex-shrink:0;min-height:0}
 .library-head{display:flex;justify-content:space-between;align-items:center}
 .library-head span,.library-head em{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-style:normal}
 .rail{
@@ -217,7 +258,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 
 .overlay{
   position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
-  padding:18px;background:rgba(3,6,12,.78);backdrop-filter:blur(10px);
+  padding:18px;background:rgba(3,6,12,.88);
 }
 .overlay.hide{display:none!important}
 .modal{
@@ -282,20 +323,29 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .prompt .row button{flex:1}
 .prompt .row .cta{padding:10px;font-size:16px}
 
-.quests-view{min-height:0;overflow:auto;display:grid;gap:12px}
-.quests-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.coin-pill{
-  display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
-  background:rgba(255,196,0,.12);border:1px solid rgba(255,196,0,.35);font-weight:800;font-size:14px;color:#ffd56a;
+.quests-view{min-height:0;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);gap:14px}
+.rewards-head{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;flex-shrink:0;
 }
-.quests-tabs{display:flex;gap:6px;flex-wrap:wrap}
-.quests-tabs button{
-  border:0;background:rgba(255,255,255,.05);color:var(--muted);border-radius:999px;
-  padding:8px 14px;cursor:pointer;font-weight:700;font-size:13px;
+.rewards-head h1{
+  font-family:Bebas Neue,sans-serif;font-size:clamp(28px,4vw,40px);letter-spacing:.05em;line-height:1;
 }
-.quests-tabs button.on{background:rgba(255,255,255,.12);color:var(--text)}
-.quests-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px}
-@media (max-width:900px){.quests-grid{grid-template-columns:1fr}}
+.btn-back{
+  border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);
+  border-radius:10px;padding:9px 12px;cursor:pointer;font-weight:700;font-size:13px;
+}
+.btn-back:hover{background:rgba(255,255,255,.1)}
+.rewards-scroll{
+  display:grid;gap:16px;align-content:start;width:min(960px,100%);
+  min-height:0;overflow:auto;padding-bottom:12px;scroll-behavior:smooth;
+}
+.reward-sec{
+  border:1px solid var(--line);background:rgba(8,12,20,.82);border-radius:18px;
+  padding:16px;display:grid;gap:12px;
+}
+.reward-sec h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.reward-sec .sec-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.crate-visual{max-width:720px}
 .quest-card{display:grid;gap:8px;padding:12px;border-radius:12px;background:rgba(255,255,255,.03)}
 .quest-card.done{outline:1px solid color-mix(in srgb,var(--ok) 40%,transparent)}
 .quest-card .q-top{display:flex;justify-content:space-between;gap:8px}
@@ -375,7 +425,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .shop-card button:disabled{opacity:.4;cursor:not-allowed;background:#333;color:#aaa}
 .reveal-pop{
   position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
-  background:rgba(3,6,12,.72);backdrop-filter:blur(8px);padding:18px;
+  background:rgba(3,6,12,.86);padding:18px;
 }
 .reveal-pop.hide{display:none!important}
 .reveal-box{
@@ -394,8 +444,16 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
     <header class="top">
       <div class="brand"><em>Arcade</em> Hub<small></small></div>
       <div class="top-actions">
+        <button type="button" class="balance-btn" id="btnBalance" title="Solde">
+          <span>¢</span><b id="coinPill">0</b>
+        </button>
+        <nav class="top-nav" aria-label="Récompenses">
+          <button type="button" class="btn-nav primary" data-go="secShop" id="btnNavShop">Boutique</button>
+          <button type="button" class="btn-nav" data-go="secWheel" id="btnNavWheel">Roue <i class="dot hide" id="dotWheel"></i></button>
+          <button type="button" class="btn-nav" data-go="secBoxes" id="btnNavBoxes">Boîtes <i class="dot hide" id="dotBoxes"></i></button>
+          <button type="button" class="btn-nav" data-go="secDefis" id="btnNavDefis">Défis</button>
+        </nav>
         <div class="chip me-chip hide" id="meChip"><i></i> <span id="meName">—</span></div>
-        <button type="button" class="btn-nav" id="btnQuests">Quêtes</button>
         <button type="button" class="btn-players" id="btnPlayers" title="Joueurs">
           Joueurs <span class="count" id="onlineCount">0</span>
         </button>
@@ -403,48 +461,35 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
     </header>
 
     <div class="quests-view hide" id="questsView">
-      <div class="quests-top">
-        <div class="quests-tabs" id="rewardsTabs">
-          <button type="button" class="on" data-tab="defis">Défis</button>
-          <button type="button" data-tab="boxes">Boîtes</button>
-          <button type="button" data-tab="wheel">Roue</button>
-          <button type="button" data-tab="shop">Boutique</button>
-        </div>
-        <div class="coin-pill" id="coinPill">¢ 0</div>
+      <div class="rewards-head">
+        <button type="button" class="btn-back" id="btnBackPlay">← Hub</button>
+        <h1 id="rewardsTitle">Récompenses</h1>
       </div>
-      <div class="quests-grid">
-        <aside class="panel" id="paneDefis">
-          <h2>Défis du jour</h2>
-          <div class="panel-body">
-            <div id="hubQuests" class="quests-list"></div>
-            <div id="turboQuests" class="quests-list"></div>
+      <div class="rewards-scroll" id="rewardsScroll">
+        <section class="reward-sec" id="secWheel">
+          <div class="sec-head"><h2>Roue du jour</h2></div>
+          <div class="wheel-wrap">
+            <div class="wheel-pointer"></div>
+            <div class="wheel" id="dailyWheel"></div>
+            <div class="wheel-label" id="wheelLabel">1 tour gratuit par jour</div>
+            <button type="button" class="cta" id="btnSpinWheel" style="max-width:220px">Tourner</button>
           </div>
-        </aside>
-        <aside class="panel hide" id="paneBoxes">
-          <h2>Boîtes</h2>
-          <div class="panel-body">
-            <p class="hint">Chaque ouverture donne des pièces + un cosmétique Turbo.</p>
-            <div id="hubBoxes" class="crate-visual"></div>
-          </div>
-        </aside>
-        <aside class="panel hide" id="paneWheel">
-          <h2>Roue du jour</h2>
-          <div class="panel-body">
-            <div class="wheel-wrap">
-              <div class="wheel-pointer"></div>
-              <div class="wheel" id="dailyWheel"></div>
-              <div class="wheel-label" id="wheelLabel">1 tour gratuit par jour</div>
-              <button type="button" class="cta" id="btnSpinWheel" style="max-width:220px">Tourner</button>
-            </div>
-          </div>
-        </aside>
-        <aside class="panel hide" id="paneShop" style="grid-column:1/-1">
-          <h2>Boutique cosmétique</h2>
-          <div class="panel-body">
-            <p class="hint">Achète avec les pièces gagnées dans les boîtes et la roue.</p>
-            <div id="hubShop" class="shop-grid"></div>
-          </div>
-        </aside>
+        </section>
+        <section class="reward-sec" id="secBoxes">
+          <div class="sec-head"><h2>Boîtes</h2></div>
+          <p class="hint">Ouvre pour gagner des pièces et des cosmétiques Turbo.</p>
+          <div id="hubBoxes" class="crate-visual"></div>
+        </section>
+        <section class="reward-sec" id="secDefis">
+          <div class="sec-head"><h2>Défis du jour</h2></div>
+          <div id="hubQuests" class="quests-list"></div>
+          <div id="turboQuests" class="quests-list"></div>
+        </section>
+        <section class="reward-sec" id="secShop">
+          <div class="sec-head"><h2>Boutique du jour</h2></div>
+          <p class="hint" id="shopHint">6 offres perso · nouveau tirage à minuit</p>
+          <div id="hubShop" class="shop-grid"></div>
+        </section>
       </div>
     </div>
 
@@ -468,7 +513,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
           <span class="hint-abs">Glisser pour tourner</span>
         </div>
         <div class="turbo-actions">
-          <button type="button" id="btnCustomize">Custom</button>
+          <button type="button" id="btnCustomize">Customiser</button>
         </div>
         <div id="turboCustomize" class="hide">
           <div id="turboGaragePane" class="section"></div>
@@ -562,10 +607,10 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 <div class="toast-stack" id="toastStack"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="games.js?v=6"></script>
-<script src="turbo-meta.js?v=6"></script>
-<script src="turbo-car3d.js?v=6"></script>
-<script src="arcade-hub.js?v=6"></script>
+<script src="games.js?v=9"></script>
+<script src="turbo-meta.js?v=9"></script>
+<script src="turbo-car3d.js?v=9"></script>
+<script src="arcade-hub.js?v=9"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -581,8 +626,13 @@ let carView = null;
 
 function ensureCarPreview(){
   if (carView || !window.TurboCar3D || !window.THREE) return;
+  if (viewMode !== 'play') return;
   const el = $('carPreview');
   if (!el || $('turboShop').classList.contains('hide')) return;
+  if (!el.clientWidth || !el.clientHeight){
+    requestAnimationFrame(() => ensureCarPreview());
+    return;
+  }
   try {
     carView = TurboCar3D.mount(el, () => turboCar);
   } catch (e) {
@@ -590,6 +640,7 @@ function ensureCarPreview(){
   }
 }
 function refreshCarPreview(){
+  if (viewMode !== 'play') return;
   if (!carView) ensureCarPreview();
   else carView.update(turboCar);
 }
@@ -936,17 +987,43 @@ function openTurboCustomize(){
   renderTurboGarage();
 }
 
-function setViewMode(next){
+let rewardsSection = 'secShop';
+const SECTION_TITLES = {
+  secShop: 'Boutique',
+  secWheel: 'Roue',
+  secBoxes: 'Boîtes',
+  secDefis: 'Défis',
+};
+function showRewardSection(id){
+  rewardsSection = id || 'secShop';
+  for (const sec of ['secWheel', 'secBoxes', 'secDefis', 'secShop']){
+    const el = $(sec);
+    if (el) el.classList.toggle('hide', sec !== rewardsSection);
+  }
+  const title = $('rewardsTitle');
+  if (title) title.textContent = SECTION_TITLES[rewardsSection] || 'Récompenses';
+  for (const btn of document.querySelectorAll('.top-nav .btn-nav')){
+    btn.classList.toggle('on', viewMode === 'quests' && btn.dataset.go === rewardsSection);
+  }
+}
+function setViewMode(next, section){
   viewMode = next === 'quests' ? 'quests' : 'play';
   $('playView').classList.toggle('hide', viewMode !== 'play');
   $('questsView').classList.toggle('hide', viewMode !== 'quests');
-  $('btnQuests').classList.toggle('on', viewMode === 'quests');
   if (viewMode === 'quests'){
     closePlayers();
+    destroyCarPreview();
     renderQuestsView();
-  } else if (currentGame().id === 'turbo-foot'){
-    requestAnimationFrame(() => refreshCarPreview());
+    showRewardSection(section || rewardsSection);
+  } else {
+    for (const btn of document.querySelectorAll('.top-nav .btn-nav')) btn.classList.remove('on');
+    if (currentGame().id === 'turbo-foot') requestAnimationFrame(() => refreshCarPreview());
+    else destroyCarPreview();
   }
+  refreshTopNav();
+}
+function openRewards(section){
+  setViewMode('quests', section || 'secShop');
 }
 
 function syncLayout(){
@@ -972,6 +1049,7 @@ function syncLayout(){
     destroyCarPreview();
   }
   if (viewMode === 'quests') renderQuestsView();
+  refreshTopNav();
 }
 
 function applyModeUI(){
@@ -1147,9 +1225,25 @@ $('joinCode').addEventListener('keydown', e => {
 });
 
 function renderShopStats(){
-  const boxes = turboProgress.boxes.reduce((a,b)=>a+b,0);
-  const el = $('shopStats');
-  if (el) el.textContent = `¢ ${turboProgress.coins || 0} · ${boxes} boîte(s)`;
+  updateCoinPill();
+}
+
+function updateCoinPill(){
+  const n = turboProgress.coins || 0;
+  const pill = $('coinPill');
+  if (pill) pill.textContent = String(n);
+}
+
+function refreshTopNav(){
+  turboProgress = TurboMeta.loadProgress();
+  TurboMeta.ensureDay(turboProgress);
+  updateCoinPill();
+  const boxes = turboProgress.boxes.reduce((a, b) => a + b, 0);
+  const canSpin = TurboMeta.canSpinWheel(turboProgress);
+  const dw = $('dotWheel');
+  const db = $('dotBoxes');
+  if (dw) dw.classList.toggle('hide', !canSpin);
+  if (db) db.classList.toggle('hide', boxes <= 0);
 }
 
 $('btnCustomize').onclick = () => {
@@ -1159,8 +1253,12 @@ $('btnCustomize').onclick = () => {
   }
   openTurboCustomize();
 };
-$('btnQuests').onclick = () => {
-  setViewMode(viewMode === 'quests' ? 'play' : 'quests');
+$('btnBalance').onclick = () => openRewards('secShop');
+$('btnBackPlay').onclick = () => setViewMode('play');
+document.querySelector('.top-nav').onclick = (e) => {
+  const btn = e.target.closest('button[data-go]');
+  if (!btn) return;
+  openRewards(btn.dataset.go);
 };
 
 function renderTurboGarage(){
@@ -1235,7 +1333,6 @@ function renderQuestCards(targetId, list, stats, done){
   });
 }
 
-let rewardsTab = 'defis';
 let wheelBusy = false;
 
 function showReveal(tag, title, sub){
@@ -1248,32 +1345,11 @@ function showReveal(tag, title, sub){
 $('revealClose').onclick = () => $('revealPop').classList.add('hide');
 $('revealPop').onclick = (e) => { if (e.target === $('revealPop')) $('revealPop').classList.add('hide'); };
 
-function updateCoinPill(){
-  $('coinPill').textContent = `¢ ${turboProgress.coins || 0}`;
-  renderShopStats();
-}
-
-function setRewardsTab(tab){
-  rewardsTab = tab;
-  for (const btn of $('rewardsTabs').querySelectorAll('button')){
-    btn.classList.toggle('on', btn.dataset.tab === tab);
-  }
-  $('paneDefis').classList.toggle('hide', tab !== 'defis');
-  $('paneBoxes').classList.toggle('hide', tab !== 'boxes');
-  $('paneWheel').classList.toggle('hide', tab !== 'wheel');
-  $('paneShop').classList.toggle('hide', tab !== 'shop');
-}
-$('rewardsTabs').onclick = (e) => {
-  const btn = e.target.closest('button[data-tab]');
-  if (!btn) return;
-  setRewardsTab(btn.dataset.tab);
-};
-
 function renderQuestsView(){
   turboProgress = TurboMeta.loadProgress();
   TurboMeta.ensureDay(turboProgress);
   updateCoinPill();
-  setRewardsTab(rewardsTab);
+  refreshTopNav();
 
   const hubList = TurboMeta.dailyHubQuests(turboProgress);
   const turboList = TurboMeta.dailyTurboQuests(turboProgress);
@@ -1307,7 +1383,9 @@ function renderQuestsView(){
 
   const shop = $('hubShop');
   shop.innerHTML = '';
-  const catalog = TurboMeta.LOOT.slice().sort((a, b) => a.rarity - b.rarity || a.name.localeCompare(b.name));
+  const catalog = TurboMeta.dailyShop(turboProgress);
+  const hint = $('shopHint');
+  if (hint) hint.textContent = `6 offres rien que pour toi · reset à minuit`;
   for (const item of catalog){
     const owned = turboProgress.owned.includes(item.id);
     const price = TurboMeta.shopPrice(item);
@@ -1363,6 +1441,7 @@ function buyShopItem(id){
   if (!result.ok){
     if (result.reason === 'coins') toast('Pas assez de pièces.', true);
     else if (result.reason === 'owned') toast('Déjà possédé.', true);
+    else if (result.reason === 'not_today') toast('Pas dans la boutique du jour.', true);
     else toast('Achat impossible.', true);
     return;
   }
@@ -1408,6 +1487,18 @@ renderGames();
 renderFeature();
 renderSettings();
 syncLayout();
+refreshTopNav();
+/* Regénère boutique / défis à minuit sans recharger manuellement */
+setInterval(() => {
+  const day = TurboMeta.today();
+  if (turboProgress.day !== day || turboProgress.shopDay !== day){
+    turboProgress = TurboMeta.loadProgress();
+    TurboMeta.ensureDay(turboProgress);
+    TurboMeta.dailyShop(turboProgress);
+    refreshTopNav();
+    if (viewMode === 'quests') renderQuestsView();
+  }
+}, 30000);
 
 if (playerPseudo){
   enterHub(playerPseudo);

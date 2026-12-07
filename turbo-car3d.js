@@ -264,19 +264,24 @@ function buildCar(body, cfg, team){
     }
     const gloss = (color, extra = {}) => new THREE.MeshPhongMaterial({ color, shininess: 90, specular: 0x777777, ...extra });
     const glow = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, ...extra });
-    mesh(new THREE.CylinderGeometry(3.6, 3.9, 0.35, 48), gloss(0x1b2645), 0, -0.98, 0, scene);
-    const halo = mesh(new THREE.TorusGeometry(3.65, 0.05, 8, 64), glow(0x4c9bff), 0, -0.8, 0, scene);
+    mesh(new THREE.CylinderGeometry(3.6, 3.9, 0.35, 24), gloss(0x1b2645), 0, -0.98, 0, scene);
+    const halo = mesh(new THREE.TorusGeometry(3.65, 0.05, 6, 32), glow(0x4c9bff), 0, -0.8, 0, scene);
     halo.rotation.x = Math.PI / 2;
-    const grid = new THREE.GridHelper(60, 30, 0x2c3f70, 0x1a2548);
+    const grid = new THREE.GridHelper(40, 16, 0x2c3f70, 0x1a2548);
     grid.position.y = -1.15;
     scene.add(grid);
     const model = new THREE.Group();
     scene.add(model);
     model.rotation.y = 0.7;
     const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
-    const ren = new THREE.WebGLRenderer({ antialias: true });
-    ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const ren = new THREE.WebGLRenderer({
+      antialias: false,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+    ren.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
     el.appendChild(ren.domElement);
+    let dirty = true;
     function resize() {
       const w = Math.max(1, el.clientWidth || 320);
       const h = Math.max(1, el.clientHeight || 220);
@@ -285,13 +290,24 @@ function buildCar(body, cfg, team){
       cam.updateProjectionMatrix();
       cam.position.set(0, 3.2, Math.max(11, 14 * (h / w)));
       cam.lookAt(0, -0.1, 0);
+      dirty = true;
     }
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(el);
     function dress(cfg) {
       const body = new THREE.Group();
-      model.clear();
+      while (model.children.length) {
+        const child = model.children[0];
+        model.remove(child);
+        child.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+            else obj.material.dispose();
+          }
+        });
+      }
       model.add(body);
       const base = {
         shape: 'fleche', paint: 0x1668e8, accent: 0xf2f4f8, decal: 'stripe', rims: 'star',
@@ -299,13 +315,15 @@ function buildCar(body, cfg, team){
         front: 'none', flame: 0x30c8ff, goal: 'classique',
       };
       buildCar(body, Object.assign(base, cfg || {}));
+      dirty = true;
     }
     dress(typeof getConfig === 'function' ? getConfig() : getConfig);
-    let drag = null, idle = 0, last = performance.now(), alive = true;
+    let drag = null, idle = 0, last = performance.now(), alive = true, visible = true, raf = 0;
     ren.domElement.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;cursor:grab';
     ren.domElement.addEventListener('pointerdown', (e) => {
       drag = e.clientX;
       ren.domElement.setPointerCapture(e.pointerId);
+      dirty = true;
     });
     ren.domElement.addEventListener('pointerup', () => { drag = null; });
     ren.domElement.addEventListener('pointermove', (e) => {
@@ -313,22 +331,50 @@ function buildCar(body, cfg, team){
       model.rotation.y += (e.clientX - drag) * 0.01;
       drag = e.clientX;
       idle = 0;
+      dirty = true;
     });
+    const io = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((entries) => {
+          visible = entries.some((e) => e.isIntersecting && e.intersectionRatio > 0.05);
+          if (visible) dirty = true;
+        }, { threshold: [0, 0.05, 0.2] })
+      : null;
+    if (io) io.observe(el);
+    function onVis() {
+      if (!document.hidden) dirty = true;
+    }
+    document.addEventListener('visibilitychange', onVis);
     function loop(t) {
       if (!alive) return;
+      raf = requestAnimationFrame(loop);
+      if (document.hidden || !visible) return;
       const dt = Math.min(0.05, (t - last) / 1000);
       last = t;
       idle += dt;
-      if (drag == null && idle > 1.2) model.rotation.y += 0.35 * dt;
+      if (drag == null && idle > 1.2) {
+        model.rotation.y += 0.28 * dt;
+        dirty = true;
+      }
+      if (!dirty) return;
+      dirty = false;
       ren.render(scene, cam);
-      requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
+    raf = requestAnimationFrame(loop);
     return {
       update(cfg) { dress(cfg); },
       destroy() {
         alive = false;
+        cancelAnimationFrame(raf);
         ro.disconnect();
+        if (io) io.disconnect();
+        document.removeEventListener('visibilitychange', onVis);
+        scene.traverse((obj) => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+            else obj.material.dispose();
+          }
+        });
         ren.dispose();
         if (ren.domElement.parentNode) ren.domElement.parentNode.removeChild(ren.domElement);
       },

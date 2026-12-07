@@ -93,16 +93,50 @@
     { type: 'coins', amount: 60, label: '60 ¢', color: '#ff9a3c' },
   ];
 
+  function playerKey() {
+    try {
+      let id = localStorage.getItem('arcade-shop-id');
+      if (!id) {
+        id = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        localStorage.setItem('arcade-shop-id', id);
+      }
+      const pseudo = (localStorage.getItem('arcade-pseudo') || '').trim().toLowerCase();
+      return (pseudo || 'guest') + '|' + id;
+    } catch (e) {
+      return 'guest';
+    }
+  }
+  function hashSeed(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function mulberry32(a) {
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
   function loadProgress() {
     const progress = {
       day: '', stats: {}, done: [false, false, false], boxes: [0, 0, 0], owned: [],
       hubDone: [false, false, false], hubStats: {}, coins: 0, wheelDay: '',
+      shopDay: '', shopIds: [], shopKey: '',
     };
     try { Object.assign(progress, JSON.parse(localStorage.getItem('turbofoot-progress') || '{}')); } catch (e) {}
     if (!Array.isArray(progress.hubDone)) progress.hubDone = [false, false, false];
     if (!progress.hubStats || typeof progress.hubStats !== 'object') progress.hubStats = {};
     if (!Number.isFinite(progress.coins)) progress.coins = 0;
     if (typeof progress.wheelDay !== 'string') progress.wheelDay = '';
+    if (typeof progress.shopDay !== 'string') progress.shopDay = '';
+    if (typeof progress.shopKey !== 'string') progress.shopKey = '';
+    if (!Array.isArray(progress.shopIds)) progress.shopIds = [];
     return progress;
   }
   function saveProgress(progress) {
@@ -116,9 +150,50 @@
       progress.done = [false, false, false];
       progress.hubStats = {};
       progress.hubDone = [false, false, false];
+      progress.shopDay = '';
+      progress.shopIds = [];
       saveProgress(progress);
     }
     return progress;
+  }
+  function rollDailyShop(progress) {
+    ensureDay(progress);
+    const day = today();
+    const key = playerKey();
+    if (
+      progress.shopDay === day &&
+      progress.shopKey === key &&
+      Array.isArray(progress.shopIds) &&
+      progress.shopIds.length
+    ) {
+      return progress.shopIds.map((id) => LOOT.find((i) => i.id === id)).filter(Boolean);
+    }
+    const rng = mulberry32(hashSeed(day + '|' + key));
+    const pool = LOOT.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = pool[i];
+      pool[i] = pool[j];
+      pool[j] = tmp;
+    }
+    const unowned = pool.filter((i) => !progress.owned.includes(i.id));
+    const owned = pool.filter((i) => progress.owned.includes(i.id));
+    const picks = [];
+    for (const list of [unowned, owned]) {
+      for (const item of list) {
+        if (picks.length >= 6) break;
+        picks.push(item.id);
+      }
+      if (picks.length >= 6) break;
+    }
+    progress.shopDay = day;
+    progress.shopKey = key;
+    progress.shopIds = picks;
+    saveProgress(progress);
+    return picks.map((id) => LOOT.find((i) => i.id === id)).filter(Boolean);
+  }
+  function dailyShop(progress) {
+    return rollDailyShop(progress);
   }
   function pickDaily(pools, day) {
     const seed = [...day].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 100003, 7);
@@ -215,8 +290,10 @@
     return SHOP_PRICES[item.rarity] || 100;
   }
   function buyItem(progress, itemId) {
+    rollDailyShop(progress);
     const item = LOOT.find((i) => i.id === itemId);
     if (!item) return { ok: false, reason: 'missing' };
+    if (!(progress.shopIds || []).includes(item.id)) return { ok: false, reason: 'not_today' };
     if (progress.owned.includes(item.id)) return { ok: false, reason: 'owned' };
     const price = shopPrice(item);
     if ((progress.coins || 0) < price) return { ok: false, reason: 'coins' };
@@ -230,6 +307,6 @@
     RARITY, LOOT, OPTIONS, TABS, BASE, BOX_NAMES, PAINTS, FLAMES, LEVELS, WHEEL, SHOP_PRICES,
     loadProgress, saveProgress, loadCar, saveCar, lootFor, unlocked, drawItem,
     today, ensureDay, dailyTurboQuests, dailyHubQuests, trackHub,
-    openBox, coinsFromBox, canSpinWheel, spinWheel, shopPrice, buyItem,
+    openBox, coinsFromBox, canSpinWheel, spinWheel, shopPrice, buyItem, dailyShop, playerKey,
   };
 })(window);
