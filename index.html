@@ -800,7 +800,14 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-let selectedId = params.get('game') || null; /* pas de jeu choisi au départ */
+let selectedId = null; /* jamais de jeu pré-sélectionné à l’arrivée */
+(function stripGameParam(){
+  if (!params.has('game')) return;
+  const next = new URLSearchParams(params);
+  next.delete('game');
+  const q = next.toString();
+  try { history.replaceState({}, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (_) {}
+})();
 let mode = 'host';
 let garageTab = 'Voiture';
 let viewMode = 'play';
@@ -1188,30 +1195,16 @@ function renderPartyLobby(){
   const game = partyLobby.game || 'pending';
   const pending = !game || game === 'pending';
   const board = PARTY_BOARD.has(game);
-  const turbo = game === 'turbo-foot';
   const host = isHostInLobby();
-  const pick = $('lobbyGamePick');
+  $('lobbyGamePick').hidden = true;
+  $('lobbyGamePick').innerHTML = '';
   const label = $('lobbyGameLabel');
+  label.hidden = false;
   if (host){
-    pick.hidden = false;
-    label.hidden = true;
-    pick.innerHTML = LOBBY_GAMES.map(id => {
-      const g = getGame(id);
-      return `<button type="button" data-game="${id}" class="${id===game?'on':''}">${g.name}</button>`;
-    }).join('');
-    pick.onclick = (e) => {
-      const btn = e.target.closest('button[data-game]');
-      if (!btn || !hub) return;
-      hub.setGame(btn.dataset.game);
-      selectedId = btn.dataset.game;
-      renderGames();
-      renderFeature();
-      renderSettings();
-      syncLayout();
-    };
+    label.textContent = pending
+      ? 'Choisis le jeu dans la barre en bas'
+      : ('Jeu : ' + (GAME_LABELS[game] || game));
   } else {
-    pick.hidden = true;
-    label.hidden = false;
     label.textContent = pending ? 'En attente du choix de jeu…' : ('Jeu : ' + (GAME_LABELS[game] || game));
   }
   const players = (partyLobby.lobby && partyLobby.lobby.players) || [];
@@ -1417,10 +1410,10 @@ function syncLayout(){
   }
   hint.textContent = partyLobby
     ? (isHostInLobby()
-      ? 'Partage le code, choisis le jeu, puis lance.'
+      ? 'Partage le code, choisis le jeu en bas, puis lance.'
       : 'Quand l’hôte a choisi le jeu, mets-toi prêt.')
     : (online
-      ? 'Crée un salon d’abord — le jeu se choisit ensuite.'
+      ? 'Crée un salon, puis choisis le jeu dans la sélection.'
       : 'Partie solo sur cet appareil.');
   if (isTurbo){
     closeTurboCustomize();
@@ -1531,7 +1524,7 @@ function renderSettings(){
   const box = $('settings');
   box.innerHTML = '';
   if (!selectedId){
-    box.innerHTML = '<p class="hint">Crée un salon, puis choisis Turbo Foot, Puissance 4, Échecs ou Dames.</p>';
+    box.innerHTML = '<p class="hint">Crée un salon, puis sélectionne un jeu en bas.</p>';
     return;
   }
   const saved = settingValues[g.id] || {};

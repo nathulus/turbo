@@ -1626,8 +1626,8 @@ function openKeys(){ wasPaused = paused; paused = true; $('opts').style.display 
 function closeKeys(){ listening = null; paused = wasPaused; $('opts').style.display = 'none'; refresh(); }
 const click = (id, fn) => { const el = $(id); if (!el) return; el.onclick = () => { el.blur(); fn(); }; };
 click('camBtn', toggleCam); click('keysBtn', openKeys); click('close', closeKeys);
-click('homeBtn', () => { location.href = '../index.html?game=turbo-foot'; });
-click('waitBack', () => { location.href = '../index.html?game=turbo-foot'; });
+click('homeBtn', () => { location.href = '../index.html'; });
+click('waitBack', () => { location.href = '../index.html'; });
 click('waitStart', () => { if (netMode === 'host') hostMatch(); });
 click('reset', () => { binds = copy(DEFAULTS); listening = null; save(); refresh(); });
 click('doJoin', doJoin);
@@ -1936,8 +1936,8 @@ function goHome(text, silent){
     closingNet = true;
     try { if (sock) sock.close(); } catch(e){}
   }
-  const q = text ? ('&msg=' + encodeURIComponent(String(text).replace(/<[^>]+>/g,' ').trim().slice(0,80))) : '';
-  location.href = '../index.html?game=turbo-foot' + q;
+  const q = text ? ('?msg=' + encodeURIComponent(String(text).replace(/<[^>]+>/g,' ').trim().slice(0,80))) : '';
+  location.href = '../index.html' + q;
 }
 function endText(sc){
   const s = sc || score;
@@ -2164,11 +2164,11 @@ requestAnimationFrame(loop);
 (function bootFromLauncher(){
   const q = new URLSearchParams(location.search);
   if (q.get('mode') === 'garage' || q.get('mode') === 'loot'){
-    location.replace('../index.html?game=turbo-foot');
+    location.replace('../index.html');
     return;
   }
   if (!q.get('from') && !q.get('host') && !q.get('join') && !q.get('code')){
-    location.replace('../index.html?game=turbo-foot');
+    location.replace('../index.html');
     return;
   }
 
