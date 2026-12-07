@@ -412,15 +412,16 @@ wss.on('connection', (ws) => {
       }
       const id = 'p' + (nextId++);
       const player = { id, name, ws, slot: 0, ready: true };
-      const wantGame = String(msg.game || 'turbo-foot');
+      const wantGame = String(msg.game || 'pending');
       const settings = msg.settings && typeof msg.settings === 'object' ? msg.settings : {};
+      const known = PARTY_GAMES.has(wantGame) || wantGame === 'turbo-foot';
       const room = {
         code,
-        max: PARTY_GAMES.has(wantGame) ? 2 : max,
+        max: wantGame === 'turbo-foot' ? max : 2,
         started: false,
         hostId: id,
         players: [player],
-        game: wantGame,
+        game: known ? wantGame : 'pending',
         settings,
       };
       rooms.set(code, room);
@@ -502,7 +503,12 @@ wss.on('connection', (ws) => {
         send(ws, { type: 'error', text: 'Jeu non supporté en salon.' });
         return;
       }
+      if (PARTY_GAMES.has(game) && room.players.length > 2) {
+        send(ws, { type: 'error', text: 'Trop de joueurs pour ce jeu (max 2).' });
+        return;
+      }
       room.game = game;
+      room.max = game === 'turbo-foot' ? (+room.settings?.max === 4 ? 4 : 2) : 2;
       for (const p of room.players) p.ready = p.id === room.hostId ? true : false;
       if (ws.hubId) setPresence(ws, { status: 'lobby', roomCode: room.code, game });
       broadcast(room, { type: 'lobby', lobby: lobbyOf(room) });
@@ -527,7 +533,7 @@ wss.on('connection', (ws) => {
       const isBoard = PARTY_GAMES.has(room.game);
       const isTurbo = room.game === 'turbo-foot';
       if (!isBoard && !isTurbo) {
-        send(ws, { type: 'error', text: 'Jeu non supporté en salon.' });
+        send(ws, { type: 'error', text: 'Choisis un jeu avant de lancer.' });
         return;
       }
       if (isBoard && room.players.length < 2) {

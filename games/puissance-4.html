@@ -3,29 +3,93 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a1630">
+<meta name="theme-color" content="#071428">
 <title>Puissance 4</title>
 <style>
-html,body{height:100%;margin:0;background:#0a1630;color:#e8eefc;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;user-select:none;padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom));box-sizing:border-box}
-.hub{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;font:700 13px system-ui;color:#fff;text-decoration:none;background:#132247;padding:8px 12px;border-radius:10px;z-index:5}
-h1{margin:0;letter-spacing:.04em}
-#status{min-height:1.4em;font-weight:700;text-align:center}
-.board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1.5vw,8px);background:#1d4ed8;padding:clamp(10px,3vw,14px);border-radius:18px;width:min(92vw,420px);box-shadow:0 16px 40px #0007}
-.cell{aspect-ratio:1;border-radius:50%;background:#0b1f4a;cursor:pointer;border:0;padding:0;min-height:36px}
-.cell.r{background:#ef4444}.cell.y{background:#fbbf24}
+:root{
+  --bg:#071428; --panel:#0d1c38; --frame:#1e56d8; --hole:#071833;
+  --red:#ef4444; --red2:#b91c1c; --yellow:#fbbf24; --yellow2:#d97706;
+  --text:#eef3ff; --muted:#9bb0d0;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:
+  radial-gradient(ellipse 70% 50% at 50% -10%,#1a3a7a55,transparent 60%),
+  linear-gradient(180deg,#0a1730,#07101f 70%);
+  color:var(--text);font-family:system-ui,sans-serif;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;user-select:none;padding:14px;padding-top:max(14px,env(safe-area-inset-top));
+  padding-bottom:max(14px,env(safe-area-inset-bottom));
+}
+.hub{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;z-index:5;
+  font:700 13px system-ui;color:#fff;text-decoration:none;background:#132247;padding:8px 12px;border-radius:10px}
+.wrap{width:min(92vw,440px);display:grid;gap:12px}
+h1{margin:0;text-align:center;font-size:clamp(28px,7vw,36px);letter-spacing:.06em}
+.you{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(255,255,255,.08);font-weight:800;
+}
+.you .chip{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 -3px 0 #0004,0 2px 6px #0005}
+.turn{
+  display:flex;align-items:center;justify-content:center;gap:12px;min-height:54px;
+  padding:12px 16px;border-radius:16px;font-weight:900;font-size:clamp(15px,4vw,18px);
+  background:rgba(8,16,32,.85);border:1px solid rgba(255,255,255,.1);
+  transition:background .2s,border-color .2s,box-shadow .2s;
+}
+.turn.red{background:linear-gradient(180deg,#5a1a1acc,#2a0e14cc);border-color:#ef444466;box-shadow:0 0 24px #ef444433}
+.turn.yellow{background:linear-gradient(180deg,#5a4810cc,#2a2208cc);border-color:#fbbf2466;box-shadow:0 0 24px #fbbf2433}
+.turn .disc{width:28px;height:28px;border-radius:50%;flex-shrink:0;
+  box-shadow:inset 0 -4px 0 #0004,inset 0 3px 0 #fff3,0 4px 10px #0006}
+.turn.red .disc{background:radial-gradient(circle at 35% 30%,#ff7a7a,var(--red) 55%,var(--red2))}
+.turn.yellow .disc{background:radial-gradient(circle at 35% 30%,#ffe08a,var(--yellow) 55%,var(--yellow2))}
+.frame{
+  background:linear-gradient(180deg,#2b6ef0,#1746b8);
+  padding:14px 12px 18px;border-radius:22px;
+  box-shadow:0 18px 40px #0008, inset 0 1px 0 #ffffff33;
+}
+.preview{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1.5vw,8px);margin-bottom:10px;min-height:28px}
+.preview span{display:grid;place-items:center}
+.preview i{width:18px;height:18px;border-radius:50%;opacity:0;transform:translateY(-4px);transition:.12s}
+.preview.on i{opacity:.9;transform:none}
+.preview.red i{background:radial-gradient(circle at 35% 30%,#ff7a7a,var(--red))}
+.preview.yellow i{background:radial-gradient(circle at 35% 30%,#ffe08a,var(--yellow))}
+.board{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(4px,1.5vw,8px)}
+.cell{
+  aspect-ratio:1;border-radius:50%;border:0;padding:0;cursor:pointer;
+  background:radial-gradient(circle at 50% 45%,#0a2048,var(--hole));
+  box-shadow:inset 0 6px 10px #0008, inset 0 -2px 0 #ffffff10;
+  position:relative;overflow:hidden;min-height:34px;touch-action:manipulation;
+}
+.cell::after{content:"";position:absolute;inset:14%;border-radius:50%;opacity:0;
+  box-shadow:inset 0 -5px 0 #0004,inset 0 3px 0 #fff3,0 4px 8px #0005;transform:translateY(-120%);
+  transition:transform .22s cubic-bezier(.2,.9,.2,1.2)}
+.cell.r::after{opacity:1;transform:none;background:radial-gradient(circle at 35% 28%,#ff8f8f,var(--red) 52%,var(--red2))}
+.cell.y::after{opacity:1;transform:none;background:radial-gradient(circle at 35% 28%,#ffe39a,var(--yellow) 52%,var(--yellow2))}
+.cell.last{outline:2px solid #fff8;outline-offset:1px}
+.cell:disabled{cursor:default}
 .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-button.act{font:inherit;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;font-weight:800;background:#fbbf24;color:#111;min-height:44px}
+button.act{font:inherit;border:0;border-radius:12px;padding:12px 16px;cursor:pointer;font-weight:800;background:var(--yellow);color:#111;min-height:44px}
 button.ghost{background:#24345f;color:#fff}
+@media(max-width:420px){
+  .frame{padding:10px 8px 14px;border-radius:18px}
+  .turn{font-size:15px;min-height:48px}
+}
 </style>
 </head>
 <body>
-<a class="hub" href="../index.html?game=puissance-4">⬅ Lanceur</a>
-<h1>Puissance 4</h1>
-<div id="status">À toi · rouge</div>
-<div class="board" id="board"></div>
-<div class="actions">
-  <button class="act" id="restart">Nouvelle partie</button>
-  <button class="act ghost" id="modeBtn">Mode : IA</button>
+<a class="hub" href="../index.html">⬅ Lanceur</a>
+<div class="wrap">
+  <h1>Puissance 4</h1>
+  <div class="you" id="youBox">Mode solo</div>
+  <div class="turn red" id="status"><span class="disc"></span><span id="statusText">À toi — Rouge</span></div>
+  <div class="frame">
+    <div class="preview" id="preview"></div>
+    <div class="board" id="board"></div>
+  </div>
+  <div class="actions">
+    <button class="act" id="restart">Nouvelle partie</button>
+    <button class="act ghost" id="modeBtn">Mode : IA</button>
+  </div>
 </div>
 <script src="party-net.js"></script>
 <script>
@@ -34,34 +98,79 @@ const q=new URLSearchParams(location.search);
 const session=PartyNet.loadSession();
 const online=!!(q.get('code')&&q.get('id'))||!!(session&&session.game==='puissance-4');
 let mode=online?'online':(q.get('mode')==='hotseat'?'hotseat':'ai');
-let board,turn,over,lock;
-let net=null,mySlot=0,isHost=false;
+let board,turn,over,lock,lastCol=-1,hoverCol=-1;
+let net=null,mySlot=0,isHost=false,myColor=1;
 const $=id=>document.getElementById(id);
-function fresh(silent){
-  board=Array.from({length:ROWS},()=>Array(COLS).fill(0));
-  turn=1;over=false;lock=false;
-  statusLine();
-  render();
-  if(online&&isHost&&!silent) broadcastState();
-}
-function statusLine(){
-  if(over)return;
+
+function colorName(p){return p===1?'Rouge':'Jaune'}
+function colorClass(p){return p===1?'red':'yellow'}
+
+function updateYou(){
+  const box=$('youBox');
   if(mode==='online'){
-    const mine=mySlot===0?1:2;
-    $('status').textContent=turn===mine?'À toi':'Adversaire…';
+    box.innerHTML=`Tu joues <span class="chip" style="background:radial-gradient(circle at 35% 30%,#fff8,${myColor===1?'var(--red)':'var(--yellow)'})"></span> <b>${colorName(myColor)}</b>`;
     return;
   }
-  $('status').textContent=mode==='ai'?(turn===1?'À toi · rouge':'IA…'):(turn===1?'Joueur 1 · rouge':'Joueur 2 · jaune');
+  if(mode==='ai'){ box.textContent='Toi = Rouge · IA = Jaune'; return; }
+  box.textContent='2 joueurs sur cet appareil';
 }
+
+function statusLine(){
+  const el=$('status');
+  const text=$('statusText');
+  if(over){
+    el.className='turn '+(turn?colorClass(turn):'');
+    return;
+  }
+  if(mode==='online'){
+    const mine=turn===myColor;
+    el.className='turn '+colorClass(turn);
+    text.textContent=mine?`À toi — ${colorName(turn)}`:`Adversaire — ${colorName(turn)}`;
+    return;
+  }
+  if(mode==='ai'){
+    el.className='turn '+colorClass(turn);
+    text.textContent=turn===1?`À toi — Rouge`:`IA — Jaune`;
+    return;
+  }
+  el.className='turn '+colorClass(turn);
+  text.textContent=`Joueur ${turn} — ${colorName(turn)}`;
+}
+
+function fresh(silent){
+  board=Array.from({length:ROWS},()=>Array(COLS).fill(0));
+  turn=1;over=false;lock=false;lastCol=-1;hoverCol=-1;
+  updateYou();statusLine();render();
+  if(online&&isHost&&!silent) broadcastState();
+}
+
+function renderPreview(){
+  const prev=$('preview');prev.innerHTML='';
+  const show=hoverCol>=0&&!over&&(!online||turn===myColor)&&(mode!=='ai'||turn===1);
+  for(let c=0;c<COLS;c++){
+    const s=document.createElement('span');
+    s.className=(show&&c===hoverCol?('on '+colorClass(turn)):'');
+    s.innerHTML='<i></i>';
+    prev.appendChild(s);
+  }
+}
+
 function render(){
   const el=$('board');el.innerHTML='';
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
     const b=document.createElement('button');
-    b.className='cell'+(board[r][c]===1?' r':board[r][c]===2?' y':'');
+    const v=board[r][c];
+    b.type='button';
+    b.className='cell'+(v===1?' r':v===2?' y':'')+(lastCol===c&&v?' last':'');
+    b.disabled=!!over||(online&&turn!==myColor)||(mode==='ai'&&turn===2);
+    b.onmouseenter=()=>{hoverCol=c;renderPreview()};
+    b.onmouseleave=()=>{hoverCol=-1;renderPreview()};
     b.onclick=()=>play(c);
     el.appendChild(b);
   }
+  renderPreview();
 }
+
 function drop(col,p){
   for(let r=ROWS-1;r>=0;r--)if(!board[r][col]){board[r][col]=p;return r}
   return -1;
@@ -125,71 +234,113 @@ function aiMove(){
   }
   return choice;
 }
-function finish(msg){over=true;$('status').textContent=msg;render()}
+
+function finish(msg,winner){
+  over=true;
+  $('statusText').textContent=msg;
+  $('status').className='turn '+(winner?colorClass(winner):'');
+  render();
+}
+
+function applyState(p){
+  if(!p||!Array.isArray(p.board))return;
+  board=p.board.map(row=>row.slice());
+  turn=p.turn|0||1;
+  over=!!p.over;
+  lastCol=p.lastCol!=null?p.lastCol:-1;
+  if(over){
+    const msg=p.endText||$('statusText').textContent;
+    $('statusText').textContent=msg;
+    $('status').className='turn '+(p.winner?colorClass(p.winner):'');
+  } else statusLine();
+  render();
+}
+
+function broadcastState(last){
+  if(!net)return;
+  const payload={
+    t:'p4',board,turn,over,lastCol:last!=null?last:lastCol,
+    winner:over?(wins(1)?1:wins(2)?2:0):0,
+    endText:over?$('statusText').textContent:'',
+  };
+  if(isHost) net.send({type:'toAll',payload});
+  else net.send({type:'toHost',payload});
+}
+
 function applyCol(col,p,fromNet){
   if(over||board[0][col])return false;
   const row=drop(col,p);if(row<0)return false;
+  lastCol=col;
   render();
-  if(wins(p)){finish(p===1?'Rouge gagne !':'Jaune gagne !');return true}
-  if(full()){finish('Match nul');return true}
+  if(wins(p)){
+    finish(p===1?'Rouge gagne !':'Jaune gagne !',p);
+    if(!fromNet&&online) broadcastState(col);
+    return true;
+  }
+  if(full()){
+    finish('Match nul',0);
+    if(!fromNet&&online) broadcastState(col);
+    return true;
+  }
   turn=3-p;
   statusLine();
   if(!fromNet&&online) broadcastState(col);
   return true;
 }
+
 function play(col){
   if(over||lock)return;
   if(mode==='online'){
-    const mine=mySlot===0?1:2;
-    if(turn!==mine)return;
-    applyCol(col,mine,false);
+    if(turn!==myColor)return;
+    applyCol(col,myColor,false);
     return;
   }
   if(board[0][col])return;
-  const row=drop(col,turn);if(row<0)return;
-  render();
-  if(wins(turn))return finish(turn===1?'Rouge gagne !':'Jaune gagne !');
-  if(full())return finish('Match nul');
-  turn=3-turn;
+  const p=turn;
+  const row=drop(col,p);if(row<0)return;
+  lastCol=col;render();
+  if(wins(p))return finish(p===1?'Rouge gagne !':'Jaune gagne !',p);
+  if(full())return finish('Match nul',0);
+  turn=3-p;
   if(mode==='ai'&&turn===2){
-    $('status').textContent='IA réfléchit…';lock=true;
+    statusLine();lock=true;
     setTimeout(()=>{
-      const c=aiMove();drop(c,2);render();
-      if(wins(2))return finish('IA gagne !');
-      if(full())return finish('Match nul');
-      turn=1;lock=false;$('status').textContent='À toi · rouge';
-    },180);
+      const c=aiMove();drop(c,2);lastCol=c;render();
+      if(wins(2))return finish('IA gagne !',2);
+      if(full())return finish('Match nul',0);
+      turn=1;lock=false;statusLine();
+    },200);
   } else statusLine();
 }
-function broadcastState(lastCol){
-  if(!net)return;
-  const payload={t:'p4',board,turn,over,lastCol,status:$('status').textContent};
-  if(isHost) net.send({type:'toAll',payload});
-  else net.send({type:'toHost',payload});
-}
+
 function onNet(msg){
   if(msg.type==='from'&&msg.payload&&msg.payload.t==='p4'){
-    const p=msg.payload;
-    board=p.board;turn=p.turn;over=!!p.over;
-    $('status').textContent=p.status||'';
-    render();
-    if(isHost&&msg.from){ net.send({type:'toAll',payload:p}); }
+    applyState(msg.payload);
+    if(isHost&&msg.from) net.send({type:'toAll',payload:msg.payload});
   }
   if(msg.type==='from'&&msg.payload&&msg.payload.t==='need'&&isHost){
     broadcastState();
   }
   if(msg.type==='rejoined'){
-    mySlot=msg.slot;isHost=msg.id===msg.hostId||msg.slot===0;
+    mySlot=msg.slot|0;
+    isHost=msg.id===msg.hostId||mySlot===0;
+    myColor=mySlot===0?1:2;
+    updateYou();
     if(isHost){
       net.send({type:'started'});
-      setTimeout(()=>{fresh(true);broadcastState()},450);
+      setTimeout(()=>{fresh(true);broadcastState()},500);
     } else {
-      $('status').textContent='Connecté · en attente';
-      setTimeout(()=>net.send({type:'toHost',payload:{t:'need'}}),300);
+      $('statusText').textContent='Connecté…';
+      setTimeout(()=>net.send({type:'toHost',payload:{t:'need'}}),350);
     }
   }
-  if(msg.type==='error')$('status').textContent=msg.text;
+  if(msg.type==='lobby'&&isHost&&msg.lobby){
+    const others=(msg.lobby.players||[]).filter(p=>p.connected!==false&&p.slot!==mySlot);
+    if(others.length) broadcastState();
+  }
+  if(msg.type==='error')$('statusText').textContent=msg.text||'Erreur';
 }
+
 if(online){
   $('modeBtn').style.display='none';
   $('restart').style.display='none';
@@ -198,15 +349,13 @@ if(online){
   const id=q.get('id')||s.id;
   const name=q.get('pseudo')||s.name||'Joueur';
   isHost=(q.get('role')==='host')||(s.hostId&&s.id===s.hostId);
-  mySlot=s.slot!=null?s.slot:(isHost?0:1);
-  net=PartyNet.connectParty({
-    rejoin:true,code,id,name,
-    onMessage:onNet,
-  });
-  $('status').textContent='Connexion…';
-  board=Array.from({length:ROWS},()=>Array(COLS).fill(0));turn=1;render();
+  mySlot=s.slot!=null?+s.slot:(isHost?0:1);
+  myColor=mySlot===0?1:2;
+  net=PartyNet.connectParty({rejoin:true,code,id,name,onMessage:onNet});
+  board=Array.from({length:ROWS},()=>Array(COLS).fill(0));turn=1;over=false;
+  updateYou();$('statusText').textContent='Connexion…';render();
 } else {
-  $('restart').onclick=fresh;
+  $('restart').onclick=()=>fresh();
   $('modeBtn').onclick=()=>{
     mode=mode==='ai'?'hotseat':'ai';
     $('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');

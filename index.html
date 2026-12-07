@@ -138,8 +138,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
   .tile{aspect-ratio:16/11;border-radius:14px}
   .tile b{font-size:17px}
   .cta{min-height:48px}
-  #lobbyGamePick{grid-template-columns:1fr;gap:8px}
-  #lobbyGamePick button{min-height:44px;font-size:14px}
+  #lobbyGamePick{grid-template-columns:1fr 1fr;gap:8px}
+  #lobbyGamePick button{min-height:44px;font-size:13px}
   .codeBox .code{font-size:clamp(28px,10vw,40px);letter-spacing:.16em}
 }
 @media (max-width:520px){
@@ -272,8 +272,8 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 #lobbyPlayers .tag{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--muted)}
 #lobbyPlayers .tag.ok{color:var(--ok)}
 #lobbyPlayers .tag.wait{color:#ffb020}
-#lobbyGamePick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-#lobbyGamePick button{border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--text);border-radius:10px;padding:10px 6px;cursor:pointer;font-weight:800;font-size:12px}
+#lobbyGamePick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#lobbyGamePick button{border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--text);border-radius:10px;padding:12px 8px;cursor:pointer;font-weight:800;font-size:13px;min-height:44px}
 #lobbyGamePick button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent)}
 #lobbyActions{display:grid;gap:8px}
 #lobbyActions .cta{margin-top:0}
@@ -800,7 +800,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-let selectedId = params.get('game') || (GAMES.find(g => !g.disabled) || GAMES[0]).id;
+let selectedId = params.get('game') || null; /* pas de jeu choisi au départ */
 let mode = 'host';
 let garageTab = 'Voiture';
 let viewMode = 'play';
@@ -846,7 +846,21 @@ if (playerPseudo){
   $('editPseudo').value = playerPseudo;
 }
 
-function currentGame(){ return getGame(selectedId); }
+const HUB_GAME = {
+  id: null,
+  name: 'Arcade',
+  online: true,
+  settings: [],
+  tagline: 'Crée un salon, puis choisis le jeu',
+  blurb: 'Aucun jeu sélectionné — ouvre un salon et décide ensemble.',
+  cover: 'assets/covers/turbo-foot.svg?v=2',
+  accent: '#4ea1ff',
+  accent2: '#ff9a3c',
+  players: '2–4',
+  genre: 'Hub',
+};
+function currentGame(){ return selectedId ? getGame(selectedId) : HUB_GAME; }
+const LOBBY_GAMES = ['turbo-foot','puissance-4','echecs','dames'];
 
 const GAME_LABELS = Object.fromEntries(GAMES.map(g => [g.id, g.name]));
 const PARTY_BOARD = new Set(['puissance-4','echecs','dames']);
@@ -1171,16 +1185,37 @@ function renderPartyLobby(){
   $('joinPane').hidden = true;
   $('modeTabs').style.opacity = '0.45';
   $('roomCode').textContent = partyLobby.code || '----';
-  const game = partyLobby.game || currentGame().id;
+  const game = partyLobby.game || 'pending';
+  const pending = !game || game === 'pending';
   const board = PARTY_BOARD.has(game);
+  const turbo = game === 'turbo-foot';
   const host = isHostInLobby();
-  $('lobbyGamePick').hidden = true;
-  $('lobbyGamePick').innerHTML = '';
+  const pick = $('lobbyGamePick');
   const label = $('lobbyGameLabel');
-  label.hidden = false;
-  label.textContent = 'Jeu : ' + (GAME_LABELS[game] || game);
+  if (host){
+    pick.hidden = false;
+    label.hidden = true;
+    pick.innerHTML = LOBBY_GAMES.map(id => {
+      const g = getGame(id);
+      return `<button type="button" data-game="${id}" class="${id===game?'on':''}">${g.name}</button>`;
+    }).join('');
+    pick.onclick = (e) => {
+      const btn = e.target.closest('button[data-game]');
+      if (!btn || !hub) return;
+      hub.setGame(btn.dataset.game);
+      selectedId = btn.dataset.game;
+      renderGames();
+      renderFeature();
+      renderSettings();
+      syncLayout();
+    };
+  } else {
+    pick.hidden = true;
+    label.hidden = false;
+    label.textContent = pending ? 'En attente du choix de jeu…' : ('Jeu : ' + (GAME_LABELS[game] || game));
+  }
   const players = (partyLobby.lobby && partyLobby.lobby.players) || [];
-  const max = (partyLobby.lobby && partyLobby.lobby.max) || (board ? 2 : 2);
+  const max = (partyLobby.lobby && partyLobby.lobby.max) || 2;
   $('lobbyPlayers').innerHTML = players.map(p => {
     const you = p.id === partyLobby.playerId ? ' (toi)' : '';
     const tag = board
@@ -1193,7 +1228,11 @@ function renderPartyLobby(){
   const readyBtn = $('btnReady');
   if (host){
     startBtn.hidden = false;
-    if (board){
+    if (pending){
+      startBtn.disabled = true;
+      startBtn.textContent = 'Choisis un jeu';
+      readyBtn.hidden = true;
+    } else if (board){
       startBtn.disabled = players.length < 2 || players.some(p => p.id !== partyLobby.hostId && !p.ready);
       startBtn.textContent = 'Lancer la partie';
       readyBtn.hidden = true;
@@ -1356,17 +1395,18 @@ function openRewards(section){
 function syncLayout(){
   const g = currentGame();
   const isTurbo = g.id === 'turbo-foot';
-  const online = !!g.online;
+  const noGame = !selectedId;
+  const online = noGame || !!g.online;
   const isBoard = PARTY_BOARD.has(g.id);
   $('main').classList.toggle('turbo', isTurbo);
   $('hero').classList.toggle('hide', isTurbo);
   $('turboShop').classList.toggle('hide', !isTurbo);
-  $('partyTitle').textContent = online ? 'Match' : 'Solo';
+  $('partyTitle').textContent = online ? 'Salon' : 'Solo';
   $('modeTabs').classList.toggle('show', online && !partyLobby);
   $('tabJoin').disabled = !online;
   if (!online && mode !== 'host'){ mode = 'host'; }
   $('btnHost').textContent = online ? 'Créer un salon' : 'Jouer';
-  $('btnSolo').hidden = !isBoard || !!partyLobby;
+  $('btnSolo').hidden = !isBoard || !!partyLobby || noGame;
   applyModeUI();
   let hint = $('partyHint');
   if (!hint){
@@ -1376,10 +1416,12 @@ function syncLayout(){
     $('partyPanel').querySelector('.panel-body').appendChild(hint);
   }
   hint.textContent = partyLobby
-    ? 'Le code s’affiche ici — partage-le, puis lance quand tout le monde est là.'
-    : (isBoard
-      ? 'Même salon que Turbo Foot : le code reste dans Arcade.'
-      : (online ? 'Crée un salon ou entre le code d’un ami.' : 'Partie solo sur cet appareil.'));
+    ? (isHostInLobby()
+      ? 'Partage le code, choisis le jeu, puis lance.'
+      : 'Quand l’hôte a choisi le jeu, mets-toi prêt.')
+    : (online
+      ? 'Crée un salon d’abord — le jeu se choisit ensuite.'
+      : 'Partie solo sur cet appareil.');
   if (isTurbo){
     closeTurboCustomize();
     turboProgress = TurboMeta.loadProgress();
@@ -1412,12 +1454,16 @@ function applyModeUI(){
 
 function renderFeature(){
   const g = currentGame();
-  $('bg').style.backgroundImage = `url("${g.cover}")`;
-  $('title').textContent = g.name;
-  $('blurb').textContent = g.tagline || g.blurb || '';
-  $('meta').innerHTML = `
+  if (g.cover) $('bg').style.backgroundImage = `url("${g.cover}")`;
+  else $('bg').style.backgroundImage = '';
+  $('title').textContent = selectedId ? g.name : 'Arcade Hub';
+  $('blurb').textContent = selectedId ? (g.tagline || g.blurb || '') : 'Crée un salon, invite un ami, puis choisis le jeu.';
+  $('meta').innerHTML = selectedId ? `
     <span class="pill soft">${g.online ? 'En ligne' : 'Solo'}</span>
     <span class="pill soft">${g.players || '—'} j.</span>
+  ` : `
+    <span class="pill soft">Salon</span>
+    <span class="pill soft">Multi-jeux</span>
   `;
   $('libCount').textContent = `${GAMES.length} jeux`;
   document.documentElement.style.setProperty('--accent', g.accent || '#4c9bff');
@@ -1427,9 +1473,19 @@ function renderFeature(){
 function selectGame(id){
   const g = getGame(id);
   if (g.disabled){ setStatus('Ce jeu arrive bientôt.', true); return; }
-  if (partyLobby && partyLobby.game !== id && !PARTY_BOARD.has(id)){
-    if (hub) hub.leaveRoom();
-    clearPartyLobby();
+  if (partyLobby && isHostInLobby() && LOBBY_GAMES.includes(id)){
+    hub.setGame(id);
+    selectedId = id;
+    rememberSettings();
+    renderGames();
+    renderFeature();
+    renderSettings();
+    syncLayout();
+    setStatus('Jeu du salon : ' + g.name);
+    return;
+  }
+  if (partyLobby && partyLobby.game && partyLobby.game !== id && partyLobby.game !== 'pending'){
+    /* rester dans le salon : la sélection ne fait que prévisualiser en solo plus tard */
   }
   rememberSettings();
   selectedId = id;
@@ -1462,6 +1518,7 @@ function renderGames(){
 
 function rememberSettings(){
   const g = currentGame();
+  if (!g.id) return;
   if (!settingValues[g.id]) settingValues[g.id] = {};
   for (const s of (g.settings || [])){
     const el = $('set_' + s.key);
@@ -1473,6 +1530,10 @@ function renderSettings(){
   const g = currentGame();
   const box = $('settings');
   box.innerHTML = '';
+  if (!selectedId){
+    box.innerHTML = '<p class="hint">Crée un salon, puis choisis Turbo Foot, Puissance 4, Échecs ou Dames.</p>';
+    return;
+  }
   const saved = settingValues[g.id] || {};
   if (!g.settings || !g.settings.length){
     box.innerHTML = '<p class="hint">Aucun réglage — lance directement.</p>';
@@ -1536,7 +1597,7 @@ function setMode(next){
 
 $('tabHost').onclick = () => setMode('host');
 $('tabJoin').onclick = () => {
-  if (!currentGame().online){ setStatus('Ce jeu est solo — pas de salon à rejoindre.', true); return; }
+  if (selectedId && !currentGame().online){ setStatus('Ce jeu est solo — pas de salon à rejoindre.', true); return; }
   setMode('join');
 };
 
@@ -1552,8 +1613,8 @@ function trackLaunch(g, extra){
 
 $('btnHost').onclick = () => {
   const g = currentGame();
-  if (g.disabled || !g.file){ setStatus('Choisis un jeu disponible.', true); return; }
-  if (!g.online){
+  if (selectedId && g.disabled){ setStatus('Choisis un jeu disponible.', true); return; }
+  if (selectedId && !g.online){
     try {
       trackLaunch(g, {});
       location.href = buildGameUrl({});
@@ -1567,21 +1628,18 @@ $('btnHost').onclick = () => {
   }
   try {
     rememberSettings();
-    const settings = readSettings();
-    trackLaunch(g, { host:'1' });
+    const settings = selectedId ? readSettings() : {};
+    if (selectedId) trackLaunch(g, { host:'1' });
     setStatus('Création du salon…');
     hub.createRoom({
-      game: g.id,
-      max: +(settings.max || 2) === 4 ? 4 : 2,
+      game: 'pending',
+      max: 2,
       settings,
     });
   } catch(e){ setStatus(e.message || 'Impossible de créer le salon.', true); }
 };
 
 $('btnJoin').onclick = () => {
-  const g = currentGame();
-  if (g.disabled || !g.file){ setStatus('Choisis un jeu disponible.', true); return; }
-  if (!g.online){ setStatus('Ce jeu est solo — pas de code de partie.', true); return; }
   const code = ($('joinCode').value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0, 4);
   if (code.length !== 4){ setStatus('Le code doit faire 4 caractères.', true); return; }
   if (!hub || !hub.connected){
@@ -1590,7 +1648,6 @@ $('btnJoin').onclick = () => {
     return;
   }
   try {
-    trackLaunch(g, {});
     setStatus('Connexion au salon…');
     hub.joinRoom(code);
   } catch(e){ setStatus(e.message || 'Impossible de rejoindre.', true); }
