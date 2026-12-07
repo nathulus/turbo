@@ -41,28 +41,9 @@ button:disabled{opacity:.4;cursor:not-allowed}
 @keyframes bgFade{from{opacity:.55;transform:scale(1.03)}to{opacity:1;transform:none}}
 
 .ui{
-  position:relative;z-index:1;width:min(1240px,100%);margin:0 auto;
-  padding:18px clamp(16px,3vw,28px) 22px;display:grid;
-  grid-template-rows:auto auto minmax(0,1fr) auto;gap:14px;min-height:100dvh;
-}
-
-.howto{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
-  padding:10px 12px;border:1px solid var(--line);border-radius:12px;
-  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 14%,transparent),rgba(0,0,0,.25));
-}
-.howto-item{
-  display:flex;align-items:center;gap:10px;min-width:0;
-  font-size:13px;font-weight:700;color:#d7e3ff;
-}
-.howto-item b{
-  flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
-  background:color-mix(in srgb,var(--accent) 80%,#fff);color:#041018;font-size:12px;
-}
-.howto-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:700px){
-  .howto{grid-template-columns:1fr}
-  .howto-item span{white-space:normal}
+  position:relative;z-index:1;width:min(1200px,100%);margin:0 auto;
+  padding:18px clamp(16px,3vw,28px) 20px;display:grid;
+  grid-template-rows:auto minmax(0,1fr) auto;gap:16px;min-height:100dvh;
 }
 
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -94,7 +75,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   .main,.main.turbo{grid-template-columns:1fr}
 }
 
-.hero{display:flex;flex-direction:column;justify-content:flex-end;gap:14px;min-width:0;padding:10px 4px 4px;animation:rise .45s ease both}
+.hero{display:flex;flex-direction:column;justify-content:flex-end;gap:10px;min-width:0;padding:8px 4px}
 .meta{display:flex;flex-wrap:wrap;gap:8px}
 .pill{
   padding:5px 10px;border-radius:999px;font-weight:700;font-size:11px;letter-spacing:.08em;
@@ -103,40 +84,18 @@ button:disabled{opacity:.4;cursor:not-allowed}
 }
 .pill.soft{border-color:var(--line);background:var(--soft);color:var(--muted)}
 .hero h1{
-  font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(32px,5.2vw,58px);
+  font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(30px,5vw,52px);
   line-height:.96;letter-spacing:.02em;text-transform:uppercase;text-shadow:0 10px 28px #000a;
 }
-.hero p{max-width:40ch;color:#d5deef;font-size:clamp(15px,1.6vw,17px);font-weight:600;line-height:1.45}
-.hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:2px}
-.hero-actions .cta{width:auto;min-width:180px;padding:12px 18px}
-.hero-note{font-size:12px;color:var(--muted);font-weight:600;max-width:28ch;line-height:1.35}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero p{max-width:38ch;color:#d5deef;font-size:clamp(15px,1.5vw,17px);font-weight:600;line-height:1.4}
 
 .panel{
   background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
-  backdrop-filter:blur(18px);padding:16px;display:flex;flex-direction:column;gap:14px;
-  box-shadow:0 16px 40px #0006;max-height:min(78dvh,820px);overflow:auto;
-  animation:rise .5s ease .05s both;
-  border-top:3px solid color-mix(in srgb,var(--accent) 75%,transparent);
+  backdrop-filter:blur(16px);padding:16px;display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 14px 36px #0006;max-height:min(78dvh,820px);overflow:auto;
 }
-.panel-head{display:grid;gap:4px}
-.panel h2{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.panel .panel-title{
-  font-family:Orbitron,sans-serif;font-size:18px;letter-spacing:.04em;text-transform:uppercase;font-weight:800;
-}
-.panel-body{display:flex;flex-direction:column;gap:14px}
-.flow-step{
-  display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);
-}
-.flow-step .step-label{
-  display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.1em;
-  text-transform:uppercase;color:var(--muted);
-}
-.flow-step .step-num{
-  width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
-  background:color-mix(in srgb,var(--accent) 22%,transparent);color:#dce9ff;font-size:11px;
-}
-.flow-step .step-help{font-size:12px;color:var(--muted);font-weight:600;line-height:1.35}
+.panel h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
+.panel-body{display:flex;flex-direction:column;gap:12px}
 
 label{display:grid;gap:6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 input,select{
@@ -155,7 +114,7 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 .tabs button:hover{color:var(--text);background:rgba(255,255,255,.04)}
 .tabs button.on{
   background:color-mix(in srgb,var(--accent) 88%,#fff);
-  color:#041018;box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 25%,transparent);
+  color:#041018;
 }
 
 .cta{
@@ -165,11 +124,6 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
   box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 24%,transparent);
 }
 .cta:hover{filter:brightness(1.04);transform:translateY(-1px)}
-.cta.secondary{
-  color:var(--text);background:rgba(255,255,255,.05);border:1px solid var(--line);box-shadow:none;
-  font-family:Rajdhani,sans-serif;letter-spacing:.06em;
-}
-.cta.secondary:hover{background:rgba(255,255,255,.08);filter:none}
 
 .shop-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px}
 .shop-head h1{
@@ -216,21 +170,13 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 .section{display:grid;gap:10px;margin-top:4px}
 .section > h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 
-.hint{font-size:13px;color:var(--muted);line-height:1.4;font-weight:600}
-.status{min-height:1.15em;font-size:13px;font-weight:700;color:var(--ok)}
+.hint{font-size:13px;color:var(--muted);line-height:1.35;font-weight:600}
+.status{min-height:1.1em;font-size:13px;font-weight:700;color:var(--ok)}
 .status.err{color:#ff7a7a}
 .codeBox{display:none;padding:12px;border-radius:12px;border:1px dashed var(--line);text-align:center;background:rgba(0,0,0,.3)}
 .codeBox .code{font-family:Orbitron,sans-serif;font-size:28px;letter-spacing:.24em;color:var(--accent);margin-top:4px}
-.social-callout{
-  display:grid;gap:8px;padding:12px;border-radius:12px;
-  border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));
-  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,transparent),rgba(0,0,0,.18));
-}
-.social-callout strong{font-size:13px;font-weight:800;letter-spacing:.02em}
-.social-callout p{font-size:12px;color:var(--muted);font-weight:600;line-height:1.35}
-.social-callout .cta{padding:10px;font-size:12px;box-shadow:none}
 
-.library{display:grid;gap:12px;padding-top:2px}
+.library{display:grid;gap:10px}
 .library-head{display:flex;align-items:end;justify-content:space-between;gap:10px}
 .library-head span{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .library-head em{font-style:normal;color:var(--muted);font-size:12px;font-weight:600}
@@ -382,36 +328,26 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
   <div class="bg" id="bg"></div>
   <div class="ui">
     <header class="top">
-      <div class="brand"><em>Arcade</em> Hub<small>Lanceur multijoueur</small></div>
+      <div class="brand"><em>Arcade</em> Hub<small>Multijoueur</small></div>
       <div class="top-actions">
         <div class="chip me-chip hide" id="meChip"><i></i> <span id="meName">—</span></div>
-        <button type="button" class="btn-players" id="btnPlayers" title="Voir qui est en ligne">
-          En ligne <span class="count" id="onlineCount">0</span>
+        <button type="button" class="btn-players" id="btnPlayers" title="Joueurs en ligne">
+          Joueurs <span class="count" id="onlineCount">0</span>
         </button>
       </div>
     </header>
-
-    <div class="howto" id="howto">
-      <div class="howto-item"><b>1</b><span>Choisis un jeu</span></div>
-      <div class="howto-item"><b>2</b><span>Crée ou rejoins</span></div>
-      <div class="howto-item"><b>3</b><span>Invite via En ligne</span></div>
-    </div>
 
     <div class="main" id="main">
       <section class="hero" id="hero">
         <div class="meta" id="meta"></div>
         <h1 id="title">—</h1>
-        <p id="blurb">Choisis un jeu dans ta bibliothèque.</p>
-        <div class="hero-actions">
-          <button type="button" class="cta" id="heroPlay">Lancer</button>
-          <p class="hero-note" id="heroNote">Utilise le panneau à droite pour créer ou rejoindre une partie.</p>
-        </div>
+        <p id="blurb">Choisis un jeu.</p>
       </section>
 
       <aside class="panel hide" id="turboShop">
         <div class="shop-head">
           <div>
-            <h2>Personnalisation</h2>
+            <h2>Turbo Foot</h2>
             <h1>Garage</h1>
           </div>
           <div class="shop-stats" id="shopStats"></div>
@@ -428,61 +364,42 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
       </aside>
 
       <aside class="panel" id="partyPanel">
-        <div class="panel-head">
-          <h2 id="partyEyebrow">Lancer une partie</h2>
-          <div class="panel-title" id="partyTitle">Partie</div>
-        </div>
+        <h2 id="partyTitle">Jouer</h2>
         <div class="panel-body">
-          <div class="flow-step" id="pseudoWrap">
-            <div class="step-label"><span class="step-num">1</span> Ton pseudo</div>
-            <label>Affiché aux autres joueurs
-              <input id="pseudo" maxlength="12" placeholder="Ex. Alex" autocomplete="username">
+          <label id="pseudoWrap">Pseudo
+            <input id="pseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username">
+          </label>
+
+          <div class="tabs" id="modeTabs">
+            <button type="button" class="on" id="tabHost">Créer</button>
+            <button type="button" id="tabJoin">Code</button>
+          </div>
+
+          <div id="hostPane">
+            <div id="settings"></div>
+            <button class="cta" id="btnHost" type="button">Jouer</button>
+          </div>
+
+          <div id="joinPane" hidden>
+            <label>Code
+              <input id="joinCode" maxlength="4" placeholder="ABCD" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.18em;text-align:center;font-weight:800">
             </label>
+            <button class="cta" id="btnJoin" type="button">Rejoindre</button>
           </div>
 
-          <div class="flow-step" id="modeStep">
-            <div class="step-label"><span class="step-num">2</span> Mode</div>
-            <div class="tabs" id="modeTabs">
-              <button type="button" class="on" id="tabHost">Créer</button>
-              <button type="button" id="tabJoin">Rejoindre</button>
-            </div>
-            <p class="step-help" id="modeHelp">Crée un salon, puis partage le code ou invite depuis En ligne.</p>
-          </div>
-
-          <div class="flow-step" id="actionStep">
-            <div class="step-label"><span class="step-num">3</span> Action</div>
-            <div id="hostPane">
-              <div id="settings"></div>
-              <button class="cta" id="btnHost" type="button">Créer le salon</button>
-              <div class="codeBox" id="codeBox">
-                <div class="hint">Code à partager</div>
-                <div class="code" id="roomCode">----</div>
-              </div>
-            </div>
-
-            <div id="joinPane" hidden>
-              <label>Code à 4 caractères
-                <input id="joinCode" maxlength="4" placeholder="ABCD" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.18em;text-align:center;font-weight:800">
-              </label>
-              <button class="cta" id="btnJoin" type="button">Rejoindre la partie</button>
-            </div>
-          </div>
-
-          <div class="social-callout" id="socialCallout">
-            <strong>Jouer avec des amis</strong>
-            <p>Ouvre <b>En ligne</b> pour inviter quelqu’un ou rejoindre son salon s’il accepte.</p>
-            <button type="button" class="cta secondary" id="btnOpenPlayers">Voir les joueurs</button>
+          <div class="codeBox" id="codeBox">
+            <div class="hint">Code</div>
+            <div class="code" id="roomCode">----</div>
           </div>
 
           <div class="status" id="status"></div>
-          <p class="hint" id="gameHint"></p>
         </div>
       </aside>
     </div>
 
     <section class="library">
       <div class="library-head">
-        <span>Choisir un jeu</span>
+        <span>Jeux</span>
         <em id="libCount"></em>
       </div>
       <div class="rail" id="gameList"></div>
@@ -507,8 +424,8 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
 <aside class="players-drawer" id="playersDrawer" aria-hidden="true">
   <div class="players-head">
     <div>
-      <h2>En ligne</h2>
-      <p class="sub" id="playersHint">Invite ou rejoins un salon</p>
+      <h2>Joueurs</h2>
+      <p class="sub" id="playersHint">Disponibles</p>
     </div>
     <button type="button" class="btn-icon" id="playersClose" aria-label="Fermer">×</button>
   </div>
@@ -841,14 +758,6 @@ function togglePlayersPanel(){
   else openPlayers();
 }
 $('btnPlayers').onclick = togglePlayersPanel;
-$('btnOpenPlayers').onclick = () => {
-  if (playersOpen) return;
-  togglePlayersPanel();
-};
-$('heroPlay').onclick = () => {
-  if (mode === 'join' && currentGame().online) $('btnJoin').click();
-  else $('btnHost').click();
-};
 $('playersClose').onclick = closePlayers;
 $('playersBackdrop').onclick = closePlayers;
 closePlayers();
@@ -877,19 +786,12 @@ function syncLayout(){
   $('main').classList.toggle('turbo', isTurbo);
   $('hero').classList.toggle('hide', isTurbo);
   $('turboShop').classList.toggle('hide', !isTurbo);
-  $('partyEyebrow').textContent = online ? 'Multijoueur' : 'Partie solo';
-  $('partyTitle').textContent = online ? (isTurbo ? 'Salon Turbo' : 'Salon') : 'Lancer';
+  $('partyTitle').textContent = online ? 'Partie' : 'Jouer';
   $('modeTabs').classList.toggle('show', online);
-  $('modeStep').classList.toggle('hide', !online);
   $('tabJoin').disabled = !online;
   if (!online && mode !== 'host'){ mode = 'host'; }
-  $('btnHost').textContent = online ? 'Créer le salon' : 'Lancer le jeu';
-  $('heroPlay').textContent = online ? (mode === 'join' ? 'Rejoindre' : 'Créer le salon') : 'Lancer';
-  $('heroNote').textContent = online
-    ? 'Ou invite un ami via En ligne — plus simple qu’un code.'
-    : 'Jeu solo : un clic suffit pour commencer.';
+  $('btnHost').textContent = online ? 'Créer' : 'Jouer';
   $('pseudoWrap').classList.toggle('hide', !online);
-  $('socialCallout').classList.toggle('hide', !online);
   applyModeUI();
   if (isTurbo){
     turboProgress = TurboMeta.loadProgress();
@@ -910,29 +812,18 @@ function applyModeUI(){
   $('hostPane').hidden = mode !== 'host';
   $('joinPane').hidden = mode !== 'join';
   $('codeBox').style.display = 'none';
-  const online = !!currentGame().online;
-  if (online){
-    $('modeHelp').textContent = mode === 'join'
-      ? 'Entre le code reçu, ou demande à rejoindre via En ligne.'
-      : 'Crée un salon, puis partage le code ou invite depuis En ligne.';
-    $('heroPlay').textContent = mode === 'join' ? 'Rejoindre' : 'Créer le salon';
-  }
 }
 
 function renderFeature(){
   const g = currentGame();
   $('bg').style.backgroundImage = `url("${g.cover}")`;
   $('title').textContent = g.name;
-  $('blurb').textContent = g.blurb || g.tagline;
+  $('blurb').textContent = g.tagline || g.blurb || '';
   $('meta').innerHTML = `
-    <span class="pill">${g.genre || 'Jeu'}</span>
-    <span class="pill soft">${g.online ? 'Multijoueur' : 'Solo'}</span>
-    <span class="pill soft">${g.players || '—'} joueur(s)</span>
+    <span class="pill soft">${g.online ? 'En ligne' : 'Solo'}</span>
+    <span class="pill soft">${g.players || '—'} j.</span>
   `;
-  $('gameHint').textContent = g.disabled
-    ? 'Jeu indisponible pour le moment.'
-    : (g.online ? 'Astuce : le bouton En ligne sert à inviter sans code.' : g.tagline);
-  $('libCount').textContent = `${GAMES.length} jeux disponibles`;
+  $('libCount').textContent = `${GAMES.length} jeux`;
   document.documentElement.style.setProperty('--accent', g.accent || '#4c9bff');
   document.documentElement.style.setProperty('--accent2', g.accent2 || '#ff9a3c');
 }
@@ -1044,10 +935,6 @@ function setMode(next){
   applyModeUI();
   renderSettings();
   setStatus('');
-  const online = !!currentGame().online;
-  $('heroPlay').textContent = online
-    ? (mode === 'join' ? 'Rejoindre' : 'Créer le salon')
-    : 'Lancer';
 }
 
 $('tabHost').onclick = () => setMode('host');
