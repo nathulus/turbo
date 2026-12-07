@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dames</title>
+<style>
+html,body{height:100%;margin:0;background:#1c120c;color:#f5ebe0;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;user-select:none}
+.hub{position:fixed;top:12px;left:12px;font:700 13px system-ui;color:#fff;text-decoration:none;background:#2c1c12;padding:8px 12px;border-radius:10px}
+h1{margin:0}
+#status{font-weight:700;min-height:1.3em}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:min(92vw,480px);border-radius:10px;overflow:hidden;box-shadow:0 12px 30px #0008}
+.sq{aspect-ratio:1;display:grid;place-items:center;cursor:pointer}
+.sq.light{background:#c9a27a}.sq.dark{background:#4a2f1c}
+.sq.sel{outline:3px solid #ffe08a;outline-offset:-3px}
+.sq.move{box-shadow:inset 0 0 0 999px #6db36a55}
+.piece{width:68%;height:68%;border-radius:50%;box-shadow:0 4px 10px #0007}
+.piece.w{background:radial-gradient(circle at 35% 30%,#fff,#cfcfcf)}
+.piece.b{background:radial-gradient(circle at 35% 30%,#555,#171717)}
+.piece.king::after{content:"♛";display:grid;place-items:center;height:100%;font-size:1.1em;color:#e8c44a}
+.actions{display:flex;gap:8px}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:800;background:#e8c44a;color:#221}
+button.ghost{background:#3a2a1c;color:#fff}
+</style>
+</head>
+<body>
+<a class="hub" href="../index.html?game=dames">⬅ Lanceur</a>
+<h1>Dames</h1>
+<div id="status">Blancs à jouer</div>
+<div class="board" id="board"></div>
+<div class="actions">
+  <button id="restart">Nouvelle partie</button>
+  <button class="ghost" id="modeBtn">Mode : IA</button>
+</div>
+<script>
+const q=new URLSearchParams(location.search);
+let mode=q.get('mode')==='hotseat'?'hotseat':'ai';
+let board,turn,sel,moves,over;
+const $=id=>document.getElementById(id);
+function fresh(){
+  board=Array.from({length:8},(_,r)=>Array.from({length:8},(_,c)=>{
+    if((r+c)%2===0)return null;
+    if(r<3)return {side:'b',king:false};
+    if(r>4)return {side:'w',king:false};
+    return null;
+  }));
+  turn='w';sel=null;moves=[];over='';render();
+}
+function dirs(p){return p.king?[[1,1],[1,-1],[-1,1],[-1,-1]]:p.side==='w'?[[-1,1],[-1,-1]]:[[1,1],[1,-1]]}
+function inB(r,c){return r>=0&&c>=0&&r<8&&c<8}
+function capturesFrom(r,c,p,b=board){
+  const out=[];
+  for(const [dr,dc] of dirs(p)){
+    const mr=r+dr,mc=c+dc,lr=r+2*dr,lc=c+2*dc;
+    if(!inB(lr,lc)||b[lr][lc])continue;
+    const mid=b[mr][mc];
+    if(mid&&mid.side!==p.side)out.push({r:lr,c:lc,cap:[mr,mc]});
+  }
+  return out;
+}
+function simpleFrom(r,c,p,b=board){
+  const out=[];
+  for(const [dr,dc] of dirs(p)){
+    const nr=r+dr,nc=c+dc;
+    if(inB(nr,nc)&&!b[nr][nc])out.push({r:nr,c:nc,cap:null});
+  }
+  return out;
+}
+function allMoves(side,b=board){
+  const caps=[],soft=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=b[r][c];if(!p||p.side!==side)continue;
+    const cap=capturesFrom(r,c,p,b);const sim=simpleFrom(r,c,p,b);
+    for(const m of cap)caps.push({fr:r,fc:c,...m});
+    for(const m of sim)soft.push({fr:r,fc:c,...m});
+  }
+  return caps.length?caps:soft;
+}
+function apply(m){
+  const p=board[m.fr][m.fc];
+  board[m.r][m.c]=p;board[m.fr][m.fc]=null;
+  if(m.cap)board[m.cap[0]][m.cap[1]]=null;
+  if((p.side==='w'&&m.r===0)||(p.side==='b'&&m.r===7))p.king=true;
+}
+function count(side){return board.flat().filter(p=>p&&p.side===side).length}
+function afterTurn(){
+  if(!count(turn==='w'?'b':'w')){over=(turn==='w'?'Blancs':'Noirs')+' gagnent !';return}
+  turn=turn==='w'?'b':'w';
+  if(!allMoves(turn).length){over=(turn==='w'?'Noirs':'Blancs')+' gagnent ! (bloqué)';return}
+  if(mode==='ai'&&turn==='b'&&!over)setTimeout(aiTurn,180);
+}
+function aiTurn(){
+  const list=allMoves('b');if(!list.length){afterTurn();render();return}
+  list.sort((a,b)=>(b.cap?1:0)-(a.cap?1:0));
+  const pick=list[Math.floor(Math.random()*Math.min(3,list.length))];
+  apply(pick);sel=null;moves=[];
+  if(pick.cap){
+    const more=capturesFrom(pick.r,pick.c,board[pick.r][pick.c]).map(m=>({fr:pick.r,fc:pick.c,...m}));
+    if(more.length){apply(more[0])}
+  }
+  afterTurn();render();
+}
+function render(){
+  const el=$('board');el.innerHTML='';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const d=document.createElement('div');
+    d.className='sq '+((r+c)%2?'dark':'light');
+    if(sel&&sel[0]===r&&sel[1]===c)d.classList.add('sel');
+    if(moves.some(m=>m.r===r&&m.c===c))d.classList.add('move');
+    const p=board[r][c];
+    if(p){const s=document.createElement('div');s.className='piece '+(p.side==='w'?'w':'b')+(p.king?' king':'');d.appendChild(s)}
+    d.onclick=()=>click(r,c);
+    el.appendChild(d);
+  }
+  $('status').textContent=over||((turn==='w'?'Blancs':'Noirs')+' à jouer');
+}
+function click(r,c){
+  if(over||(mode==='ai'&&turn==='b'))return;
+  const legal=allMoves(turn);
+  const hit=moves.find(m=>m.r===r&&m.c===c);
+  if(sel&&hit){
+    apply(hit);
+    if(hit.cap){
+      const more=capturesFrom(hit.r,hit.c,board[hit.r][hit.c]).map(m=>({fr:hit.r,fc:hit.c,...m}));
+      if(more.length){sel=[hit.r,hit.c];moves=more;render();return}
+    }
+    sel=null;moves=[];afterTurn();render();return;
+  }
+  const p=board[r][c];
+  if(p&&p.side===turn){
+    sel=[r,c];
+    moves=legal.filter(m=>m.fr===r&&m.fc===c);
+    render();
+  } else {sel=null;moves=[];render()}
+}
+$('restart').onclick=fresh;
+$('modeBtn').onclick=()=>{mode=mode==='ai'?'hotseat':'ai';$('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');fresh()};
+$('modeBtn').textContent='Mode : '+(mode==='ai'?'IA':'2 joueurs');
+fresh();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <rect width="800" height="500" fill="#1a1410"/>
+  <g>
+    <rect x="180" y="50" width="55" height="55" fill="#f0d9b5"/><rect x="235" y="50" width="55" height="55" fill="#b58863"/>
+    <rect x="290" y="50" width="55" height="55" fill="#f0d9b5"/><rect x="345" y="50" width="55" height="55" fill="#b58863"/>
+    <rect x="400" y="50" width="55" height="55" fill="#f0d9b5"/><rect x="455" y="50" width="55" height="55" fill="#b58863"/>
+    <rect x="510" y="50" width="55" height="55" fill="#f0d9b5"/><rect x="565" y="50" width="55" height="55" fill="#b58863"/>
+    <rect x="180" y="105" width="55" height="55" fill="#b58863"/><rect x="235" y="105" width="55" height="55" fill="#f0d9b5"/>
+    <rect x="290" y="105" width="55" height="55" fill="#b58863"/><rect x="345" y="105" width="55" height="55" fill="#f0d9b5"/>
+    <rect x="400" y="105" width="55" height="55" fill="#b58863"/><rect x="455" y="105" width="55" height="55" fill="#f0d9b5"/>
+    <rect x="510" y="105" width="55" height="55" fill="#b58863"/><rect x="565" y="105" width="55" height="55" fill="#f0d9b5"/>
+  </g>
+  <text x="400" y="340" text-anchor="middle" font-size="140" fill="#eee">Z</text>
+  <text x="280" y="420" text-anchor="middle" font-size="70" fill="#f5f0e6">^</text>
+  <text x="520" y="420" text-anchor="middle" font-size="70" fill="#111">]</text>
+</svg>

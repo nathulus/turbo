@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0a1a3a"/><stop offset="100%" stop-color="#123068"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <rect x="140" y="70" width="520" height="380" rx="28" fill="#1d4ed8"/>
+  <g>
+    <circle cx="210" cy="140" r="28" fill="#ef4444"/><circle cx="290" cy="140" r="28" fill="#fbbf24"/>
+    <circle cx="370" cy="140" r="28" fill="#0b1f4a"/><circle cx="450" cy="140" r="28" fill="#ef4444"/>
+    <circle cx="530" cy="140" r="28" fill="#0b1f4a"/><circle cx="610" cy="140" r="28" fill="#fbbf24"/>
+    <circle cx="210" cy="220" r="28" fill="#fbbf24"/><circle cx="290" cy="220" r="28" fill="#ef4444"/>
+    <circle cx="370" cy="220" r="28" fill="#ef4444"/><circle cx="450" cy="220" r="28" fill="#fbbf24"/>
+    <circle cx="530" cy="220" r="28" fill="#ef4444"/><circle cx="610" cy="220" r="28" fill="#0b1f4a"/>
+    <circle cx="210" cy="300" r="28" fill="#ef4444"/><circle cx="290" cy="300" r="28" fill="#0b1f4a"/>
+    <circle cx="370" cy="300" r="28" fill="#fbbf24"/><circle cx="450" cy="300" r="28" fill="#ef4444"/>
+    <circle cx="530" cy="300" r="28" fill="#0b1f4a"/><circle cx="610" cy="300" r="28" fill="#fbbf24"/>
+  </g>
+</svg>

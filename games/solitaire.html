@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Solitaire</title>
+<style>
+html,body{height:100%;margin:0;background:#0d3b2a;color:#eef6f1;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;box-sizing:border-box;user-select:none}
+.hub{position:fixed;top:12px;left:12px;font:700 13px system-ui;color:#fff;text-decoration:none;background:#134d38;padding:8px 12px;border-radius:10px;z-index:5}
+h1{margin:10px 0 0}
+#status{font-weight:700}
+.top,.tableau{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:min(960px,100%)}
+.pile{width:72px;min-height:100px;border-radius:10px;border:2px dashed #ffffff33;position:relative;background:#0a2f22}
+.pile.wide{min-height:140px}
+.card{width:72px;height:100px;border-radius:10px;background:#f7f4ef;color:#111;position:absolute;left:0;box-shadow:0 4px 10px #0005;display:flex;flex-direction:column;justify-content:space-between;padding:6px 8px;box-sizing:border-box;font-weight:800;cursor:pointer;border:1px solid #0002}
+.card.back{background:linear-gradient(145deg,#1d4ed8,#163d8a);color:transparent;border:2px solid #93c5fd55}
+.card.red{color:#c41e3a}
+.card.sel{outline:3px solid #ffe08a;outline-offset:1px;z-index:20!important}
+.foundation .card,.waste .card,.stock .card{top:0}
+.actions{display:flex;gap:8px;margin-top:4px}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:800;background:#e8c44a;color:#221}
+.hint{opacity:.75;font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<a class="hub" href="../index.html?game=solitaire">⬅ Lanceur</a>
+<h1>Solitaire</h1>
+<div id="status">Bonne chance</div>
+<div class="top">
+  <div class="pile stock" id="stock"></div>
+  <div class="pile waste" id="waste"></div>
+  <div style="width:24px"></div>
+  <div class="pile foundation" id="f0"></div>
+  <div class="pile foundation" id="f1"></div>
+  <div class="pile foundation" id="f2"></div>
+  <div class="pile foundation" id="f3"></div>
+</div>
+<div class="tableau" id="tab"></div>
+<div class="actions"><button id="restart">Nouvelle donne</button></div>
+<p class="hint">Clique une carte, puis sa destination · stock pour piocher</p>
+<script>
+const SUITS=['♠','♥','♦','♣'],RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const red=s=>s==='♥'||s==='♦';
+const $=id=>document.getElementById(id);
+let stock,waste,found,tab,sel,moves;
+function deck(){
+  const d=[];
+  for(const s of SUITS)for(let r=0;r<13;r++)d.push({s,r,face:false,id:s+r});
+  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+  return d;
+}
+function fresh(){
+  const d=deck();
+  tab=Array.from({length:7},(_,i)=>{
+    const pile=d.splice(0,i+1);pile[pile.length-1].face=true;return pile;
+  });
+  stock=d;waste=[];found=[[],[],[],[]];sel=null;moves=0;
+  render();
+}
+function top(arr){return arr[arr.length-1]||null}
+function canFound(card,pile){
+  if(!pile.length)return card.r===0;
+  const t=top(pile);return t.s===card.s&&card.r===t.r+1;
+}
+function canTab(card,pile){
+  if(!pile.length)return card.r===12;
+  const t=top(pile);return t.face&&red(t.s)!==red(card.s)&&card.r===t.r-1;
+}
+function clearSel(){sel=null}
+function setSel(kind,index,from=0){sel={kind,index,from}}
+function drawStock(){
+  if(stock.length){
+    const c=stock.pop();c.face=true;waste.push(c);moves++;clearSel();
+  } else if(waste.length){
+    stock=waste.reverse().map(c=>({...c,face:false}));waste=[];moves++;clearSel();
+  }
+  render();
+}
+function tryMoveToFound(card,src){
+  for(let i=0;i<4;i++)if(canFound(card,found[i])){
+    found[i].push(card);src();moves++;clearSel();winCheck();render();return true;
+  }
+  return false;
+}
+function winCheck(){
+  if(found.every(f=>f.length===13)){$('status').textContent='Bravo, gagné !';}
+  else $('status').textContent='Coups : '+moves;
+}
+function takeSelected(){
+  if(!sel)return null;
+  if(sel.kind==='waste')return waste.length?{cards:[waste[waste.length-1]],commit:()=>waste.pop()}:null;
+  if(sel.kind==='found'){
+    const p=found[sel.index];if(!p.length)return null;
+    return{cards:[p[p.length-1]],commit:()=>p.pop()};
+  }
+  if(sel.kind==='tab'){
+    const p=tab[sel.index];const cards=p.slice(sel.from);if(!cards.length||!cards[0].face)return null;
+    return{cards,commit:()=>{p.splice(sel.from);if(p.length&&!top(p).face)top(p).face=true}};
+  }
+  return null;
+}
+function onPile(kind,index){
+  if(kind==='stock')return drawStock();
+  const moving=takeSelected();
+  if(moving){
+    if(kind==='found'){
+      if(moving.cards.length===1&&canFound(moving.cards[0],found[index])){
+        moving.commit();found[index].push(moving.cards[0]);moves++;clearSel();winCheck();render();return;
+      }
+    }
+    if(kind==='tab'){
+      if(canTab(moving.cards[0],tab[index])){
+        moving.commit();tab[index].push(...moving.cards);moves++;clearSel();winCheck();render();return;
+      }
+    }
+  }
+  if(kind==='waste'&&waste.length){
+    const c=top(waste);
+    if(tryMoveToFound(c,()=>waste.pop()))return;
+    setSel('waste',0);render();return;
+  }
+  if(kind==='found'&&found[index].length){setSel('found',index);render();return}
+  if(kind==='tab'){
+    const p=tab[index];
+    if(!p.length){clearSel();render();return}
+  }
+  clearSel();render();
+}
+function onTabCard(ti,ci){
+  const p=tab[ti];const card=p[ci];if(!card)return;
+  if(!card.face)return;
+  const moving=takeSelected();
+  if(moving&&ci===p.length-1){
+    // drop onto this pile top handled by pile empty/top via canTab on pile
+  }
+  if(moving){
+    if(canTab(moving.cards[0],p)&&ci===p.length-1){
+      moving.commit();p.push(...moving.cards);moves++;clearSel();winCheck();render();return;
+    }
+  }
+  if(tryMoveToFound(card,()=>{if(ci===p.length-1){p.pop();if(p.length&&!top(p).face)top(p).face=true}} ) && ci===p.length-1)return;
+  setSel('tab',ti,ci);render();
+}
+function cardEl(card,extra={}){
+  const d=document.createElement('div');
+  d.className='card '+(card.face?(red(card.s)?'red':'')+'':'back');
+  if(sel&&extra.sel)d.classList.add('sel');
+  if(card.face)d.innerHTML=`<span>${RANKS[card.r]}${card.s}</span><span style="align-self:flex-end">${RANKS[card.r]}${card.s}</span>`;
+  Object.assign(d.style,extra.style||{});
+  d.onclick=e=>{e.stopPropagation();extra.click&&extra.click()};
+  return d;
+}
+function render(){
+  winCheck();
+  const stockEl=$('stock');stockEl.innerHTML='';
+  if(stock.length)stockEl.appendChild(cardEl({face:false}, {click:()=>drawStock()}));
+  stockEl.onclick=()=>drawStock();
+  const wasteEl=$('waste');wasteEl.innerHTML='';
+  if(waste.length){
+    const c=top(waste);
+    wasteEl.appendChild(cardEl(c,{sel:sel&&sel.kind==='waste',click:()=>onPile('waste',0)}));
+  }
+  wasteEl.onclick=()=>onPile('waste',0);
+  for(let i=0;i<4;i++){
+    const el=$('f'+i);el.innerHTML='';
+    const c=top(found[i]);
+    if(c)el.appendChild(cardEl(c,{sel:sel&&sel.kind==='found'&&sel.index===i,click:()=>onPile('found',i)}));
+    el.onclick=()=>onPile('found',i);
+  }
+  const tabWrap=$('tab');tabWrap.innerHTML='';
+  tab.forEach((pile,ti)=>{
+    const col=document.createElement('div');col.className='pile wide';col.style.minHeight=(120+pile.length*22)+'px';
+    pile.forEach((card,ci)=>{
+      col.appendChild(cardEl(card,{
+        sel:sel&&sel.kind==='tab'&&sel.index===ti&&ci>=sel.from,
+        style:{top:(ci*22)+'px',zIndex:ci+1},
+        click:()=>onTabCard(ti,ci)
+      }));
+    });
+    col.onclick=()=>{
+      if(!pile.length){
+        const moving=takeSelected();
+        if(moving&&canTab(moving.cards[0],pile)){moving.commit();pile.push(...moving.cards);moves++;clearSel();winCheck();render()}
+      }
+    };
+    tabWrap.appendChild(col);
+  });
+}
+$('restart').onclick=fresh;
+fresh();
+</script>
+</body>
+</html>
