@@ -49,10 +49,8 @@ body.inmenu .hud,body.inmenu #score,body.inmenu #boost,body.inmenu #info,body.in
 @keyframes pop{from{transform:scale(.1) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
 @media (max-width:700px){#menu{background:linear-gradient(0deg,#070b16f5 0,#070b16cc 55%,#070b1600 65%);justify-content:flex-start;padding:46vh 16px 16px}h1{font-size:36px}}
 /* Depuis Arcade : aucun menu Turbo — écran d'attente minimal */
-body.from-launcher #menu,
-body.from-launcher #loot,
-body.from-launcher #garage{display:none!important}
 body.from-launcher #waitGate{display:flex}
+#boot{display:none!important}
 #waitGate{
   display:none;position:fixed;inset:0;z-index:8;align-items:center;justify-content:center;
   flex-direction:column;gap:12px;text-align:center;padding:24px;
@@ -140,7 +138,7 @@ button:active{transform:none}
 #msg{letter-spacing:.03em;text-shadow:0 4px 28px #000,0 0 40px #fff3}
 </style>
 </head>
-<body class="inmenu">
+<body>
 <div id="score"><div id="sb">0</div><div id="clock">3:00</div><div id="so">0</div></div>
 <div id="boost"><span id="bv">33</span></div>
 <div id="spd"></div>
@@ -163,14 +161,6 @@ button:active{transform:none}
 <div id="flash"></div>
 <div id="speedfx"></div>
 <div id="toast"></div>
-<div id="loot">
-  <h2>Boîtes mystères</h2>
-  <div id="chest"></div>
-  <div id="prize"></div>
-  <div id="boxes"></div>
-  <p id="owned" style="font-size:13px;opacity:.7"></p>
-  <button id="lootClose" class="alt">Fermer</button>
-</div>
 <button class="hud" id="homeBtn">🏠 Lanceur</button>
 <div id="waitGate">
   <div id="waitTitle">Préparation…</div>
@@ -180,61 +170,30 @@ button:active{transform:none}
   <button id="waitBack" class="alt">⬅ Arcade</button>
 </div>
 <div id="roster"></div>
-<div id="menu">
-  <div id="home">
-    <h1>TURBO FOOT</h1>
-    <p id="intro">Foot en voiture. Contre le bot, ou en ligne en 1v1 / 2v2.</p>
-    <div class="row" id="soloOpts">
-      <select id="diff"><option value="0">Facile</option><option value="1" selected>Normal</option></select>
-      <select id="dur"><option value="120">2 min</option><option value="180" selected>3 min</option><option value="300">5 min</option></select>
-    </div>
-    <button id="play">▶ Contre le bot</button>
-    <button id="hostGame" class="alt">🌐 Créer une partie</button>
-    <button id="joinGame" class="alt">🔗 Rejoindre un ami</button>
-    <div id="netPanel">
-      <label style="opacity:.8">Pseudo</label>
-      <input id="pseudo" maxlength="12" placeholder="Ton pseudo" autocomplete="username" spellcheck="false">
-      <div id="netStatus"></div>
-      <div id="hostBox" style="display:none">
-        <label style="opacity:.8">Nombre de joueurs</label>
-        <select id="maxPlayers">
-          <option value="2" selected>2 joueurs — 1v1</option>
-          <option value="4">4 joueurs — 2v2</option>
-        </select>
-        <button id="openRoom" style="width:100%">Ouvrir le salon</button>
-        <div id="roomReady" style="display:none">
-          <div>Code à donner :</div>
-          <div class="code" id="roomCode">----</div>
-          <div id="lobbyList"></div>
-          <p style="opacity:.7;font-size:12px">Partage le code. Tu peux lancer avant que ce soit plein : les places libres deviennent des bots.</p>
-          <button id="startNet" style="display:none;width:100%">▶ Lancer le match</button>
-        </div>
-      </div>
-      <div id="joinBox" style="display:none">
-        <input id="joinCode" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false">
-        <div id="lobbyListJoin"></div>
-        <button id="doJoin" style="width:100%">Se connecter</button>
-      </div>
-      <button id="cancelNet" class="alt" style="width:100%">Annuler</button>
-    </div>
-    <button id="toHub" class="alt">⬅ Retour au lanceur</button>
-    <button id="toGarage" class="alt">🔧 Garage</button>
-    <button id="toLoot" class="alt">📦 Boîtes mystères</button>
-    <button id="menuKeys" class="alt">⌨ Définir les touches</button>
-    <div id="daily"></div>
-  </div>
-  <div id="garage">
-    <h2>Garage</h2>
-    <div class="row" id="tabs"></div>
-    <div id="choices"></div>
-    <p style="font-size:12px;opacity:.7">Glisse sur la voiture pour la faire tourner.</p>
-    <button id="back">✔ Terminé / Retour</button>
-  </div>
+<!-- Champs techniques uniquement (menus dans Arcade) -->
+<div id="boot" hidden aria-hidden="true">
+  <input id="pseudo" maxlength="12" value="Joueur">
+  <select id="diff"><option value="0">Facile</option><option value="1" selected>Normal</option></select>
+  <select id="dur"><option value="120">2 min</option><option value="180" selected>3 min</option><option value="300">5 min</option></select>
+  <select id="maxPlayers"><option value="2" selected>2</option><option value="4">4</option></select>
+  <input id="joinCode" maxlength="4">
+  <div id="roomCode">----</div>
+  <div id="netStatus"></div>
+  <div id="lobbyList"></div>
+  <div id="lobbyListJoin"></div>
+  <div id="menu"></div><div id="home"></div><div id="garage"></div><div id="loot"></div>
+  <div id="netPanel"></div><div id="hostBox"></div><div id="joinBox"></div><div id="roomReady"></div>
+  <div id="soloOpts"></div><div id="daily"></div><div id="tabs"></div><div id="choices"></div>
+  <div id="chest"></div><div id="prize"></div><div id="boxes"></div><div id="owned"></div><div id="intro"></div>
+  <button id="play"></button><button id="hostGame"></button><button id="joinGame"></button>
+  <button id="openRoom"></button><button id="startNet"></button><button id="doJoin"></button>
+  <button id="cancelNet"></button><button id="toHub"></button><button id="toGarage"></button>
+  <button id="toLoot"></button><button id="menuKeys"></button><button id="back"></button><button id="lootClose"></button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 if (!window.THREE) {
-  document.getElementById('menu').innerHTML = '<p>Impossible de charger le moteur 3D. Vérifie ta connexion internet puis recharge la page.</p>';
+  document.body.innerHTML = '<p style="color:#fff;padding:24px;font:600 16px system-ui">Impossible de charger le moteur 3D. Vérifie ta connexion puis recharge.</p>';
   throw new Error('three.js absent');
 }
 const $ = id => document.getElementById(id);
@@ -757,15 +716,7 @@ function track(stat, amount=1){
     }
   });
 }
-function showDaily(){
-  const list = quests();
-  $('daily').innerHTML = '<b>Défis du jour</b>' + list.map(([key,goal,text],i) => {
-    const n = Math.min(goal, Math.floor(progress.stats[key] || 0));
-    return `<div class="quest ${progress.done[i] ? 'done' : ''}"><span style="color:${RARITY[i].color}">${LEVELS[i]}</span> · ${text} ${progress.done[i] ? '✔' : `(${n}/${goal})`}<i><u style="width:${progress.done[i] ? 100 : n/goal*100}%"></u></i></div>`;
-  }).join('');
-  const total = progress.boxes.reduce((a,b) => a+b, 0);
-  $('toLoot').textContent = `📦 Boîtes mystères (${total})`;
-}
+function showDaily(){ /* défis / boîtes gérés dans Arcade */ }
 /* chances par type de boîte : commun, rare, épique, légendaire (%) */
 const ODDS = [[80,18,2,0], [35,50,13,2], [0,45,45,10]];
 function draw_item(box){
@@ -780,56 +731,9 @@ function draw_item(box){
 let opening = false;
 const SYMBOLS = ['●','⚡','★'];
 const crate = i => `<span class="rays"></span><span class="base"></span><span class="lid"></span><span class="lock">${SYMBOLS[i]}</span><span class="item"></span>`;
-function setChest(i, mode='idle'){
-  $('chest').className = `crate r${i} ${mode}`;
-  $('chest').innerHTML = crate(i);
-  $('chest').style.removeProperty('--glow');
-}
-function showBoxes(){
-  $('boxes').innerHTML = '';
-  RARITY.slice(0,3).forEach((rarity,i) => {
-    const btn = document.createElement('button');
-    btn.className = 'alt'; btn.style.border = '2px solid ' + rarity.color;
-    btn.innerHTML = `<div class="mini"><div class="crate r${i}">${crate(i)}</div></div>${rarity.name.replace(/^Commun$/,'Commune')} × ${progress.boxes[i]}`;
-    btn.disabled = opening || !progress.boxes[i] || progress.owned.length >= LOOT.length;
-    btn.style.opacity = btn.disabled ? .4 : 1;
-    btn.onclick = () => openBox(i);
-    $('boxes').appendChild(btn);
-  });
-  $('owned').textContent = `Collection : ${progress.owned.length} / ${LOOT.length}. Chaque défi réussi donne une boîte, sans doublon.`;
-}
-function openBox(i){
-  if (opening || !progress.boxes[i]) return;
-  const item = draw_item(i);
-  if (!item) return;
-  /* enregistré tout de suite, révélé après l'animation */
-  progress.boxes[i]--; progress.owned.push(item.id); saveProgress();
-  opening = true; showBoxes();
-  $('prize').textContent = ''; setChest(i, 'shake');
-  setTimeout(() => {
-    opening = false;
-    const chest = $('chest'), color = RARITY[item.rarity].color;
-    chest.className = `crate r${i}`;
-    chest.style.setProperty('--glow', color);       /* la lumière annonce la rareté */
-    chest.querySelector('.item').textContent = {shape:'🚗', color:'🎨', flag:'🚩', goal:'🎆'}[item.type];
-    void chest.offsetWidth; chest.classList.add('open');
-    for (let n=0;n<26;n++){
-      const bit = document.createElement('span'), a = n/26*Math.PI*2, d = 90 + Math.random()*80;
-      bit.className = 'bit';
-      bit.style.setProperty('--x', Math.cos(a)*d + 'px'); bit.style.setProperty('--y', Math.sin(a)*d + 'px');
-      chest.appendChild(bit);
-    }
-    $('prize').innerHTML = `<div style="color:${RARITY[item.rarity].color}">${RARITY[item.rarity].name}</div>${item.name}<br>`;
-    const equip = document.createElement('button');
-    equip.textContent = 'Équiper';
-    equip.onclick = () => {
-      config[item.type === 'color' ? 'paint' : item.type] = item.value;
-      saveCar(); dress(); equip.textContent = 'Équipé ✔'; equip.disabled = true;
-    };
-    $('prize').appendChild(equip);
-    garageChoices(); showBoxes(); showDaily();
-  }, 1400);
-}
+function setChest(){}
+function showBoxes(){}
+function openBox(){}
 let config = {...BASE};
 const saveCar = () => { try { localStorage.setItem('turbofoot-car', JSON.stringify(config)); } catch(e){} };
 try { const saved = JSON.parse(localStorage.getItem('turbofoot-car')); for (const k in BASE) if (saved && unlocked(k, saved[k]) && OPTIONS[k][1].some(o => (Array.isArray(o) ? o[0] : o) === saved[k])) config[k] = saved[k]; } catch(e){}
@@ -1581,24 +1485,15 @@ function assign(a, code, label){
 const toggleCam = () => { ballCam = !ballCam; refresh(); };
 function openKeys(){ wasPaused = paused; paused = true; $('opts').style.display = 'flex'; for (const k in keys) keys[k] = false; }
 function closeKeys(){ listening = null; paused = wasPaused; $('opts').style.display = 'none'; refresh(); }
-const click = (id, fn) => $(id).onclick = () => { $(id).blur(); fn(); };
-click('camBtn', toggleCam); click('keysBtn', openKeys); click('menuKeys', openKeys); click('close', closeKeys);
-click('homeBtn', () => { location.href = '../index.html'; });
-click('toLoot', () => { if (!opening){ const first = progress.boxes.findIndex(n => n > 0); $('prize').textContent = ''; setChest(Math.max(0, first)); } showBoxes(); $('loot').style.display = 'flex'; });
-click('lootClose', () => $('loot').style.display = 'none');
-click('toGarage', () => showGarage(true));
-click('back', () => showGarage(false));
+const click = (id, fn) => { const el = $(id); if (!el) return; el.onclick = () => { el.blur(); fn(); }; };
+click('camBtn', toggleCam); click('keysBtn', openKeys); click('close', closeKeys);
+click('homeBtn', () => { location.href = '../index.html?game=turbo-foot'; });
 click('waitBack', () => { location.href = '../index.html?game=turbo-foot'; });
 click('waitStart', () => { if (netMode === 'host') hostMatch(); });
 click('reset', () => { binds = copy(DEFAULTS); listening = null; save(); refresh(); });
-click('hostGame', beginHost);
-click('joinGame', beginJoin);
 click('doJoin', doJoin);
 click('openRoom', openRoom);
 click('startNet', hostMatch);
-click('cancelNet', () => { closePeer(); setNetUI('off'); $('netStatus').textContent = ''; });
-click('toHub', () => { location.href = '../index.html'; });
-$('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); doJoin(); }});
 
 addEventListener('keydown', e => {
   if ($('opts').style.display === 'flex'){
@@ -1921,48 +1816,8 @@ function end(){
     goHome(endText(), true);
   } else goHome(endText(), true);
 }
-function showGarage(on){
-  $('home').style.display = on ? 'none' : 'flex';
-  $('garage').style.display = on ? 'flex' : 'none';
-}
-let tab = 'Voiture';
-function garageChoices(){
-  $('tabs').innerHTML = ''; $('choices').innerHTML = '';
-  for (const name in TABS){
-    const btn = document.createElement('button');
-    btn.textContent = name; if (name === tab) btn.className = 'on';
-    btn.onclick = () => { tab = name; garageChoices(); };
-    $('tabs').appendChild(btn);
-  }
-  for (const key of TABS[tab]){
-    const [label, values] = OPTIONS[key];
-    const row = document.createElement('div'); row.className = 'row';
-    row.innerHTML = `<b>${label}</b>`;
-    for (const o of values){
-      const [value, name] = Array.isArray(o) ? o : [o, ''];
-      const btn = document.createElement('button'), item = lootFor(key, value), open = unlocked(key, value);
-      btn.dataset.key = key;
-      btn.textContent = name ? (open ? '' : '🔒 ') + name : (open ? '' : '🔒');
-      if (!name){ btn.className = 'sw'; btn.style.background = '#' + value.toString(16).padStart(6,'0'); btn.setAttribute('aria-label', label); }
-      if (item){ btn.title = `${item.name} (${RARITY[item.rarity].name})`; if (name) btn.style.color = RARITY[item.rarity].color; }
-      if (!open) btn.classList.add('locked');
-      if (config[key] === value) btn.classList.add('on');
-      if (key === 'country' && value !== 'none'){
-        const icon = new Image(24, 16); icon.src = countryCanvas(value).toDataURL(); icon.alt = '';
-        icon.style.cssText = 'vertical-align:middle;margin-right:6px';
-        btn.prepend(icon);
-      }
-      btn.onclick = () => {
-        if (!open){ toast(`${item.name} (${RARITY[item.rarity].name}) : à gagner dans les boîtes`); return; }
-        config[key] = value; saveCar();
-        for (const other of row.querySelectorAll('button')) other.classList.toggle('on', other === btn);
-        dress();
-      };
-      row.appendChild(btn);
-    }
-    $('choices').appendChild(row);
-  }
-}
+function showGarage(){}
+function garageChoices(){}
 /* salle d'exposition de l'accueil et du garage */
 const showroom = new THREE.Scene();
 showroom.background = new THREE.Color(0x0a1024);
@@ -1986,8 +1841,6 @@ addEventListener('pointermove', e => {
   if (dragX === null || state !== 'menu') return;
   model.rotation.y += (e.clientX - dragX)*.01; dragX = e.clientX; idle = 0;
 });
-$('menu').style.pointerEvents = 'none';
-for (const id of ['home','garage']) $(id).style.pointerEvents = 'auto';
 function drawShowroom(dt){
   idle += dt;
   if (dragX === null && idle > 1.5) model.rotation.y += .35*dt;
@@ -1998,14 +1851,7 @@ function drawShowroom(dt){
   showCamera.setViewOffset(w, h, wide ? -w*.17 : 0, wide ? 0 : h*.27, w, h);
   renderer.render(showroom, showCamera);
 }
-garageChoices(); dress(); showDaily();
-
-$('play').onclick = () => {
-  diff = +$('diff').value; time = +$('dur').value; score = [0,0]; overtime = false; paused = false;
-  mySlot = 0; netMode = 'solo'; setActiveCars(2);
-  $('roster').style.display = 'none';
-  $('menu').style.display = 'none'; document.body.classList.remove('inmenu'); $('play').blur(); window.focus(); kickoff();
-};
+dress(); showDaily();
 function scored(who){
   const speed = Math.round(ball.v.length()*3.6);
   score[who]++; state = 'goal'; wait = 4;
