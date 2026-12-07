@@ -126,6 +126,14 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
   font-family:Orbitron,sans-serif;font-size:clamp(22px,3vw,32px);letter-spacing:.04em;text-transform:uppercase;
 }
 .shop-stats{color:var(--muted);font-size:13px;font-weight:700}
+.car-preview{
+  position:relative;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;
+  border:1px solid var(--line);background:#0a1024;box-shadow:inset 0 0 40px #0008;
+}
+.car-preview .hint-abs{
+  position:absolute;left:10px;bottom:8px;z-index:2;font-size:11px;font-weight:700;
+  color:#9aa8c7;pointer-events:none;text-shadow:0 1px 4px #000;
+}
 .subtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
 .subtabs button{
   border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
@@ -215,6 +223,9 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
           </div>
           <div class="shop-stats" id="shopStats"></div>
         </div>
+        <div class="car-preview" id="carPreview">
+          <span class="hint-abs">Glisse pour tourner</span>
+        </div>
         <div class="subtabs" id="shopTabs">
           <button type="button" class="on" data-shop="garage">Voiture</button>
           <button type="button" data-shop="loot">Boîtes & objets</button>
@@ -267,8 +278,10 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-m
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="games.js"></script>
 <script src="turbo-meta.js"></script>
+<script src="turbo-car3d.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -280,6 +293,27 @@ const settingValues = {};
 let turboProgress = TurboMeta.loadProgress();
 let turboCar = TurboMeta.loadCar(turboProgress);
 let lootBusy = false;
+let carView = null;
+
+function ensureCarPreview(){
+  if (carView || !window.TurboCar3D || !window.THREE) return;
+  const el = $('carPreview');
+  if (!el || el.classList.contains('hide')) return;
+  try {
+    carView = TurboCar3D.mount(el, () => turboCar);
+  } catch (e) {
+    console.warn(e);
+  }
+}
+function refreshCarPreview(){
+  if (!carView) ensureCarPreview();
+  else carView.update(turboCar);
+}
+function destroyCarPreview(){
+  if (!carView) return;
+  carView.destroy();
+  carView = null;
+}
 
 try {
   const saved = localStorage.getItem('arcade-pseudo');
@@ -314,6 +348,9 @@ function syncLayout(){
     renderTurboGarage();
     renderTurboLoot();
     updateShopTabs();
+    requestAnimationFrame(() => refreshCarPreview());
+  } else {
+    destroyCarPreview();
   }
 }
 
@@ -544,6 +581,7 @@ function renderTurboGarage(){
         turboCar[key] = value;
         TurboMeta.saveCar(turboCar);
         renderTurboGarage();
+        refreshCarPreview();
         setStatus('Voiture enregistrée.');
       };
       row.appendChild(btn);
@@ -608,6 +646,7 @@ function renderTurboLoot(){
         TurboMeta.saveCar(turboCar);
         setStatus(`${item.name} équipé.`);
         renderTurboGarage();
+        refreshCarPreview();
       };
       card.appendChild(equip);
       grid.appendChild(card);
