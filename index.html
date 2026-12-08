@@ -480,40 +480,184 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
 }
 .crate-card{
-  position:relative;border:1px solid var(--line);border-radius:16px;padding:14px 12px 12px;
-  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.28));
-  cursor:pointer;text-align:center;overflow:hidden;min-height:150px;
+  --wood1:color-mix(in srgb,var(--crate,#4c9bff) 42%,#5a3a1c);
+  --wood2:color-mix(in srgb,var(--crate,#4c9bff) 28%,#2a180c);
+  --metal:#e8c878;
+  --metal2:#8a6420;
+  position:relative;border:1px solid color-mix(in srgb,var(--crate,#4c9bff) 40%,var(--line));
+  border-radius:18px;padding:16px 12px 14px;cursor:pointer;text-align:center;overflow:hidden;
+  min-height:168px;
+  background:
+    radial-gradient(ellipse at 50% 18%,color-mix(in srgb,var(--crate,#4c9bff) 28%,transparent),transparent 55%),
+    linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.35));
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
 }
-.crate-card:disabled{opacity:.45;cursor:not-allowed}
+.crate-card:not(:disabled):hover{
+  transform:translateY(-3px);
+  border-color:color-mix(in srgb,var(--crate,#4c9bff) 70%,#fff);
+  box-shadow:0 12px 28px #0007,0 0 24px color-mix(in srgb,var(--crate,#4c9bff) 25%,transparent);
+}
+.crate-card:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.25)}
 .crate-card .glow{
-  position:absolute;inset:-20% -10% auto;height:70%;pointer-events:none;
-  background:radial-gradient(circle,var(--crate, #4c9bff) 0%,transparent 70%);opacity:.35;
+  position:absolute;inset:-30% -20% auto;height:80%;pointer-events:none;
+  background:radial-gradient(circle,var(--crate,#4c9bff) 0%,transparent 68%);opacity:.32;
 }
-.crate-3d{
-  position:relative;width:78px;height:64px;margin:8px auto 10px;
-  transform-style:preserve-3d;
+.chest{
+  --wood1:color-mix(in srgb,var(--crate,var(--loot,#4c9bff)) 45%,#6b4220);
+  --wood2:color-mix(in srgb,var(--crate,var(--loot,#4c9bff)) 30%,#2c170a);
+  --metal:#f0d48a; --metal2:#9a6d1e;
+  position:relative;width:92px;height:78px;margin:6px auto 12px;
+  filter:drop-shadow(0 10px 14px #0008);
 }
-.crate-3d .lid,.crate-3d .body{
-  position:absolute;left:50%;transform:translateX(-50%);border-radius:8px;
-  border:1px solid rgba(255,255,255,.2);
+.chest .shadow{
+  position:absolute;left:8%;right:8%;bottom:-6px;height:12px;border-radius:50%;
+  background:radial-gradient(ellipse,#0009,transparent 70%);pointer-events:none;
 }
-.crate-3d .body{
-  bottom:0;width:72px;height:42px;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--crate,#4c9bff) 70%,#fff),var(--crate,#4c9bff));
-  box-shadow:0 8px 16px #0006;
+.chest .body{
+  position:absolute;left:50%;bottom:4px;transform:translateX(-50%);
+  width:78px;height:46px;border-radius:8px 8px 10px 10px;overflow:hidden;
+  background:
+    linear-gradient(90deg,transparent 0 8%,#0004 8% 10%,transparent 10% 90%,#0004 90% 92%,transparent 92%),
+    repeating-linear-gradient(180deg,var(--wood1) 0 11px,var(--wood2) 11px 13px);
+  border:1.5px solid color-mix(in srgb,var(--metal) 55%,#000);
+  box-shadow:inset 0 1px 0 #fff3,inset 0 -8px 12px #0005;
 }
-.crate-3d .lid{
-  top:4px;width:78px;height:18px;
-  background:linear-gradient(180deg,#fff8,color-mix(in srgb,var(--crate,#4c9bff) 55%,#111));
+.chest .body::before{
+  content:"";position:absolute;left:0;right:0;top:14px;height:8px;
+  background:linear-gradient(180deg,var(--metal),var(--metal2));
+  box-shadow:0 1px 0 #0005,inset 0 1px 0 #fff6;
 }
-.crate-3d .lock{
-  position:absolute;left:50%;bottom:18px;transform:translateX(-50%);
-  width:18px;height:18px;border-radius:5px;background:#0b1220;color:#ffd56a;
-  display:grid;place-items:center;font-size:11px;font-weight:900;z-index:2;
+.chest .body::after{
+  content:"";position:absolute;left:6px;right:6px;bottom:5px;height:5px;border-radius:3px;
+  background:linear-gradient(180deg,var(--metal),var(--metal2));opacity:.9;
 }
+.chest .lid{
+  position:absolute;left:50%;top:2px;transform:translateX(-50%);transform-origin:50% 100%;
+  width:86px;height:28px;border-radius:12px 12px 4px 4px;z-index:3;overflow:hidden;
+  background:
+    radial-gradient(ellipse at 50% 0%,#fff5,transparent 55%),
+    linear-gradient(180deg,color-mix(in srgb,var(--wood1) 80%,#fff),var(--wood2));
+  border:1.5px solid color-mix(in srgb,var(--metal) 65%,#000);
+  box-shadow:inset 0 2px 0 #fff4,0 4px 8px #0005;
+  transition:transform .28s cubic-bezier(.2,1.1,.3,1);
+}
+.chest .lid::before{
+  content:"";position:absolute;left:10%;right:10%;top:7px;height:5px;border-radius:3px;
+  background:linear-gradient(180deg,var(--metal),var(--metal2));
+}
+.chest .lid::after{
+  content:"";position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);
+  width:18px;height:10px;border-radius:3px 3px 0 0;
+  background:linear-gradient(180deg,#ffe9a8,var(--metal2));
+  box-shadow:0 0 8px color-mix(in srgb,var(--crate,var(--loot,#ffd56a)) 40%,transparent);
+}
+.chest .gem{
+  position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:4;
+  width:16px;height:16px;border-radius:4px;rotate:45deg;
+  background:radial-gradient(circle at 30% 30%,#fff,#ffd56a 35%,var(--crate,var(--loot,#4c9bff)) 70%,#3a2208);
+  border:1px solid #fff6;box-shadow:0 0 10px color-mix(in srgb,var(--crate,var(--loot,#4c9bff)) 55%,transparent);
+}
+.chest .corner{
+  position:absolute;z-index:2;width:10px;height:10px;border-radius:2px;
+  background:linear-gradient(135deg,var(--metal),var(--metal2));opacity:.95;
+}
+.chest .corner.tl{left:9px;bottom:38px}.chest .corner.tr{right:9px;bottom:38px}
+.chest .corner.bl{left:9px;bottom:8px}.chest .corner.br{right:9px;bottom:8px}
 .crate-card b{display:block;font-size:13px;font-weight:800}
 .crate-card small{display:block;margin-top:4px;color:var(--muted);font-weight:600}
-.crate-card.open-anim .lid{transform:translateX(-50%) translateY(-10px) rotate(-18deg);transition:.25s ease}
+.crate-card.open-anim .chest .lid{transform:translateX(-50%) translateY(-8px) rotateX(28deg) rotate(-12deg)}
+
+.loot-open{
+  position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 40%,rgba(20,30,50,.55),rgba(2,4,10,.94));
+  padding:18px;opacity:0;pointer-events:none;transition:opacity .25s ease;
+}
+.loot-open.show{opacity:1;pointer-events:auto}
+.loot-stage{
+  width:min(420px,100%);display:grid;justify-items:center;gap:14px;text-align:center;
+  position:relative;
+}
+.loot-fx{
+  position:absolute;inset:-40px -20px auto;height:220px;pointer-events:none;overflow:visible;
+}
+.loot-beam{
+  position:absolute;left:50%;top:40px;width:0;height:0;transform:translateX(-50%);
+  opacity:0;border-left:70px solid transparent;border-right:70px solid transparent;
+  border-bottom:180px solid color-mix(in srgb,var(--loot,#4c9bff) 45%,transparent);
+  filter:blur(8px);transition:opacity .35s ease;
+}
+.loot-open.burst .loot-beam{opacity:1}
+.loot-sparks{position:absolute;inset:0;pointer-events:none}
+.loot-spark{
+  position:absolute;left:50%;top:55%;width:8px;height:8px;border-radius:50%;
+  background:var(--loot,#ffd56a);box-shadow:0 0 12px var(--loot,#ffd56a);
+  opacity:0;transform:translate(-50%,-50%) scale(.4);
+}
+.loot-open.burst .loot-spark{animation:lootSpark .9s ease-out forwards}
+@keyframes lootSpark{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}
+  20%{opacity:1}
+  100%{opacity:0;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) scale(.1)}
+}
+.loot-crate.chest{
+  width:180px;height:150px;margin:36px auto 0;filter:drop-shadow(0 22px 30px #000a);
+}
+.loot-crate.chest .body{
+  width:148px;height:86px;border-radius:12px 12px 14px 14px;bottom:8px;
+}
+.loot-crate.chest .body::before{top:26px;height:12px}
+.loot-crate.chest .body::after{left:10px;right:10px;bottom:8px;height:8px}
+.loot-crate.chest .lid{
+  top:8px;width:164px;height:52px;border-radius:18px 18px 6px 6px;
+  transition:transform .55s cubic-bezier(.15,1.25,.35,1);
+}
+.loot-crate.chest .lid::before{top:14px;height:8px}
+.loot-crate.chest .lid::after{width:28px;height:14px}
+.loot-crate.chest .gem{
+  width:26px;height:26px;bottom:42px;border-radius:6px;
+  transition:opacity .25s ease,transform .25s ease;
+}
+.loot-crate.chest .corner{width:16px;height:16px}
+.loot-crate.chest .corner.tl{left:18px;bottom:72px}
+.loot-crate.chest .corner.tr{right:18px;bottom:72px}
+.loot-crate.chest .corner.bl{left:18px;bottom:14px}
+.loot-crate.chest .corner.br{right:18px;bottom:14px}
+.loot-crate.chest .shadow{bottom:-2px;height:18px}
+.loot-open.shake .loot-crate{animation:lootShake .55s ease-in-out}
+.loot-open.open .loot-crate .lid{
+  transform:translateX(-50%) translateY(-56px) rotate(-48deg);
+}
+.loot-open.open .loot-crate .gem{opacity:0;transform:translateX(-50%) scale(.5) rotate(45deg)}
+@keyframes lootShake{
+  0%,100%{transform:translateX(0) rotate(0)}
+  20%{transform:translateX(-8px) rotate(-3deg)}
+  40%{transform:translateX(8px) rotate(3deg)}
+  60%{transform:translateX(-6px) rotate(-2deg)}
+  80%{transform:translateX(6px) rotate(2deg)}
+}
+.loot-item{
+  position:absolute;left:50%;top:42px;transform:translate(-50%,20px) scale(.2);
+  width:104px;height:104px;border-radius:24px;display:grid;place-items:center;
+  background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--loot,#4c9bff) 40%,#fff),rgba(8,12,20,.92));
+  border:1px solid color-mix(in srgb,var(--loot,#4c9bff) 55%,transparent);
+  box-shadow:0 0 0 0 color-mix(in srgb,var(--loot,#4c9bff) 0%,transparent),0 16px 30px #0008;
+  opacity:0;z-index:5;pointer-events:none;
+}
+.loot-open.pop .loot-item{
+  animation:lootPop .75s cubic-bezier(.15,1.35,.35,1) forwards;
+}
+@keyframes lootPop{
+  0%{opacity:0;transform:translate(-50%,28px) scale(.15)}
+  55%{opacity:1;transform:translate(-50%,-58px) scale(1.12);box-shadow:0 0 40px color-mix(in srgb,var(--loot,#4c9bff) 55%,transparent)}
+  100%{opacity:1;transform:translate(-50%,-48px) scale(1);box-shadow:0 0 24px color-mix(in srgb,var(--loot,#4c9bff) 35%,transparent)}
+}
+.loot-meta{display:grid;gap:6px;justify-items:center;min-height:96px;opacity:0;transform:translateY(10px);transition:opacity .35s ease,transform .35s ease}
+.loot-open.reveal .loot-meta{opacity:1;transform:none}
+.loot-meta .tag{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.loot-meta .title{font-family:Bebas Neue,sans-serif;font-size:36px;letter-spacing:.04em;line-height:1}
+.loot-meta .sub{color:var(--muted);font-weight:600}
+.loot-open .cta{opacity:0;transform:translateY(8px);transition:opacity .3s ease .05s,transform .3s ease .05s;min-width:140px}
+.loot-open.reveal .cta{opacity:1;transform:none}
 .reel-wrap{display:grid;justify-items:center;gap:14px;padding:4px 0 8px;width:100%}
 .reel-frame{
   position:relative;width:100%;max-width:720px;height:132px;border-radius:18px;
@@ -556,19 +700,22 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
   box-shadow:inset 0 -4px 8px #0004,0 4px 12px #0005;border:2px solid #ffe08a;
 }
 .vis-box{
+  --w1:color-mix(in srgb,var(--prize,#4c9bff) 40%,#6b4220);
+  --w2:color-mix(in srgb,var(--prize,#4c9bff) 25%,#2a160a);
   width:46px;height:40px;border-radius:8px 8px 10px 10px;position:relative;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--prize,#4c9bff) 70%,#fff),var(--prize,#4c9bff));
-  box-shadow:0 6px 12px #0006;
+  background:repeating-linear-gradient(180deg,var(--w1) 0 10px,var(--w2) 10px 12px);
+  border:1px solid #e8c87888;box-shadow:0 6px 12px #0006,inset 0 1px 0 #fff3;
 }
 .vis-box::before{
-  content:"";position:absolute;left:-3px;right:-3px;top:-8px;height:12px;border-radius:6px;
-  background:linear-gradient(180deg,#fff8,color-mix(in srgb,var(--prize,#4c9bff) 50%,#111));
-  border:1px solid rgba(255,255,255,.2);
+  content:"";position:absolute;left:-4px;right:-4px;top:-9px;height:14px;border-radius:8px 8px 3px 3px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--w1) 70%,#fff),var(--w2));
+  border:1px solid #e8c87899;
 }
 .vis-box::after{
-  content:"¢";position:absolute;left:50%;top:50%;transform:translate(-50%,-40%);
-  width:16px;height:16px;border-radius:4px;background:#0b1220;color:#ffd56a;
-  font-size:10px;font-weight:900;display:grid;place-items:center;
+  content:"";position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) rotate(45deg);
+  width:12px;height:12px;border-radius:3px;
+  background:radial-gradient(circle at 30% 30%,#fff,#ffd56a 40%,var(--prize,#4c9bff));
+  box-shadow:0 0 8px var(--prize,#4c9bff);
 }
 .vis-swatch{
   width:48px;height:48px;border-radius:14px;border:2px solid rgba(255,255,255,.25);
@@ -681,7 +828,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
         </section>
         <section class="reward-sec" id="secBoxes">
           <div class="sec-head"><h2>Boîtes</h2></div>
-          <p class="hint">Ouvre pour gagner des pièces et des cosmétiques Turbo.</p>
+          <p class="hint">Chaque ouverture tire un loot aléatoire (pièces + cosmétique Turbo).</p>
           <div id="hubBoxes" class="crate-visual"></div>
         </section>
         <section class="reward-sec" id="secDefis">
@@ -821,13 +968,37 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
   </div>
 </div>
 
+<div class="loot-open" id="lootOpen" aria-hidden="true">
+  <div class="loot-stage">
+    <div class="loot-fx" aria-hidden="true">
+      <div class="loot-beam" id="lootBeam"></div>
+      <div class="loot-sparks" id="lootSparks"></div>
+    </div>
+    <div class="loot-crate chest" id="lootCrate">
+      <span class="shadow"></span>
+      <span class="lid"></span>
+      <span class="body"></span>
+      <span class="gem"></span>
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+      <div class="loot-item" id="lootItemArt"></div>
+    </div>
+    <div class="loot-meta">
+      <div class="tag" id="lootTag">Loot</div>
+      <div class="title" id="lootTitle">—</div>
+      <div class="sub" id="lootSub"></div>
+    </div>
+    <button type="button" class="cta" id="lootClose">Récupérer</button>
+  </div>
+</div>
+
 <div class="prompt-stack" id="promptStack"></div>
 <div class="toast-stack" id="toastStack"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="games.js?v=16"></script>
-<script src="turbo-meta.js?v=15"></script>
-<script src="turbo-car3d.js?v=12"></script>
+<script src="games.js?v=17"></script>
+<script src="turbo-meta.js?v=16"></script>
+<script src="turbo-car3d.js?v=13"></script>
 <script src="arcade-hub.js?v=15"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -2046,6 +2217,65 @@ function showReveal(tag, title, sub, artHtml){
 $('revealClose').onclick = () => $('revealPop').classList.add('hide');
 $('revealPop').onclick = (e) => { if (e.target === $('revealPop')) $('revealPop').classList.add('hide'); };
 
+function fillLootSparks(color){
+  const box = $('lootSparks');
+  box.innerHTML = '';
+  for (let i = 0; i < 14; i++){
+    const s = document.createElement('span');
+    s.className = 'loot-spark';
+    const ang = (Math.PI * 2 * i) / 14 + Math.random() * 0.2;
+    const dist = 70 + Math.random() * 90;
+    s.style.setProperty('--sx', Math.cos(ang) * dist + 'px');
+    s.style.setProperty('--sy', Math.sin(ang) * dist - 40 + 'px');
+    s.style.background = i % 2 ? color : '#fff';
+    s.style.animationDelay = (40 + i * 18) + 'ms';
+    box.appendChild(s);
+  }
+}
+
+function closeLootOpen(){
+  const pop = $('lootOpen');
+  pop.classList.remove('show', 'shake', 'open', 'burst', 'pop', 'reveal');
+  pop.setAttribute('aria-hidden', 'true');
+  lootBusy = false;
+  renderQuestsView();
+}
+$('lootClose').onclick = closeLootOpen;
+$('lootOpen').onclick = (e) => {
+  if (e.target === $('lootOpen') && $('lootOpen').classList.contains('reveal')) closeLootOpen();
+};
+
+function playLootOpen(boxIndex, result){
+  const rarityIdx = result.item ? result.item.rarity : boxIndex;
+  const rarity = TurboMeta.RARITY[rarityIdx];
+  const color = rarity.color;
+  const pop = $('lootOpen');
+  pop.style.setProperty('--loot', color);
+  pop.className = 'loot-open';
+  $('lootItemArt').innerHTML = result.item
+    ? itemVisual(result.item)
+    : `<div class="vis-coin">¢${result.coins}</div>`;
+  $('lootTag').textContent = rarity.name;
+  $('lootTag').style.color = color;
+  $('lootTitle').textContent = result.item ? result.item.name : 'Pièces';
+  $('lootSub').textContent = `+${result.coins} ¢` + (result.item ? ' · loot aléatoire' : ' (collection complète)');
+  fillLootSparks(color);
+  pop.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(() => {
+    pop.classList.add('show');
+    pop.classList.add('shake');
+  });
+  setTimeout(() => {
+    pop.classList.add('open', 'burst');
+  }, 560);
+  setTimeout(() => {
+    pop.classList.add('pop');
+  }, 820);
+  setTimeout(() => {
+    pop.classList.add('reveal');
+  }, 1280);
+}
+
 function renderQuestsView(){
   turboProgress = TurboMeta.loadProgress();
   TurboMeta.ensureDay(turboProgress);
@@ -2069,7 +2299,14 @@ function renderQuestsView(){
     btn.disabled = lootBusy || n <= 0;
     btn.innerHTML = `
       <span class="glow"></span>
-      <div class="crate-3d"><span class="lid"></span><span class="body"></span><span class="lock">¢</span></div>
+      <div class="chest">
+        <span class="shadow"></span>
+        <span class="lid"></span>
+        <span class="body"></span>
+        <span class="gem"></span>
+        <span class="corner tl"></span><span class="corner tr"></span>
+        <span class="corner bl"></span><span class="corner br"></span>
+      </div>
       <b>Boîte ${name}</b>
       <small>× ${n} · +${TurboMeta.coinsFromBox(i)} ¢</small>
     `;
@@ -2119,6 +2356,7 @@ function openHubBox(i, btn){
   if (lootBusy) return;
   lootBusy = true;
   if (btn) btn.classList.add('open-anim');
+  turboProgress = TurboMeta.loadProgress();
   const result = TurboMeta.openBox(turboProgress, i);
   if (!result.ok){
     lootBusy = false;
@@ -2127,18 +2365,9 @@ function openHubBox(i, btn){
     return;
   }
   turboProgress = TurboMeta.loadProgress();
-  const rarity = TurboMeta.RARITY[result.item ? result.item.rarity : i];
-  setTimeout(() => {
-    lootBusy = false;
-    showReveal(
-      rarity.name,
-      result.item ? result.item.name : 'Pièces',
-      `+${result.coins} ¢` + (result.item ? '' : ' (collection complète)'),
-      result.item ? itemVisual(result.item) : `<div class="vis-coin">¢${result.coins}</div>`
-    );
-    $('revealTag').style.color = rarity.color;
-    renderQuestsView();
-  }, 280);
+  updateCoinPill();
+  renderQuestsView();
+  playLootOpen(i, result);
 }
 
 function buyShopItem(id){

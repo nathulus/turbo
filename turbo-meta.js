@@ -12,18 +12,35 @@
     fleche: 'Flèche', bloc: 'Costaud', dune: 'Dune', pickup: 'Pick-up', fourgon: 'Fourgon',
     taxi: 'Taxi', retro: 'Rétro', patrouille: 'Patrouille', bulle: 'Bulle', glacier: 'Glacier',
     blinde: 'Blindé', monoplace: 'Monoplace', comete: 'Comète',
+    buggy: 'Buggy', rallye: 'Rallye', limo: 'Limousine', kart: 'Kart',
+    muscle: 'Muscle', camion: 'Camion', hyper: 'Hyper', ovni: 'Ovni',
   };
   const COUNTRIES = [['none','Aucun'],['fr','France'],['be','Belgique'],['ch','Suisse'],['ca','Canada'],['lu','Luxembourg'],['ma','Maroc'],['dz','Algérie'],['tn','Tunisie'],['sn','Sénégal'],['ci',"Côte d'Ivoire"],['cm','Cameroun'],['ml','Mali'],['es','Espagne'],['pt','Portugal'],['it','Italie'],['de','Allemagne'],['nl','Pays-Bas'],['gb','Royaume-Uni'],['us','États-Unis'],['br','Brésil'],['ar','Argentine'],['jp','Japon']];
-  const HATS = [['none','Aucun'],['couronne','Couronne'],['casquette','Casquette'],['hautdeforme','Haut-de-forme'],['fete','Chapeau de fête'],['cowboy','Cow-boy'],['noel','Bonnet'],['cornes','Cornes'],['aureole','Auréole'],['casque','Casque audio'],['helice','Hélice'],['noeud','Nœud']];
-  const FRONTS = [['none','Aucun'],['lunettes','Lunettes'],['moustache','Moustache'],['neznez','Nez rouge']];
+  const HATS = [['none','Aucun'],['couronne','Couronne'],['casquette','Casquette'],['hautdeforme','Haut-de-forme'],['fete','Chapeau de fête'],['cowboy','Cow-boy'],['noel','Bonnet'],['cornes','Cornes'],['aureole','Auréole'],['casque','Casque audio'],['helice','Hélice'],['noeud','Nœud'],['diademe','Diadème'],['loup','Masque loup'],['moto','Casque moto']];
+  const FRONTS = [['none','Aucun'],['lunettes','Lunettes'],['moustache','Moustache'],['neznez','Nez rouge'],['sourire','Sourire'],['bandeau','Bandeau']];
 
   const LOOT = [
     ['shape','pickup','Pick-up',0], ['shape','fourgon','Fourgon',0], ['shape','taxi','Taxi',0], ['shape','retro','Rétro',0],
-    ['shape','patrouille','Patrouille',1], ['shape','bulle','Bulle',1], ['shape','glacier','Glacier',1], ['shape','blinde','Blindé',2],
-    ['shape','monoplace','Monoplace',2], ['shape','comete','Comète',3],
-    ['color',0x7dffcf,'Menthe',0], ['color',0xff9ecb,'Rose bonbon',0], ['color',0x16245c,'Bleu nuit',0], ['color',0xff4a00,'Lave',1], ['color',0xb026ff,'Violet néon',2], ['color',0xd4a017,'Or',3],
-    ['flag','damier','Drapeau damier',0], ['flag','tricolore','Drapeau tricolore',0], ['flag','coeur','Drapeau cœur',0], ['flag','etoile','Drapeau étoile',1], ['flag','eclair','Drapeau éclair',1], ['flag','arcenciel','Drapeau arc-en-ciel',1], ['flag','pirate','Drapeau pirate',2], ['flag','couronne','Drapeau couronne',3],
-    ['goal','confettis','But : confettis',0], ['goal','neige','But : tempête de neige',1], ['goal','geyser','But : geyser',1], ['goal','feux','But : feux d\'artifice',2], ['goal','tourbillon','But : tourbillon',2], ['goal','supernova','But : supernova',3],
+    ['shape','buggy','Buggy',0], ['shape','rallye','Rallye',0],
+    ['shape','patrouille','Patrouille',1], ['shape','bulle','Bulle',1], ['shape','glacier','Glacier',1], ['shape','limo','Limousine',1], ['shape','kart','Kart',1],
+    ['shape','blinde','Blindé',2], ['shape','monoplace','Monoplace',2], ['shape','muscle','Muscle',2], ['shape','camion','Camion',2],
+    ['shape','comete','Comète',3], ['shape','hyper','Hyper',3], ['shape','ovni','Ovni',3],
+    ['color',0x7dffcf,'Menthe',0], ['color',0xff9ecb,'Rose bonbon',0], ['color',0x16245c,'Bleu nuit',0], ['color',0xff6b35,'Corail',0],
+    ['color',0xff4a00,'Lave',1], ['color',0x00f5d4,'Électrique',1], ['color',0xe8f1ff,'Arctique',1],
+    ['color',0xb026ff,'Violet néon',2], ['color',0xff006e,'Fuchsia',2], ['color',0x1b1f24,'Carbone',2],
+    ['color',0xd4a017,'Or',3], ['color',0x39ff14,'Plasma',3],
+    ['flag','damier','Drapeau damier',0], ['flag','tricolore','Drapeau tricolore',0], ['flag','coeur','Drapeau cœur',0],
+    ['flag','etoile','Drapeau étoile',1], ['flag','eclair','Drapeau éclair',1], ['flag','arcenciel','Drapeau arc-en-ciel',1], ['flag','lune','Drapeau lune',1],
+    ['flag','pirate','Drapeau pirate',2], ['flag','dragon','Drapeau dragon',2], ['flag','flamme','Drapeau flamme',2],
+    ['flag','couronne','Drapeau couronne',3], ['flag','crane','Drapeau crâne',3],
+    ['goal','confettis','But : confettis',0], ['goal','neige','But : tempête de neige',1], ['goal','geyser','But : geyser',1],
+    ['goal','pluie','But : pluie d\'étoiles',1], ['goal','feux','But : feux d\'artifice',2], ['goal','tourbillon','But : tourbillon',2],
+    ['goal','laser','But : lasers',2], ['goal','supernova','But : supernova',3], ['goal','portail','But : portail',3],
+    ['hat','diademe','Diadème',1], ['hat','loup','Masque loup',2], ['hat','moto','Casque moto',2],
+    ['front','sourire','Sourire',0], ['front','bandeau','Bandeau',1],
+    ['decal','checker','Déco damier',1], ['decal','arrows','Déco flèches',2], ['decal','hex','Déco hex',2],
+    ['rims','turbo','Jantes turbo',1], ['rims','cross','Jantes croix',2],
+    ['spoiler','wing','Aileron aile',2],
   ].map(([type, value, name, rarity]) => ({ id: type + ':' + value, type, value, name, rarity }));
 
   const lootOf = (type) => LOOT.filter((i) => i.type === type);
@@ -34,10 +51,10 @@
     shape: ['Carrosserie', Object.keys(SHAPE_LABELS).map((k) => [k, SHAPE_LABELS[k]])],
     paint: ['Couleur principale', colors],
     accent: ['Couleur secondaire', colors],
-    decal: ['Décoration', [['none', 'Aucune'], ['stripe', 'Bande'], ['twin', 'Double bande']]],
-    rims: ['Jantes', [['star', 'Étoile'], ['disc', 'Pleines'], ['spokes', 'Rayons']]],
+    decal: ['Décoration', [['none', 'Aucune'], ['stripe', 'Bande'], ['twin', 'Double bande'], ['checker', 'Damier'], ['arrows', 'Flèches'], ['hex', 'Hex']]],
+    rims: ['Jantes', [['star', 'Étoile'], ['disc', 'Pleines'], ['spokes', 'Rayons'], ['turbo', 'Turbo'], ['cross', 'Croix']]],
     rimColor: ['Couleur des jantes', colors],
-    spoiler: ['Aileron', [['none', 'Aucun'], ['low', 'Bas'], ['high', 'Haut']]],
+    spoiler: ['Aileron', [['none', 'Aucun'], ['low', 'Bas'], ['high', 'Haut'], ['wing', 'Aile']]],
     country: ['Drapeau du pays', COUNTRIES],
     hat: ['Sur le toit', HATS],
     front: ['À l\'avant', FRONTS],
@@ -269,9 +286,13 @@
     if (key === 'shape' && freeShapes.includes(value)) return true;
     if (['paint', 'accent', 'rimColor'].includes(key) && PAINTS.includes(value)) return true;
     if (key === 'flame' && FLAMES.includes(value)) return true;
-    if (['decal', 'rims', 'spoiler', 'hat', 'front', 'country'].includes(key)) return true;
+    if (key === 'country') return true;
     if (key === 'goal' && value === 'classique') return true;
     if (key === 'flag' && value === 'none') return true;
+    if (['decal', 'rims', 'spoiler', 'hat', 'front'].includes(key)) {
+      const gated = lootFor(key, value);
+      return !gated || progress.owned.includes(gated.id);
+    }
     const item = lootFor(key, value);
     return !item || progress.owned.includes(item.id);
   }

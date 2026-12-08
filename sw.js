@@ -1,5 +1,5 @@
 /* Service worker Arcade Hub — cache app-shell pour PWA */
-const CACHE = 'arcade-hub-v4';
+const CACHE = 'arcade-hub-v5';
 const PRECACHE = [
   '/',
   '/index.html',

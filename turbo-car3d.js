@@ -40,7 +40,23 @@ const SHAPES = { /* profils vus de côté : [z, y] */
   monoplace:{label:'Monoplace', w:1.15, body:[[-1.8,-.3],[1.2,-.3],[2.25,-.18],[2.2,-.08],[.7,.16],[-.9,.34],[-1.8,.28]], cabin:[[-.85,.3],[.35,.18],[-.05,.6],[-.55,.62]],
     extra:(box,m) => { box(2.5,.08,.45, m.accent, 0,-.26,2.1); for (const x of [-.85,.85]){ box(.55,.32,1.5, m.paint, x,-.08,-.25); box(.08,.25,.5, m.paint, x*1.45,-.18,2.1); } }},
   comete: {label:'Comète', w:1.5, body:[[-1.9,-.25],[1.1,-.3],[2.4,-.05],[1.1,.28],[-1.9,.32]], cabin:[[-.5,.26],[1.0,.24],[.55,.66],[0,.7]],
-    extra:(box,m,ball) => { box(.08,.8,.8, m.accent, 0,.7,-1.55); for (const x of [-1,1]){ box(.7,.08,.9, m.accent, x*1.0,.05,-1.4); ball(.28, m.chrome, x*.55,.05,-1.8); ball(.12, m.light, x*1.35,.1,-.95); } }}
+    extra:(box,m,ball) => { box(.08,.8,.8, m.accent, 0,.7,-1.55); for (const x of [-1,1]){ box(.7,.08,.9, m.accent, x*1.0,.05,-1.4); ball(.28, m.chrome, x*.55,.05,-1.8); ball(.12, m.light, x*1.35,.1,-.95); } }},
+  buggy: {label:'Buggy', w:1.85, body:[[-1.7,-.28],[1.55,-.28],[1.85,-.05],[1.4,.22],[-1.45,.2],[-1.75,.0]], cabin:[[-.7,.18],[.55,.16],[.2,.72],[-.45,.74]],
+    extra:(box,m) => { for (const x of [-.85,.85]) box(.08,.55,.08, m.chrome, x,.5,-.2); box(1.7,.08,.08, m.chrome, 0,.78,-.2); box(1.2,.2,.7, m.accent, 0,.05,-1.35); }},
+  rallye: {label:'Rallye', w:1.9, body:[[-1.85,-.3],[1.7,-.3],[2.0,-.05],[1.55,.26],[.4,.32],[-1.55,.34],[-1.9,.12]], cabin:[[-1.05,.3],[.7,.26],[.25,.86],[-.75,.88]],
+    extra:(box,m) => { box(1.5,.12,.35, m.dark, 0,.52,-1.55); for (const x of [-.95,.95]) box(.12,.22,.55, m.accent, x,.05,1.9); }},
+  limo: {label:'Limousine', w:2.05, body:[[-2.6,-.28],[2.2,-.28],[2.35,.08],[1.8,.28],[-2.55,.3]], cabin:[[-2.2,.26],[1.4,.24],[1.05,.78],[-2.0,.8]],
+    extra:(box,m) => { for (const z of [-.4,.5,1.3]) box(1.85,.04,.08, m.chrome, 0,.55,z); box(.5,.12,.2, m.light, 0,.9,-.6); }},
+  kart: {label:'Kart', w:1.55, body:[[-1.35,-.22],[1.2,-.22],[1.45,-.02],[1.1,.18],[-1.15,.2],[-1.4,.0]], cabin:[[-.45,.16],[.35,.14],[.15,.52],[-.3,.54]],
+    extra:(box,m) => { box(.7,.08,.55, m.dark, 0,.42,.2); box(.35,.2,.2, m.accent, 0,.28,.85); for (const x of [-.7,.7]) box(.12,.28,.12, m.chrome, x,.2,-1.05); }},
+  muscle: {label:'Muscle', w:2.15, body:[[-2.0,-.32],[1.85,-.32],[2.15,-.05],[1.9,.18],[.9,.28],[-1.4,.34],[-2.05,.18]], cabin:[[-1.0,.3],[.55,.24],[.15,.78],[-.7,.82]],
+    extra:(box,m) => { box(1.9,.08,.5, m.accent, 0,.05,1.95); box(1.4,.16,.7, m.dark, 0,.22,-1.55); for (const x of [-1.05,1.05]) box(.18,.22,.7, m.paint, x,.05,-1.7); }},
+  camion: {label:'Camion', w:2.25, body:[[-2.1,-.35],[1.9,-.35],[2.05,.15],[1.5,.45],[-2.1,.42]], cabin:[[-.15,.42],[1.35,.42],[1.05,1.15],[-.1,1.18]],
+    extra:(box,m) => { box(2.0,.55,1.5, m.accent, 0,.7,-1.0); for (const x of [-1.0,1.0]) box(.14,.4,1.4, m.dark, x,.55,-1.0); box(.5,.2,.25, m.light, 0,1.25,.55); }},
+  hyper: {label:'Hyper', w:1.7, body:[[-1.85,-.22],[1.3,-.28],[2.35,-.08],[2.15,.12],[.6,.22],[-.9,.34],[-1.85,.28]], cabin:[[-.7,.28],[.55,.18],[.15,.58],[-.45,.62]],
+    extra:(box,m,ball) => { box(2.2,.06,.35, m.accent, 0,-.18,2.05); for (const x of [-.95,.95]) box(.55,.1,1.4, m.paint, x,-.05,-.4); ball(.16, m.light, 0,.15,2.2); box(.12,.55,.7, m.accent, 0,.55,-1.55); }},
+  ovni: {label:'Ovni', w:2.2, body:[[-1.6,-.15],[1.6,-.15],[1.9,.05],[1.2,.28],[-1.2,.28],[-1.9,.05]], cabin:[[-.55,.26],[.55,.26],[.35,.72],[-.35,.72]],
+    extra:(box,m,ball) => { ball(.55, m.chrome, 0,.55,0); for (let i=0;i<6;i++){ const a=i/6*Math.PI*2; ball(.1, m.light, Math.cos(a)*1.15,.05,Math.sin(a)*1.15); } box(.2,.15,.2, m.accent, 0,-.05,0); }}
 };
 /* drapeaux des pays, dessinés en version simplifiée */
 const COUNTRIES = [['fr','France'],['be','Belgique'],['ch','Suisse'],['ca','Canada'],['lu','Luxembourg'],['ma','Maroc'],['dz','Algérie'],['tn','Tunisie'],['sn','Sénégal'],['ci',"Côte d'Ivoire"],['cm','Cameroun'],['ml','Mali'],['es','Espagne'],['pt','Portugal'],['it','Italie'],['de','Allemagne'],['nl','Pays-Bas'],['gb','Royaume-Uni'],['us','États-Unis'],['br','Brésil'],['ar','Argentine'],['jp','Japon']];
@@ -78,8 +94,8 @@ function countryCanvas(code){
 }
 
 /* accessoires : posés sur le toit (y = 0) ou à l'avant */
-const HATS = [['none','Aucun'],['couronne','👑 Couronne'],['casquette','🧢 Casquette'],['hautdeforme','🎩 Haut-de-forme'],['fete','🥳 Chapeau de fête'],['cowboy','🤠 Cow-boy'],['noel','🎅 Bonnet'],['cornes','😈 Cornes'],['aureole','😇 Auréole'],['casque','🎧 Casque audio'],['helice','🚁 Hélice'],['noeud','🎀 Nœud']];
-const FRONTS = [['none','Aucun'],['lunettes','🕶 Lunettes'],['moustache','🥸 Moustache'],['neznez','🔴 Nez rouge']];
+const HATS = [['none','Aucun'],['couronne','👑 Couronne'],['casquette','🧢 Casquette'],['hautdeforme','🎩 Haut-de-forme'],['fete','🥳 Chapeau de fête'],['cowboy','🤠 Cow-boy'],['noel','🎅 Bonnet'],['cornes','😈 Cornes'],['aureole','😇 Auréole'],['casque','🎧 Casque audio'],['helice','🚁 Hélice'],['noeud','🎀 Nœud'],['diademe','💎 Diadème'],['loup','🐺 Masque loup'],['moto','🏍️ Casque moto']];
+const FRONTS = [['none','Aucun'],['lunettes','🕶 Lunettes'],['moustache','🥸 Moustache'],['neznez','🔴 Nez rouge'],['sourire','😀 Sourire'],['bandeau','🩹 Bandeau']];
 function hatModel(kind){
   const g = new THREE.Group();
   const add = (geo, color, x=0, y=0, z=0) => mesh(geo, gloss(color), x,y,z, g);
@@ -114,16 +130,22 @@ function hatModel(kind){
   } else if (kind === 'noeud'){
     for (const x of [-1,1]) add(new THREE.ConeGeometry(.26,.52,16), 0xff40a0, x*.28,.24,0).rotation.z = x*Math.PI/2;
     ball(.13, 0xff40a0, 0,.24,0);
+  } else if (kind === 'diademe'){
+    ring(.42,.05,0xffe45c,.2); for (let i=0;i<5;i++){ const a=i/5*Math.PI*2; ball(.07, i%2?0x4c9bff:0xffc400, Math.cos(a)*.42,.32,Math.sin(a)*.42); }
+  } else if (kind === 'loup'){
+    cube(.9,.45,.55, 0x1a1a1a, 0,.22,0); for (const x of [-.22,.22]) ball(.12, 0xff3030, x,.24,.28); cube(.35,.12,.2, 0x333, 0,.08,.28);
+  } else if (kind === 'moto'){
+    dome(.5, 0x1a2233); cube(.55,.18,.45, 0x1a2233, 0,.05,.35); ball(.08, 0x30c8ff, 0,.42,.2); for (const x of [-.35,.35]) cube(.08,.2,.25, 0xffc400, x,.18,.2);
   }
   return g;
 }
 function addAccessories(body, cfg, shape){
   const top = Math.max(...shape.cabin.map(p => p[1]));
   const roof = shape.cabin.filter(p => p[1] > top - .16).map(p => p[0]);
-  const lift = {taxi:.24, patrouille:.18, blinde:.46}[cfg.shape] || 0;
+  const lift = {taxi:.24, patrouille:.18, blinde:.46, camion:.55, limo:.1, ovni:.35}[cfg.shape] || 0;
   if (cfg.hat && cfg.hat !== 'none'){
     const hat = hatModel(cfg.hat);
-    hat.position.set(0, top + .09 + lift, cfg.shape === 'glacier' ? .25 : (Math.min(...roof) + Math.max(...roof))/2);
+    hat.position.set(0, top + .09 + lift, cfg.shape === 'glacier' ? .25 : (cfg.shape === 'ovni' ? 0 : (Math.min(...roof) + Math.max(...roof))/2));
     body.add(hat);
   }
   if (cfg.front === 'lunettes'){
@@ -135,6 +157,13 @@ function addAccessories(body, cfg, shape){
       half.scale.set(2,.65,.6); half.rotation.z = x*.25;
     }
   } else if (cfg.front === 'neznez') mesh(new THREE.SphereGeometry(.24,16,12), gloss(0xff2030), 0,.02,2.18, body);
+  else if (cfg.front === 'sourire'){
+    const smile = mesh(new THREE.TorusGeometry(.35,.07,8,24,Math.PI), gloss(0x15171d), 0,-.12,2.12, body);
+    smile.rotation.x = Math.PI; smile.rotation.z = Math.PI;
+  } else if (cfg.front === 'bandeau'){
+    mesh(new THREE.BoxGeometry(1.2,.16,.1), gloss(0xe0283c), 0,.35,2.05, body);
+    mesh(new THREE.BoxGeometry(.2,.2,.12), gloss(0xffc400), 0,.35,2.08, body);
+  }
 }
 
 function flagTexture(kind){
@@ -145,15 +174,17 @@ function flagTexture(kind){
   if (kind === 'damier') for (let i=0;i<6;i++) for (let j=0;j<4;j++) fill((i+j)%2 ? '#111' : '#fff', i*16, j*16, 16, 16);
   else if (kind === 'tricolore') ['#1a3fa0','#fff','#e0283c'].forEach((col,i) => fill(col, i*32, 0, 32, 64));
   else if (kind === 'arcenciel') ['#e0283c','#f07818','#ffc400','#22a85a','#1668e8','#7b3fe4'].forEach((col,i) => fill(col, 0, i*64/6, 96, 11));
+  else if (kind === 'flamme') ['#3a0a0a','#ff4a00','#ffc400'].forEach((col,i) => fill(col, 0, i*64/3, 96, 22));
   else {
-    const [bg, text, color] = {coeur:['#fff','♥','#e0283c'], etoile:['#16245c','★','#ffc400'], eclair:['#15171d','ϟ','#ffe020'], pirate:['#111','☠','#fff'], couronne:['#7b1030','♛','#ffd040']}[kind];
+    const pack = {coeur:['#fff','♥','#e0283c'], etoile:['#16245c','★','#ffc400'], eclair:['#15171d','ϟ','#ffe020'], pirate:['#111','☠','#fff'], couronne:['#7b1030','♛','#ffd040'], lune:['#0b1a33','☾','#e8f1ff'], dragon:['#1a0a28','⚔','#39ff14'], crane:['#111','☠','#ff3050']};
+    const [bg, text, color] = pack[kind] || ['#222','?', '#fff'];
     fill(bg); sign(text, color);
   }
   return new THREE.CanvasTexture(c);
 }
 function buildCar(body, cfg, team){
   body.clear();
-  const shape = SHAPES[cfg.shape], half = shape.w/2;
+  const shape = SHAPES[cfg.shape] || SHAPES.fleche, half = shape.w/2;
   const paint = gloss(cfg.paint), accent = gloss(cfg.accent), dark = gloss(0x14161c);
   const glass = gloss(0x0b1c33, {shininess:200, specular:0xaaccff});
   profile(shape.body, shape.w, paint, body);
@@ -161,13 +192,21 @@ function buildCar(body, cfg, team){
   const [rearTop, frontTop] = [shape.cabin[3], shape.cabin[2]];
   const roofLen = frontTop[0] - rearTop[0];
   mesh(new THREE.BoxGeometry(shape.w*.74, .1, roofLen+.1), paint, 0, (rearTop[1]+frontTop[1])/2+.05, (rearTop[0]+frontTop[0])/2, body);
-  if (cfg.decal !== 'none'){
+  if (cfg.decal && cfg.decal !== 'none'){
     const top = shape.body.slice(2);
     const band = top.concat(top.slice().reverse().map(p => [p[0], p[1]-.1]));
-    for (const x of cfg.decal === 'twin' ? [-.3,.3] : [0]){
-      const w = cfg.decal === 'twin' ? .24 : .46;
-      profile(band, w, accent, body, .06, x);
-      mesh(new THREE.BoxGeometry(w, .04, roofLen), accent, x, (rearTop[1]+frontTop[1])/2+.11, (rearTop[0]+frontTop[0])/2, body);
+    if (cfg.decal === 'checker'){
+      for (let i=0;i<5;i++) for (const x of [-.35,.35]) mesh(new THREE.BoxGeometry(.22,.05,.28), i%2?accent:dark, x, (rearTop[1]+frontTop[1])/2+.12, rearTop[0]+.2+i*.35, body);
+    } else if (cfg.decal === 'arrows'){
+      for (let i=0;i<4;i++) mesh(new THREE.BoxGeometry(.5,.05,.18), accent, 0, (rearTop[1]+frontTop[1])/2+.12, rearTop[0]+.25+i*.4, body);
+    } else if (cfg.decal === 'hex'){
+      for (const x of [-.4,0,.4]) mesh(new THREE.BoxGeometry(.28,.05, roofLen*.7), accent, x, (rearTop[1]+frontTop[1])/2+.12, (rearTop[0]+frontTop[0])/2, body);
+    } else {
+      for (const x of cfg.decal === 'twin' ? [-.3,.3] : [0]){
+        const w = cfg.decal === 'twin' ? .24 : .46;
+        profile(band, w, accent, body, .06, x);
+        mesh(new THREE.BoxGeometry(w, .04, roofLen), accent, x, (rearTop[1]+frontTop[1])/2+.11, (rearTop[0]+frontTop[0])/2, body);
+      }
     }
   }
   for (const x of [-1,1]){
@@ -178,11 +217,17 @@ function buildCar(body, cfg, team){
     pipe.rotation.x = Math.PI/2;
   }
   mesh(new THREE.BoxGeometry(shape.w*.9,.12,.35), dark, 0, -.3, 1.92, body);
-  if (cfg.spoiler !== 'none'){
-    const h = cfg.spoiler === 'high' ? .95 : .58;
-    for (const x of [-.7,.7]) mesh(new THREE.BoxGeometry(.1, h-.25, .22), dark, x, (h+.25)/2, -1.65, body);
-    mesh(new THREE.BoxGeometry(shape.w+.25,.09,.52), accent, 0, h, -1.72, body);
-    for (const x of [-1,1]) mesh(new THREE.BoxGeometry(.08,.28,.56), paint, x*(half+.14), h, -1.72, body);
+  if (cfg.spoiler && cfg.spoiler !== 'none'){
+    if (cfg.spoiler === 'wing'){
+      for (const x of [-.75,.75]) mesh(new THREE.BoxGeometry(.12,.7,.18), dark, x, .55, -1.55, body);
+      mesh(new THREE.BoxGeometry(shape.w+.4,.08,.7), accent, 0, .95, -1.55, body);
+      for (const x of [-1,1]) mesh(new THREE.BoxGeometry(.1,.35,.7), paint, x*(half+.18), .95, -1.55, body);
+    } else {
+      const h = cfg.spoiler === 'high' ? .95 : .58;
+      for (const x of [-.7,.7]) mesh(new THREE.BoxGeometry(.1, h-.25, .22), dark, x, (h+.25)/2, -1.65, body);
+      mesh(new THREE.BoxGeometry(shape.w+.25,.09,.52), accent, 0, h, -1.72, body);
+      for (const x of [-1,1]) mesh(new THREE.BoxGeometry(.08,.28,.56), paint, x*(half+.14), h, -1.72, body);
+    }
   }
   const wheels = [], pivots = [];
   const tire = new THREE.CylinderGeometry(.5,.5,.42,24); tire.rotateZ(Math.PI/2);
@@ -195,6 +240,15 @@ function buildCar(body, cfg, team){
     if (cfg.rims === 'disc'){
       const d = mesh(new THREE.CylinderGeometry(.3,.3,.04,24), rim, x*.22,0,0, spin); d.rotation.z = Math.PI/2;
       mesh(new THREE.BoxGeometry(.05,.1,.44), dark, x*.24,0,0, spin);
+    } else if (cfg.rims === 'cross'){
+      mesh(new THREE.BoxGeometry(.08,.55,.08), rim, x*.22,0,0, spin);
+      mesh(new THREE.BoxGeometry(.08,.08,.55), rim, x*.22,0,0, spin);
+    } else if (cfg.rims === 'turbo'){
+      for (let i=0;i<7;i++){
+        const arm = new THREE.Group(); arm.rotation.x = i/7*Math.PI*2; spin.add(arm);
+        mesh(new THREE.BoxGeometry(.06,.3,.14), rim, x*.22,.16,0, arm);
+      }
+      const hub = mesh(new THREE.CylinderGeometry(.12,.12,.06,16), dark, x*.22,0,0, spin); hub.rotation.z = Math.PI/2;
     } else {
       const n = cfg.rims === 'star' ? 5 : 12;
       for (let i=0;i<n;i++){

@@ -6,90 +6,140 @@
 <meta name="theme-color" content="#0b2f22">
 <title>Solitaire</title>
 <style>
-:root{
-  --cw: clamp(42px, 12vw, 70px);
-  --ch: calc(var(--cw) * 1.4);
-  --stack: clamp(14px, 3.5vw, 20px);
-  --felt:#0c3a2a; --card:#f3efe7; --red:#c41e3a; --gold:#e8c44a; --line:#ffffff30;
-}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
+html,body{margin:0;min-height:100%}
 body{
   color:#eef6f1;font-family:system-ui,sans-serif;
-  background:
-    radial-gradient(ellipse at 20% 0%,#1a6b4a55,transparent 50%),
-    linear-gradient(180deg,#0f4a34,#071a14);
-  padding:12px;
-  padding-top:max(52px,env(safe-area-inset-top));
-  padding-bottom:max(12px,env(safe-area-inset-bottom));
-  overflow:auto;user-select:none;-webkit-user-select:none;
+  background:linear-gradient(180deg,#0f4a34 0%,#071a14 100%);
+  padding:10px 8px 20px;
+  padding-top:max(48px,env(safe-area-inset-top));
+  user-select:none;-webkit-user-select:none;
+  min-height:100dvh;
+  display:flex;flex-direction:column;
 }
 .hub{
-  position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:20;
+  position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;z-index:20;
   font:700 13px system-ui;color:#fff;text-decoration:none;background:#134d38;
   padding:8px 12px;border-radius:10px
 }
 .bar{
-  display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;
-  font-weight:800;font-size:13px
+  display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;
+  font-weight:800;font-size:13px;flex-shrink:0
 }
-.bar span{background:#0005;border:1px solid var(--line);border-radius:999px;padding:6px 10px}
-.hint{text-align:center;font-size:12px;font-weight:700;color:#b7d4c6;margin:0 0 12px;min-height:1.2em}
-.row{
-  display:flex;justify-content:center;align-items:flex-start;
-  gap:clamp(4px,1.4vw,10px);
-  width:100%;max-width:760px;margin:0 auto 16px;
+.bar span{background:#0005;border:1px solid #ffffff30;border-radius:999px;padding:6px 10px}
+.hint{text-align:center;font-size:12px;font-weight:700;color:#b7d4c6;margin:0 0 10px;min-height:1.2em}
+
+.board{
+  width:min(860px,100%);
+  margin:auto;
+  display:grid;
+  gap:18px;
+  flex:1;
+  align-content:center;
+}
+.top-line{
+  display:grid;
+  grid-template-columns:repeat(2,70px) 36px repeat(4,70px);
+  justify-content:center;
+  gap:10px;
+  align-items:start;
+}
+.tab-line{
+  display:grid;
+  grid-template-columns:repeat(7,70px);
+  justify-content:center;
+  gap:10px;
+  align-items:start;
+  min-height:340px;
 }
 .pile{
+  width:70px;
+  min-height:98px;
   position:relative;
-  width:var(--cw); height:var(--ch);
-  flex:0 0 var(--cw);
-  border-radius:8px;border:2px dashed #ffffff28;background:#0003;
+  border-radius:10px;
+  border:2px dashed #ffffff40;
+  background:#00000033;
 }
-.pile.col{
-  height:auto;
-  min-height:calc(var(--ch) + 12 * var(--stack));
+.pile.found .ph,.pile.waste .ph,.pile.stock .ph,.pile.col .ph{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  color:#ffffff55;font-weight:800;font-size:14px;pointer-events:none
 }
-.pile .ph{
-  position:absolute;inset:0;display:grid;place-items:center;
-  color:#fff3;font-weight:800;font-size:11px;letter-spacing:.06em;pointer-events:none
-}
-.pile.ok{border-color:#9dffc0aa;background:#3ddc8422}
+.pile.ok{border-color:#9dffc0;background:#3ddc8433}
+.pile.gap{border:0;background:transparent;min-height:0}
+
 .card{
-  position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);
-  border-radius:8px;background:var(--card);color:#1a1a1a;
-  box-shadow:0 3px 8px #0007;border:1px solid #0002;
-  padding:4px 5px;font-weight:800;font-size:clamp(10px,2.6vw,13px);
+  width:70px;height:98px;
+  border-radius:10px;
+  background:#f3efe7;
+  color:#1a1a1a;
+  box-shadow:0 2px 6px #0008;
+  border:1px solid #00000022;
+  padding:4px 5px;
+  font-weight:800;font-size:14px;
   display:flex;flex-direction:column;justify-content:space-between;
-  cursor:pointer;touch-action:manipulation;
+  cursor:pointer;
+  position:relative;
+  touch-action:manipulation;
 }
 .card.back{
-  background:linear-gradient(145deg,#2a6bf0,#163d8a);color:transparent;border:2px solid #93c5fd55
+  background:linear-gradient(145deg,#2a6bf0,#163d8a);
+  color:transparent;
+  border:2px solid #93c5fd66;
 }
 .card.back::after{
-  content:"";position:absolute;inset:8%;border:2px solid #fff3;border-radius:5px;
-  background:repeating-linear-gradient(45deg,#fff2 0 5px,transparent 5px 10px)
+  content:"";position:absolute;inset:7px;border:2px solid #ffffff33;border-radius:4px;
 }
-.card.red{color:var(--red)}
-.card.sel{outline:3px solid var(--gold);outline-offset:1px;z-index:50!important}
-.tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+.card.red{color:#c41e3a}
+.card.sel{outline:3px solid #e8c44a;outline-offset:1px;z-index:40}
+
+.pile.stock .card,
+.pile.waste .card,
+.pile.found .card{
+  position:absolute;left:0;top:0;
+}
+.pile.col .card{
+  margin-top:-72px;
+}
+.pile.col .card:first-child{margin-top:0}
+
+.tools{
+  display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px;flex-shrink:0
+}
 .tools button{
   border:0;border-radius:10px;padding:10px 14px;font:700 13px system-ui;cursor:pointer;
-  background:#134d38;color:#fff;border:1px solid var(--line);min-height:42px
+  background:#134d38;color:#fff;border:1px solid #ffffff30;min-height:42px
 }
-.tools button.main{background:var(--gold);color:#221;border:0}
+.tools button.main{background:#e8c44a;color:#221;border:0}
+
 .overlay{
   display:none;position:fixed;inset:0;z-index:30;place-items:center;background:#04140ecc;padding:20px
 }
 .overlay.show{display:grid}
 .overlay .box{
-  background:#0d3b2a;border:1px solid var(--line);border-radius:16px;padding:20px;
+  background:#0d3b2a;border:1px solid #ffffff30;border-radius:16px;padding:20px;
   text-align:center;display:grid;gap:12px;width:min(340px,92vw)
 }
 .overlay h2{margin:0}
 .overlay button{
   border:0;border-radius:10px;padding:12px 16px;font:800 14px system-ui;
-  background:var(--gold);color:#221;cursor:pointer
+  background:#e8c44a;color:#221;cursor:pointer
+}
+
+@media (max-width:520px){
+  .top-line{grid-template-columns:repeat(2,56px) 16px repeat(4,56px);gap:6px}
+  .tab-line{grid-template-columns:repeat(7,56px);gap:6px;min-height:280px}
+  .pile{width:56px;min-height:78px}
+  .card{width:56px;height:78px;font-size:12px;padding:3px 4px}
+  .pile.col .card{margin-top:-58px}
+  .pile.col .card:first-child{margin-top:0}
+}
+@media (max-width:400px){
+  .top-line{grid-template-columns:repeat(2,46px) 10px repeat(4,46px);gap:4px}
+  .tab-line{grid-template-columns:repeat(7,46px);gap:4px}
+  .pile{width:46px;min-height:64px}
+  .card{width:46px;height:64px;font-size:10px;padding:2px 3px}
+  .pile.col .card{margin-top:-48px}
+  .pile.col .card:first-child{margin-top:0}
 }
 </style>
 </head>
@@ -99,10 +149,28 @@ body{
   <span id="moves">0 coup</span>
   <span id="clock">0:00</span>
 </div>
-<p class="hint" id="hint">Touche le stock pour piocher · carte puis destination</p>
+<p class="hint" id="hint">Partie en cours — pioche en haut à gauche</p>
 
-<div class="row" id="topRow"></div>
-<div class="row" id="tabRow"></div>
+<div class="board" id="board">
+  <div class="top-line">
+    <div class="pile stock" id="stock" data-slot="stock"><div class="ph">Stock</div></div>
+    <div class="pile waste" id="waste" data-slot="waste"><div class="ph">Défausse</div></div>
+    <div class="pile gap" aria-hidden="true"></div>
+    <div class="pile found" id="f0" data-slot="f0"><div class="ph">♠</div></div>
+    <div class="pile found" id="f1" data-slot="f1"><div class="ph">♥</div></div>
+    <div class="pile found" id="f2" data-slot="f2"><div class="ph">♦</div></div>
+    <div class="pile found" id="f3" data-slot="f3"><div class="ph">♣</div></div>
+  </div>
+  <div class="tab-line" id="tabLine">
+    <div class="pile col" id="c0" data-slot="c0"><div class="ph">K</div></div>
+    <div class="pile col" id="c1" data-slot="c1"><div class="ph">K</div></div>
+    <div class="pile col" id="c2" data-slot="c2"><div class="ph">K</div></div>
+    <div class="pile col" id="c3" data-slot="c3"><div class="ph">K</div></div>
+    <div class="pile col" id="c4" data-slot="c4"><div class="ph">K</div></div>
+    <div class="pile col" id="c5" data-slot="c5"><div class="ph">K</div></div>
+    <div class="pile col" id="c6" data-slot="c6"><div class="ph">K</div></div>
+  </div>
+</div>
 
 <div class="tools">
   <button type="button" class="main" id="btnNew">Nouvelle donne</button>
@@ -119,230 +187,349 @@ body{
 </div>
 
 <script>
-const SUITS=['♠','♥','♦','♣'], RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
-const red=s=>s==='♥'||s==='♦';
-const $=id=>document.getElementById(id);
-function stackPx(){
-  const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--stack'));
-  return Number.isFinite(v)?v:18;
-}
+(function () {
+  const SUITS = ['S', 'H', 'D', 'C'];
+  const SUIT_GLYPH = { S: '♠', H: '♥', D: '♦', C: '♣' };
+  const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  const isRed = (s) => s === 'H' || s === 'D';
+  const $ = (id) => document.getElementById(id);
 
-let stock=[], waste=[], found=[[],[],[],[]], tab=[];
-let sel=null, moves=0, t0=Date.now(), hist=[], won=false, clock=null;
+  let stock = [];
+  let waste = [];
+  let found = [[], [], [], []];
+  let tab = [[], [], [], [], [], [], []];
+  let sel = null;
+  let moves = 0;
+  let t0 = Date.now();
+  let hist = [];
+  let won = false;
+  let clock = null;
 
-function shuffle(a){
-  for(let i=a.length-1;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1));
-    [a[i],a[j]]=[a[j],a[i]];
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
   }
-  return a;
-}
-function deck(){
-  const d=[];
-  for(const s of SUITS) for(let r=0;r<13;r++) d.push({id:s+'-'+r+'-'+Math.random().toString(36).slice(2,7),s,r,face:false});
-  return shuffle(d);
-}
-function snap(){return JSON.parse(JSON.stringify({stock,waste,found,tab,moves,won}))}
-function pushH(){hist.push(snap()); if(hist.length>60) hist.shift()}
-function top(p){return p.length?p[p.length-1]:null}
-function runOK(cards){
-  if(!cards.length) return false;
-  for(const c of cards) if(!c.face) return false;
-  for(let i=1;i<cards.length;i++){
-    if(red(cards[i-1].s)===red(cards[i].s)) return false;
-    if(cards[i].r!==cards[i-1].r-1) return false;
+
+  function makeDeck() {
+    const d = [];
+    for (let si = 0; si < 4; si++) {
+      for (let r = 0; r < 13; r++) {
+        d.push({ id: SUITS[si] + r + '_' + Math.random().toString(36).slice(2, 8), s: SUITS[si], r: r, face: false });
+      }
+    }
+    return shuffle(d);
   }
-  return true;
-}
-function canFound(c,p){return !p.length?c.r===0:(top(p).s===c.s&&c.r===top(p).r+1)}
-function canTab(c,p){return !p.length?c.r===12:(top(p).face&&red(top(p).s)!==red(c.s)&&c.r===top(p).r-1)}
 
-function deal(){
-  const d=deck();
-  tab=[];
-  for(let i=0;i<7;i++){
-    const p=d.splice(0,i+1);
-    p.forEach((c,k)=>{c.face=k===p.length-1});
-    tab.push(p);
+  function cloneState() {
+    return JSON.parse(JSON.stringify({ stock: stock, waste: waste, found: found, tab: tab, moves: moves, won: won }));
   }
-  stock=d.map(c=>({...c,face:false}));
-  waste=[]; found=[[],[],[],[]];
-  sel=null; moves=0; won=false; hist=[]; t0=Date.now();
-  $('win').classList.remove('show');
-  if(clock) clearInterval(clock);
-  clock=setInterval(()=>{
-    const s=Math.floor((Date.now()-t0)/1000);
-    $('clock').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-  },400);
-  render();
-}
 
-function pack(){
-  if(!sel) return null;
-  if(sel.t==='w') return waste.length?{cards:[waste[waste.length-1]],cut:()=>waste.pop()}:null;
-  if(sel.t==='f'){const p=found[sel.i]; return p.length?{cards:[p[p.length-1]],cut:()=>p.pop()}:null}
-  if(sel.t==='c'){
-    const p=tab[sel.i], cards=p.slice(sel.from);
-    if(!runOK(cards)) return null;
-    return{cards,cut:()=>{p.splice(sel.from); if(p.length&&!top(p).face) top(p).face=true}};
+  function pushHist() {
+    hist.push(cloneState());
+    if (hist.length > 60) hist.shift();
   }
-  return null;
-}
 
-function play(fn){
-  pushH(); fn(); moves++; sel=null;
-  if(found.every(f=>f.length===13)){
-    won=true; clearInterval(clock);
-    $('winText').textContent=`${moves} coups · ${$('clock').textContent}`;
-    $('win').classList.add('show');
+  function topOf(p) {
+    return p.length ? p[p.length - 1] : null;
   }
-  render();
-}
 
-function draw(){
-  if(won) return;
-  if(!stock.length&&!waste.length) return;
-  play(()=>{
-    if(stock.length){const c=stock.pop(); c.face=true; waste.push(c)}
-    else while(waste.length){const c=waste.pop(); c.face=false; stock.push(c)}
-  });
-}
-
-function toFound(card,cut){
-  for(let i=0;i<4;i++) if(canFound(card,found[i])){
-    play(()=>{cut(); found[i].push(card)});
+  function runOK(cards) {
+    if (!cards.length) return false;
+    for (let i = 0; i < cards.length; i++) if (!cards[i].face) return false;
+    for (let i = 1; i < cards.length; i++) {
+      if (isRed(cards[i - 1].s) === isRed(cards[i].s)) return false;
+      if (cards[i].r !== cards[i - 1].r - 1) return false;
+    }
     return true;
   }
-  return false;
-}
-function dropF(i){
-  const p=pack(); if(!p||p.cards.length!==1) return false;
-  if(!canFound(p.cards[0],found[i])) return false;
-  play(()=>{p.cut(); found[i].push(p.cards[0])});
-  return true;
-}
-function dropC(i){
-  const p=pack(); if(!p) return false;
-  if(sel&&sel.t==='c'&&sel.i===i) return false;
-  if(!canTab(p.cards[0],tab[i])) return false;
-  play(()=>{p.cut(); tab[i].push(...p.cards)});
-  return true;
-}
 
-function hint(){
-  const w=top(waste);
-  if(w){for(let i=0;i<4;i++) if(canFound(w,found[i])) return void($('hint').textContent='Défausse → fondation')}
-  for(let c=0;c<7;c++){
-    const t=top(tab[c]);
-    if(t&&t.face){for(let i=0;i<4;i++) if(canFound(t,found[i])) return void($('hint').textContent=`Colonne ${c+1} → fondation`)}
-  }
-  if(w){for(let c=0;c<7;c++) if(canTab(w,tab[c])) return void($('hint').textContent='Défausse → une colonne')}
-  if(stock.length||waste.length) return void($('hint').textContent='Pioche une carte');
-  $('hint').textContent='Aucun coup évident';
-}
-
-function cardEl(c, opts){
-  const d=document.createElement('div');
-  d.className='card'+(c.face?(red(c.s)?' red':''):' back')+(opts.sel?' sel':'');
-  if(c.face) d.innerHTML=`<span>${RANKS[c.r]}${c.s}</span><span style="align-self:flex-end">${RANKS[c.r]}${c.s}</span>`;
-  if(opts.top!=null) d.style.top=opts.top+'px';
-  if(opts.z!=null) d.style.zIndex=String(opts.z);
-  d.onclick=e=>{e.stopPropagation(); opts.click&&opts.click()};
-  d.ondblclick=e=>{e.stopPropagation(); opts.dbl&&opts.dbl()};
-  return d;
-}
-
-function render(){
-  $('moves').textContent=moves+(moves>1?' coups':' coup');
-  $('hint').textContent=sel?'Choisis une destination':'Touche le stock pour piocher · carte puis destination';
-
-  const topEl=$('topRow');
-  topEl.innerHTML='';
-
-  const stockP=document.createElement('div');
-  stockP.className='pile';
-  stockP.innerHTML=stock.length?'':`<div class="ph">${waste.length?'↻':'Stock'}</div>`;
-  if(stock.length) stockP.appendChild(cardEl({face:false},{click:draw}));
-  stockP.onclick=e=>{ if(e.target===stockP||e.target.classList.contains('ph')) draw(); };
-  topEl.appendChild(stockP);
-
-  const wasteP=document.createElement('div');
-  wasteP.className='pile';
-  if(!waste.length) wasteP.innerHTML='<div class="ph">Défausse</div>';
-  else {
-    const c=top(waste);
-    wasteP.appendChild(cardEl(c,{
-      sel:sel&&sel.t==='w',
-      click:()=>{ sel=(sel&&sel.t==='w')?null:{t:'w'}; render(); },
-      dbl:()=>{ const x=top(waste); if(x) toFound(x,()=>waste.pop()); }
-    }));
-  }
-  topEl.appendChild(wasteP);
-
-  const gap=document.createElement('div');
-  gap.style.cssText='width:var(--cw);flex:0 0 var(--cw);visibility:hidden;height:1px';
-  topEl.appendChild(gap);
-
-  for(let i=0;i<4;i++){
-    const p=document.createElement('div');
-    const pk=pack();
-    const can=!!(pk&&pk.cards.length===1&&canFound(pk.cards[0],found[i]));
-    p.className='pile'+(can?' ok':'');
-    const c=top(found[i]);
-    if(!c) p.innerHTML=`<div class="ph">${SUITS[i]}</div>`;
-    else p.appendChild(cardEl(c,{
-      sel:sel&&sel.t==='f'&&sel.i===i,
-      click:()=>{ if(sel){ if(dropF(i)) return; } sel={t:'f',i}; render(); }
-    }));
-    p.onclick=e=>{ if(e.target===p||e.target.classList.contains('ph')){ if(sel) dropF(i); } };
-    topEl.appendChild(p);
+  function canFound(c, p) {
+    if (!p.length) return c.r === 0;
+    const t = topOf(p);
+    return t.s === c.s && c.r === t.r + 1;
   }
 
-  const tabEl=$('tabRow');
-  tabEl.innerHTML='';
-  for(let i=0;i<7;i++){
-    const pile=tab[i];
-    const col=document.createElement('div');
-    const pk=pack();
-    const can=!!(pk&&!(sel&&sel.t==='c'&&sel.i===i)&&canTab(pk.cards[0],pile));
-    col.className='pile col'+(can?' ok':'');
-    col.style.minHeight=`calc(var(--ch) + ${Math.max(0,pile.length-1)} * var(--stack))`;
-    if(!pile.length) col.innerHTML='<div class="ph">K</div>';
-    pile.forEach((c,k)=>{
-      col.appendChild(cardEl(c,{
-        top:k*stackPx(),
-        z:k+1,
-        sel:sel&&sel.t==='c'&&sel.i===i&&k>=sel.from,
-        click:()=>{
-          if(!c.face) return;
-          if(sel){ if(dropC(i)) return; }
-          const cards=pile.slice(k);
-          if(!runOK(cards)){ $('hint').textContent='Séquence invalide'; return; }
-          sel=(sel&&sel.t==='c'&&sel.i===i&&sel.from===k)?null:{t:'c',i,from:k};
+  function canTab(c, p) {
+    if (!p.length) return c.r === 12;
+    const t = topOf(p);
+    return t.face && isRed(t.s) !== isRed(c.s) && c.r === t.r - 1;
+  }
+
+  function deal() {
+    const d = makeDeck();
+    tab = [];
+    for (let i = 0; i < 7; i++) {
+      const pile = d.splice(0, i + 1);
+      for (let k = 0; k < pile.length; k++) pile[k].face = (k === pile.length - 1);
+      tab.push(pile);
+    }
+    stock = d;
+    for (let i = 0; i < stock.length; i++) stock[i].face = false;
+    waste = [];
+    found = [[], [], [], []];
+    sel = null;
+    moves = 0;
+    won = false;
+    hist = [];
+    t0 = Date.now();
+    $('win').classList.remove('show');
+    if (clock) clearInterval(clock);
+    clock = setInterval(function () {
+      const s = Math.floor((Date.now() - t0) / 1000);
+      $('clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    }, 400);
+    render();
+  }
+
+  function selectedPack() {
+    if (!sel) return null;
+    if (sel.t === 'w') {
+      if (!waste.length) return null;
+      return { cards: [waste[waste.length - 1]], cut: function () { return waste.pop(); } };
+    }
+    if (sel.t === 'f') {
+      const p = found[sel.i];
+      if (!p.length) return null;
+      return { cards: [p[p.length - 1]], cut: function () { return p.pop(); } };
+    }
+    if (sel.t === 'c') {
+      const p = tab[sel.i];
+      const cards = p.slice(sel.from);
+      if (!runOK(cards)) return null;
+      return {
+        cards: cards,
+        cut: function () {
+          p.splice(sel.from);
+          if (p.length && !topOf(p).face) topOf(p).face = true;
+        }
+      };
+    }
+    return null;
+  }
+
+  function play(fn) {
+    pushHist();
+    fn();
+    moves += 1;
+    sel = null;
+    if (found[0].length === 13 && found[1].length === 13 && found[2].length === 13 && found[3].length === 13) {
+      won = true;
+      clearInterval(clock);
+      $('winText').textContent = moves + ' coups · ' + $('clock').textContent;
+      $('win').classList.add('show');
+    }
+    render();
+  }
+
+  function draw() {
+    if (won) return;
+    if (!stock.length && !waste.length) return;
+    play(function () {
+      if (stock.length) {
+        const c = stock.pop();
+        c.face = true;
+        waste.push(c);
+      } else {
+        while (waste.length) {
+          const c = waste.pop();
+          c.face = false;
+          stock.push(c);
+        }
+      }
+    });
+  }
+
+  function toFound(card, cut) {
+    for (let i = 0; i < 4; i++) {
+      if (canFound(card, found[i])) {
+        play(function () { cut(); found[i].push(card); });
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function dropF(i) {
+    const p = selectedPack();
+    if (!p || p.cards.length !== 1) return false;
+    if (!canFound(p.cards[0], found[i])) return false;
+    play(function () { p.cut(); found[i].push(p.cards[0]); });
+    return true;
+  }
+
+  function dropC(i) {
+    const p = selectedPack();
+    if (!p) return false;
+    if (sel && sel.t === 'c' && sel.i === i) return false;
+    if (!canTab(p.cards[0], tab[i])) return false;
+    play(function () { p.cut(); for (let k = 0; k < p.cards.length; k++) tab[i].push(p.cards[k]); });
+    return true;
+  }
+
+  function hint() {
+    const w = topOf(waste);
+    if (w) {
+      for (let i = 0; i < 4; i++) if (canFound(w, found[i])) { $('hint').textContent = 'Défausse → fondation'; return; }
+    }
+    for (let c = 0; c < 7; c++) {
+      const t = topOf(tab[c]);
+      if (t && t.face) {
+        for (let i = 0; i < 4; i++) if (canFound(t, found[i])) { $('hint').textContent = 'Colonne ' + (c + 1) + ' → fondation'; return; }
+      }
+    }
+    if (w) {
+      for (let c = 0; c < 7; c++) if (canTab(w, tab[c])) { $('hint').textContent = 'Défausse → une colonne'; return; }
+    }
+    if (stock.length || waste.length) { $('hint').textContent = 'Pioche une carte'; return; }
+    $('hint').textContent = 'Aucun coup évident';
+  }
+
+  function makeCard(c, opts) {
+    const el = document.createElement('div');
+    let cls = 'card';
+    if (!c.face) cls += ' back';
+    else if (isRed(c.s)) cls += ' red';
+    if (opts.sel) cls += ' sel';
+    el.className = cls;
+    if (c.face) {
+      const label = RANKS[c.r] + SUIT_GLYPH[c.s];
+      el.innerHTML = '<span>' + label + '</span><span style="align-self:flex-end">' + label + '</span>';
+    }
+    el.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (opts.onClick) opts.onClick();
+    });
+    el.addEventListener('dblclick', function (e) {
+      e.stopPropagation();
+      if (opts.onDbl) opts.onDbl();
+    });
+    return el;
+  }
+
+  function clearPile(el, placeholder) {
+    el.innerHTML = '';
+    el.classList.remove('ok');
+    if (placeholder) {
+      const ph = document.createElement('div');
+      ph.className = 'ph';
+      ph.textContent = placeholder;
+      el.appendChild(ph);
+    }
+  }
+
+  function render() {
+    $('moves').textContent = moves + (moves > 1 ? ' coups' : ' coup');
+    $('hint').textContent = sel
+      ? 'Choisis une destination'
+      : 'Touche le stock (haut gauche) · puis une carte et sa destination';
+
+    const stockEl = $('stock');
+    clearPile(stockEl, stock.length ? '' : (waste.length ? '↻' : 'Stock'));
+    if (stock.length) {
+      stockEl.appendChild(makeCard({ face: false }, { onClick: draw }));
+    }
+    stockEl.onclick = function (e) {
+      if (e.target === stockEl || (e.target.classList && e.target.classList.contains('ph'))) draw();
+    };
+
+    const wasteEl = $('waste');
+    clearPile(wasteEl, waste.length ? '' : 'Défausse');
+    if (waste.length) {
+      const c = topOf(waste);
+      wasteEl.appendChild(makeCard(c, {
+        sel: sel && sel.t === 'w',
+        onClick: function () {
+          sel = (sel && sel.t === 'w') ? null : { t: 'w' };
           render();
         },
-        dbl:()=>{
-          if(k!==pile.length-1||!c.face) return;
-          toFound(c,()=>{pile.pop(); if(pile.length&&!top(pile).face) top(pile).face=true});
+        onDbl: function () {
+          const x = topOf(waste);
+          if (x) toFound(x, function () { waste.pop(); });
         }
       }));
-    });
-    col.onclick=e=>{ if(e.target===col||e.target.classList.contains('ph')){ if(sel) dropC(i); } };
-    tabEl.appendChild(col);
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const el = $('f' + i);
+      const pk = selectedPack();
+      const can = !!(pk && pk.cards.length === 1 && canFound(pk.cards[0], found[i]));
+      clearPile(el, found[i].length ? '' : SUIT_GLYPH[SUITS[i]]);
+      if (can) el.classList.add('ok');
+      const c = topOf(found[i]);
+      if (c) {
+        el.appendChild(makeCard(c, {
+          sel: sel && sel.t === 'f' && sel.i === i,
+          onClick: function () {
+            if (sel) { if (dropF(i)) return; }
+            sel = { t: 'f', i: i };
+            render();
+          }
+        }));
+      }
+      el.onclick = (function (idx) {
+        return function (e) {
+          if (e.target === el || (e.target.classList && e.target.classList.contains('ph'))) {
+            if (sel) dropF(idx);
+          }
+        };
+      })(i);
+    }
+
+    for (let i = 0; i < 7; i++) {
+      const el = $('c' + i);
+      const pile = tab[i];
+      const pk = selectedPack();
+      const can = !!(pk && !(sel && sel.t === 'c' && sel.i === i) && canTab(pk.cards[0], pile));
+      clearPile(el, pile.length ? '' : 'K');
+      if (can) el.classList.add('ok');
+      for (let k = 0; k < pile.length; k++) {
+        (function (col, idx) {
+          const c = pile[idx];
+          el.appendChild(makeCard(c, {
+            sel: sel && sel.t === 'c' && sel.i === col && idx >= sel.from,
+            onClick: function () {
+              if (!c.face) return;
+              if (sel) { if (dropC(col)) return; }
+              const cards = pile.slice(idx);
+              if (!runOK(cards)) { $('hint').textContent = 'Séquence invalide'; return; }
+              sel = (sel && sel.t === 'c' && sel.i === col && sel.from === idx) ? null : { t: 'c', i: col, from: idx };
+              render();
+            },
+            onDbl: function () {
+              if (idx !== pile.length - 1 || !c.face) return;
+              toFound(c, function () {
+                pile.pop();
+                if (pile.length && !topOf(pile).face) topOf(pile).face = true;
+              });
+            }
+          }));
+        })(i, k);
+      }
+      el.onclick = (function (idx) {
+        return function (e) {
+          if (e.target === el || (e.target.classList && e.target.classList.contains('ph'))) {
+            if (sel) dropC(idx);
+          }
+        };
+      })(i);
+    }
   }
-}
 
-$('btnNew').onclick=deal;
-$('btnWin').onclick=deal;
-$('btnHint').onclick=hint;
-$('btnUndo').onclick=()=>{
-  if(!hist.length||won) return;
-  const s=hist.pop();
-  stock=s.stock; waste=s.waste; found=s.found; tab=s.tab; moves=s.moves; won=s.won; sel=null;
-  render();
-};
+  $('btnNew').onclick = deal;
+  $('btnWin').onclick = deal;
+  $('btnHint').onclick = hint;
+  $('btnUndo').onclick = function () {
+    if (!hist.length || won) return;
+    const s = hist.pop();
+    stock = s.stock; waste = s.waste; found = s.found; tab = s.tab; moves = s.moves; won = s.won; sel = null;
+    render();
+  };
 
-deal();
+  deal();
+})();
 </script>
 </body>
 </html>
