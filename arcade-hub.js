@@ -173,7 +173,7 @@
     api.createRoom = (opts) => send({
       type: 'create',
       name: api.name,
-      game: (opts && opts.game) || 'turbo-foot',
+      game: (opts && opts.game) || 'pending',
       max: (opts && opts.max) || 2,
       settings: (opts && opts.settings) || {},
     });

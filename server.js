@@ -260,7 +260,8 @@ wss.on('connection', (ws) => {
         return;
       }
       const inviteId = 'i' + (nextInvite++);
-      const game = String(msg.game || 'turbo-foot');
+      /* Invitation = salon Arcade (jeu choisi après) */
+      const game = 'pending';
       const settings = msg.settings && typeof msg.settings === 'object' ? msg.settings : {};
       invites.set(inviteId, {
         id: inviteId,
@@ -301,25 +302,36 @@ wss.on('connection', (ws) => {
         send(to.ws, { type: 'hub-invite-declined', inviteId: invite.id, by: to.name, self: true });
         return;
       }
+      if (from.status !== 'idle' || to.status !== 'idle') {
+        send(from.ws, { type: 'hub-invite-cancelled', inviteId: invite.id, reason: 'Un joueur n’est plus disponible' });
+        send(to.ws, { type: 'hub-invite-cancelled', inviteId: invite.id, reason: 'Un joueur n’est plus disponible' });
+        return;
+      }
+      leave(from.ws);
+      leave(to.ws);
       const code = makeCode();
-      const max = +invite.settings.max === 4 ? 4 : 2;
-      send(from.ws, {
-        type: 'match-ready',
-        role: 'host',
+      const hostId = 'p' + (nextId++);
+      const guestId = 'p' + (nextId++);
+      const hostPlayer = { id: hostId, name: from.name, ws: from.ws, slot: 0, ready: true };
+      const guestPlayer = { id: guestId, name: to.name, ws: to.ws, slot: 1, ready: false };
+      const room = {
         code,
-        game: invite.game,
-        settings: { ...invite.settings, max: String(max) },
-        with: { id: to.id, name: to.name },
-      });
-      send(to.ws, {
-        type: 'match-ready',
-        role: 'guest',
-        code,
-        game: invite.game,
-        settings: { ...invite.settings, max: String(max) },
-        with: { id: from.id, name: from.name },
-        delayMs: 900,
-      });
+        max: 2,
+        started: false,
+        hostId,
+        players: [hostPlayer, guestPlayer],
+        game: 'pending',
+        settings: { ...(invite.settings || {}) },
+      };
+      rooms.set(code, room);
+      from.ws.roomCode = code;
+      from.ws.playerId = hostId;
+      to.ws.roomCode = code;
+      to.ws.playerId = guestId;
+      setPresence(from.ws, { status: 'lobby', roomCode: code, game: 'pending' });
+      setPresence(to.ws, { status: 'lobby', roomCode: code, game: 'pending' });
+      send(from.ws, { type: 'created', code, id: hostId, slot: 0, lobby: lobbyOf(room), hostId });
+      send(to.ws, { type: 'joined', code, id: guestId, slot: 1, lobby: lobbyOf(room), hostId });
       return;
     }
 
