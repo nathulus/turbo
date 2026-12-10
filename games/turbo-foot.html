@@ -1374,6 +1374,8 @@ function openSocket(then){
 function onNet(msg, fromSlot){
   if (!msg || !msg.type) return;
   if (msg.type === 'pose' && netMode === 'host'){
+    /* Ignorer hors jeu : sinon le joineur écrase le respawn kickoff / célébration */
+    if (state !== 'play') return;
     const s = msg.slot != null ? msg.slot|0 : fromSlot|0;
     if (s === mySlot || botSlots.has(s) || s < 0 || s >= netPlayers || !msg.c) return;
     unpackCar(cars[s], msg.c);
@@ -1464,15 +1466,21 @@ function unpackCar(c, d){
   c.n.set(d.n[0],d.n[1],d.n[2]); c.fwd.set(d.fwd[0],d.fwd[1],d.fwd[2]);
   c.flip = d.flip; c.flipAxis.set(d.flipAxis[0],d.flipAxis[1],d.flipAxis[2]); c.jumps = d.jumps; c.air = d.air;
 }
-function packSnap(){
+function packSnap(extra){
   return {
     type:'snap', n: ++snapSeq,
     st: state, w: r2(wait), t: r2(time), sc: score.slice(), o: overtime ? 1 : 0, p: paused ? 1 : 0,
     c: cars.slice(0, netPlayers).map(packCar),
     b:[r2(ball.p.x), r2(ball.p.y), r2(ball.p.z), r2(ball.v.x), r2(ball.v.y), r2(ball.v.z), ball.mesh.visible ? 1 : 0],
     pd: pads.map(p => r2(p.wait)),
-    lt: lastTouch ? cars.indexOf(lastTouch) : 2
+    lt: lastTouch ? cars.indexOf(lastTouch) : -1,
+    ...(extra || {}),
   };
+}
+function pushSnap(extra){
+  if (netMode !== 'host' || !socket || socket.readyState !== 1) return;
+  toAll(packSnap(extra));
+  netAcc = 0;
 }
 function applyNetEvt(msg){
   if (msg.kind === 'goal'){
@@ -1494,8 +1502,8 @@ function applyNetEvt(msg){
 }
 function applySnap(s, hard){
   if (!s) return;
-  if (s.n != null && s.n <= lastSnapSeq && !hard) return;
-  if (s.n != null) lastSnapSeq = s.n;
+  if (s.n != null && s.n <= lastSnapSeq && !hard && !s.ko) return;
+  if (s.n != null) lastSnapSeq = Math.max(lastSnapSeq, s.n|0);
   const prevState = state;
   state = s.st || s.state; wait = s.w != null ? s.w : s.wait; time = s.t != null ? s.t : s.time;
   score = (s.sc || s.score).slice(); overtime = !!(s.o != null ? s.o : s.overtime); paused = !!(s.p != null ? s.p : s.paused);
@@ -1512,8 +1520,9 @@ function applySnap(s, hard){
   const lt = s.lt != null ? s.lt : -1;
   lastTouch = (lt >= 0 && lt < cars.length) ? cars[lt] : null;
   netTarget.ready = true;
-  const resetPose = hard || (prevState !== state && (state === 'count' || state === 'play'));
-  if (resetPose){
+  /* Respawn dur : kickoff, reprise de jeu, ou snap forcé (ko) */
+  const resetPose = hard || !!s.ko || (prevState !== state && (state === 'count' || state === 'play' || state === 'goal'));
+  if (resetPose || state === 'count'){
     for (let i = 0; i < n; i++) unpackCar(cars[i], carsData[i]);
     ball.p.copy(netTarget.ball.p); ball.v.copy(netTarget.ball.v);
     ball.mesh.visible = marker.visible = netTarget.ball.vis;
@@ -1534,10 +1543,11 @@ function guestNetStep(dt){
   if (!netTarget.ready) return;
   const k = 1 - Math.exp(-18 * dt);
 
-  /* countdown / but / pause : on suit le serveur pour tout le monde */
+  /* countdown / but / pause : positions serveur (snap dur en count) */
   if (paused || state === 'count' || state === 'goal'){
-    for (let i = 0; i < netPlayers; i++) blendCar(cars[i], netTarget.cars[i], state === 'count' ? 1 : k, true);
-    ball.p.lerp(netTarget.ball.p, state === 'count' ? 1 : k);
+    const hard = state === 'count' ? 1 : k;
+    for (let i = 0; i < netPlayers; i++) blendCar(cars[i], netTarget.cars[i], hard, true);
+    ball.p.lerp(netTarget.ball.p, hard);
     ball.v.copy(netTarget.ball.v);
     ball.mesh.visible = marker.visible = netTarget.ball.vis;
     if (netTarget.pads) pads.forEach((p,i) => { p.wait = netTarget.pads[i] || 0; p.mesh.visible = p.wait <= 0; });
@@ -1684,7 +1694,8 @@ function doJoin(){
   });
 }
 function sendGuestPose(){
-  if (state === 'menu') return;
+  /* Uniquement en jeu actif — pas pendant but / compte à rebours (sinon TP écrasé) */
+  if (state !== 'play') return;
   toHost({ type:'pose', slot: mySlot, c: packCar(cars[mySlot]) });
 }
 /* ---------- effets ---------- */
@@ -2246,27 +2257,49 @@ function step(dt){
 }
 
 /* ---------- match ---------- */
+function placeCarKickoff(car, i, n, off){
+  const team = teamOf(i, n);
+  const mate = n === 4 ? (i % 2) : 0;
+  const s = team ? 1 : -1; /* bleu -Z, orange +Z */
+  const x = n === 4 ? (mate ? 12 : -12) : (-s * off);
+  car.p.set(x, RIDE, s * 32);
+  car.v.set(0,0,0);
+  car.yaw = Math.atan2(-car.p.x, -car.p.z);
+  car.q.setFromAxisAngle(UP, car.yaw);
+  car.n.copy(UP);
+  car.fwd.set(Math.sin(car.yaw), 0, Math.cos(car.yaw));
+  car.boost = 33;
+  car.ground = true;
+  car.flip = 0;
+  car.jumps = 0;
+  car.air = 0;
+  car.held = false;
+  car.steer = 0;
+  if (car.flame) car.flame.visible = false;
+  if (car.body) car.body.quaternion.identity();
+  if (car.mesh){ car.mesh.position.copy(car.p); car.mesh.quaternion.copy(car.q); }
+}
 function kickoff(){
   ball.p.set(0,R,0); ball.v.set(0,0,0);
   ball.mesh.visible = marker.visible = true; blast.t = 9; blast.queue = []; sparks.clear(); trail.clear();
-  lastTouch = null;
+  lastTouch = null; touchWait = 0;
   $('msg').className = '';
   const n = netMode === 'solo' ? 2 : netPlayers;
   setActiveCars(n);
   const side = Math.random() < .5 ? -1 : 1, off = Math.random() < .4 ? 0 : 10*side;
+  for (let i = 0; i < n; i++) placeCarKickoff(cars[i], i, n, off);
+  /* Sync cibles réseau (évite lerp vers l’ancienne position) */
   for (let i = 0; i < n; i++){
-    const car = cars[i];
-    const team = teamOf(i, n);
-    const mate = n === 4 ? (i % 2) : 0;
-    const s = team ? 1 : -1;
-    const x = n === 4 ? (mate ? 12 : -12) : (-s * off);
-    car.p.set(x, .8, s * 32); car.v.set(0,0,0);
-    car.yaw = Math.atan2(-car.p.x, -car.p.z); car.q.setFromAxisAngle(UP, car.yaw);
-    car.n.copy(UP); car.fwd.set(Math.sin(car.yaw), 0, Math.cos(car.yaw));
-    car.boost = 33; car.ground = true; car.flip = 0; car.jumps = 0; car.flame.visible = false; car.held = false;
+    const t = netTarget.cars[i], c = cars[i];
+    t.p.copy(c.p); t.v.copy(c.v); t.q.copy(c.q); t.yaw = c.yaw; t.boost = c.boost;
+    t.ground = true; t.flame = false; t.steer = 0;
+    t.n.copy(c.n); t.fwd.copy(c.fwd); t.flip = 0; t.flipAxis.set(0,0,0); t.jumps = 0; t.air = 0;
   }
+  netTarget.ball.p.copy(ball.p); netTarget.ball.v.set(0,0,0); netTarget.ball.vis = true;
   pads.forEach(p => { p.wait = 0; p.mesh.visible = true; });
   state = 'count'; wait = 3;
+  /* Force le respawn chez les joineurs tout de suite */
+  if (netMode === 'host') pushSnap({ ko: 1 });
 }
 function matchSummary(sc){
   const s = sc || score;
@@ -2422,7 +2455,10 @@ function scored(who){
   msg.className = ''; void msg.offsetWidth; msg.className = 'goal';
   msg.innerHTML = `<span style="color:${who ? '#ffa040' : '#4c9bff'}">${who ? 'BUT ORANGE !' : 'BUT !'}</span><small>Tir à ${speed} km/h · ${score[0]} - ${score[1]}</small>`;
   $('flash').style.background = who ? '#ff8a20' : '#2388ff';
-  if (netMode === 'host') toAll({type:'evt', kind:'goal', who, spd:speed, sc:score.slice(), x:r2(at.x), y:r2(at.y), z:r2(at.z)});
+  if (netMode === 'host'){
+    toAll({type:'evt', kind:'goal', who, spd:speed, sc:score.slice(), x:r2(at.x), y:r2(at.y), z:r2(at.z)});
+    pushSnap();
+  }
 }
 function update(dt){
   if (netMode === 'guest'){
@@ -2432,7 +2468,9 @@ function update(dt){
   }
   if (state==='count'){
     wait -= dt; $('msg').textContent = Math.ceil(wait) || '';
-    if (wait <= 0){ state = 'play'; wait = .7; $('msg').textContent = 'GO !'; }
+    const nCars = netMode === 'solo' ? 2 : netPlayers;
+    for (let i = 0; i < nCars; i++) cars[i].v.set(0,0,0);
+    if (wait <= 0){ state = 'play'; wait = .7; $('msg').textContent = 'GO !'; if (netMode === 'host') pushSnap(); }
   } else if (state==='play'){
     if (wait > 0){ wait -= dt; if (wait <= 0) $('msg').textContent = ''; }
     step(dt);
@@ -2451,7 +2489,15 @@ function update(dt){
     wait -= dt;
     const slow = wait > 3 ? .35 : 1;      /* ralenti à l'impact */
     const none = {throttle:0, steer:0, roll:0, jump:false, boost:false, drift:false};
-    for (let i = 0; i < (netMode === 'solo' ? 2 : netPlayers); i++) drive(cars[i], none, dt*slow);
+    const nCars = netMode === 'solo' ? 2 : netPlayers;
+    for (let i = 0; i < nCars; i++){
+      /* Figé les voitures distantes : pas de drive local (le joineur ne pose plus hors play) */
+      if (netMode === 'host' && remoteOwned.has(i)){
+        cars[i].v.multiplyScalar(1 - 3*dt);
+        continue;
+      }
+      drive(cars[i], none, dt*slow);
+    }
     effects(dt*slow);
     if (wait <= 0){
       if (overtime || (time <= 0 && score[0] !== score[1])) end();
