@@ -94,8 +94,8 @@ function countryCanvas(code){
 }
 
 /* accessoires : posés sur le toit (y = 0) ou à l'avant */
-const HATS = [['none','Aucun'],['couronne','👑 Couronne'],['casquette','🧢 Casquette'],['hautdeforme','🎩 Haut-de-forme'],['fete','🥳 Chapeau de fête'],['cowboy','🤠 Cow-boy'],['noel','🎅 Bonnet'],['cornes','😈 Cornes'],['aureole','😇 Auréole'],['casque','🎧 Casque audio'],['helice','🚁 Hélice'],['noeud','🎀 Nœud'],['diademe','💎 Diadème'],['loup','🐺 Masque loup'],['moto','🏍️ Casque moto']];
-const FRONTS = [['none','Aucun'],['lunettes','🕶 Lunettes'],['moustache','🥸 Moustache'],['neznez','🔴 Nez rouge'],['sourire','😀 Sourire'],['bandeau','🩹 Bandeau']];
+const HATS = [['none','Aucun'],['couronne','👑 Couronne'],['casquette','🧢 Casquette'],['hautdeforme','🎩 Haut-de-forme'],['fete','🥳 Chapeau de fête'],['cowboy','🤠 Cow-boy'],['noel','🎅 Bonnet'],['cornes','😈 Cornes'],['aureole','😇 Auréole'],['casque','🎧 Casque audio'],['helice','🚁 Hélice'],['noeud','🎀 Nœud'],['diademe','💎 Diadème'],['loup','🐺 Masque loup'],['moto','🏍️ Casque moto'],['blanc','🎩 Chapeau blanc'],['antenne','📡 Antenne'],['prop','🌀 Hélice top'],['beret','🪖 Béret'],['sombrero','👒 Sombrero'],['citrouille','🎃 Citrouille'],['pieuvre','🐙 Pieuvre'],['casquetteblanche','🧢 Casquette blanche'],['tiare','👑 Tiare']];
+const FRONTS = [['none','Aucun'],['lunettes','🕶 Lunettes'],['moustache','🥸 Moustache'],['neznez','🔴 Nez rouge'],['sourire','😀 Sourire'],['bandeau','🩹 Bandeau'],['visiere','🥽 Visière'],['dents','🦷 Dents'],['masque','🎭 Masque'],['narines','🐽 Nez']];
 function hatModel(kind){
   const g = new THREE.Group();
   const add = (geo, color, x=0, y=0, z=0) => mesh(geo, gloss(color), x,y,z, g);
@@ -136,6 +136,27 @@ function hatModel(kind){
     cube(.9,.45,.55, 0x1a1a1a, 0,.22,0); for (const x of [-.22,.22]) ball(.12, 0xff3030, x,.24,.28); cube(.35,.12,.2, 0x333, 0,.08,.28);
   } else if (kind === 'moto'){
     dome(.5, 0x1a2233); cube(.55,.18,.45, 0x1a2233, 0,.05,.35); ball(.08, 0x30c8ff, 0,.42,.2); for (const x of [-.35,.35]) cube(.08,.2,.25, 0xffc400, x,.18,.2);
+  } else if (kind === 'blanc'){
+    /* Topper blanc façon Rocket League */
+    cyl(.82,.82,.05, 0xf7f8fc, .03); cyl(.34,.42,.48, 0xf7f8fc, .3); cyl(.44,.44,.07, 0xe4e8f0, .1);
+    cube(.55,.06,.55, 0xf0f2f6, 0,.08,.55);
+  } else if (kind === 'antenne'){
+    cyl(.03,.03,1.1, 0x9aa3b2, .55); ball(.12, 0xff3050, 0,1.15,0);
+  } else if (kind === 'prop'){
+    cyl(.04,.04,.55, 0x9aa3b2, .35); cube(1.1,.05,.16, 0xf2f4f8, 0,.62,0); cube(.16,.05,1.1, 0xf2f4f8, 0,.63,0);
+  } else if (kind === 'beret'){
+    cyl(.55,.62,.12, 0x1a1a1a, .08); ball(.42, 0x1a1a1a, 0,.18,0); cube(.12,.08,.2, 0xe0283c, 0,.28,.35);
+  } else if (kind === 'sombrero'){
+    cyl(1.05,1.05,.05, 0xd4a017, .03); cyl(.32,.55,.42, 0xd4a017, .28); cyl(.55,.55,.1, 0xc23a24, .12);
+  } else if (kind === 'citrouille'){
+    ball(.55, 0xe8641c, 0,.35,0); cyl(.06,.08,.28, 0x2f5b34, .72); cube(.35,.12,.08, 0x1a1a1a, 0,.42,.48); cube(.12,.08,.08, 0x1a1a1a, -.18,.28,.5); cube(.12,.08,.08, 0x1a1a1a, .18,.28,.5);
+  } else if (kind === 'pieuvre'){
+    ball(.42, 0xb026ff, 0,.28,0); for (let i=0;i<6;i++){ const a=i/6*Math.PI*2; const t=add(new THREE.CylinderGeometry(.06,.1,.55,8), 0x9a1fe0, Math.cos(a)*.35, .05, Math.sin(a)*.35); t.rotation.z = Math.cos(a)*.7; t.rotation.x = Math.sin(a)*.7; }
+    for (const x of [-.16,.16]) ball(.08, 0xffffff, x,.4,.3); for (const x of [-.16,.16]) ball(.04, 0x111, x,.4,.36);
+  } else if (kind === 'casquetteblanche'){
+    dome(.5, 0xf4f6fa); cube(.7,.08,.62, 0xf4f6fa, 0,.05,.68); cube(.55,.05,.1, 0x4c9bff, 0,.12,.2);
+  } else if (kind === 'tiare'){
+    ring(.4,.045,0xffe45c,.22); for (let i=0;i<8;i++){ const a=i/8*Math.PI*2; add(new THREE.ConeGeometry(.07,.28,6), 0xffe45c, Math.cos(a)*.4, .42, Math.sin(a)*.4); ball(.045, i%2?0x4c9bff:0xff40d0, Math.cos(a)*.4, .58, Math.sin(a)*.4); }
   }
   return g;
 }
@@ -160,9 +181,18 @@ function addAccessories(body, cfg, shape){
   else if (cfg.front === 'sourire'){
     const smile = mesh(new THREE.TorusGeometry(.35,.07,8,24,Math.PI), gloss(0x15171d), 0,-.12,2.12, body);
     smile.rotation.x = Math.PI; smile.rotation.z = Math.PI;
-  } else if (cfg.front === 'bandeau'){
+  }   else if (cfg.front === 'bandeau'){
     mesh(new THREE.BoxGeometry(1.2,.16,.1), gloss(0xe0283c), 0,.35,2.05, body);
     mesh(new THREE.BoxGeometry(.2,.2,.12), gloss(0xffc400), 0,.35,2.08, body);
+  } else if (cfg.front === 'visiere'){
+    mesh(new THREE.BoxGeometry(1.35,.22,.14), gloss(0x050505,{shininess:200,specular:0xffffff}), 0,.42,2.0, body);
+  } else if (cfg.front === 'dents'){
+    for (let i=-2;i<=2;i++) mesh(new THREE.BoxGeometry(.16,.22,.1), gloss(0xf5f5f5), i*.22,-.05,2.16, body);
+  } else if (cfg.front === 'masque'){
+    mesh(new THREE.BoxGeometry(1.2,.55,.12), gloss(0x1a1a1a), 0,.18,2.05, body);
+    for (const x of [-.28,.28]) mesh(new THREE.BoxGeometry(.28,.18,.08), gloss(0xff3030,{emissive:0xff3030,emissiveIntensity:.4}), x,.22,2.12, body);
+  } else if (cfg.front === 'narines'){
+    for (const x of [-.18,.18]) mesh(new THREE.SphereGeometry(.14,12,10), gloss(0xff8fc0), x,-.05,2.2, body);
   }
 }
 

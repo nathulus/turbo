@@ -28,6 +28,7 @@ html,body{height:100%;margin:0;background:#0b121a;overflow:hidden;font-family:Ar
 <div id="sc" class="h"></div><div id="hp" class="h"></div><div id="am" class="h"></div><div id="ab" class="h"></div><div id="pi" class="h"></div>
 <div id="ms" class="h"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../arcade-controls.js"></script>
 <script>
 const CELL=4;
 const MAP=["########################","#S.....#.......#....AA.#","#......#.......#....AA.#","#..c...........#...c...#","#......#.......#...b...#","#......#...............#","#...c..#.......#..c....#","#####.####..####.#######","#......................#","#..cc..#........#.....b#","#......#........#......#","#......................#","#.....##...cc.##.......#","#.....##......##...b...#","#......................#","########################"];
@@ -126,7 +127,9 @@ function upd(dt){
  tr=tr.filter(t=>{if(t.t<=0){scene.remove(t.m)}return t.t>0});
  P.yaw+=((K.arrowleft?1:0)-(K.arrowright?1:0))*2*dt;P.pitch=Math.max(-1.3,Math.min(1.3,P.pitch+((K.arrowup?1:0)-(K.arrowdown?1:0))*1.5*dt));
  if(P.hp>0){
-  const f=(K.z?1:0)-(K.s?1:0),r=(K.d?1:0)-(K.q?1:0);P.mv=!!(f||r);
+  let f=(K.z?1:0)-(K.s?1:0),r=(K.d?1:0)-(K.q?1:0);
+  try{ if(window.ArcadeControls){ const b=ArcadeControls.load(); f=ArcadeControls.held(b,keysByCode,'up')-ArcadeControls.held(b,keysByCode,'down'); r=ArcadeControls.held(b,keysByCode,'right')-ArcadeControls.held(b,keysByCode,'left'); } }catch(_){}
+  P.mv=!!(f||r);
   const l=Math.hypot(f,r)||1,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
   go(P,(fx*f+rx*r)/l*7*dt,(fz*f+rz*r)/l*7*dt,.4);
   P.fire-=dt;P.dash-=dt;P.rc=Math.max(0,P.rc-dt*.05);P.kick=Math.max(0,P.kick-dt*8);
@@ -176,16 +179,20 @@ function render(t){
 }
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;upd(dt);render(t);requestAnimationFrame(loop)}
 const kmap={z:'z',w:'z',s:'s',q:'q',a:'q',d:'d',e:'e'};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();K[kmap[k]||k]=true;if(k.startsWith('arrow')||k===' ')e.preventDefault();
+const keysByCode={};
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();K[kmap[k]||k]=true;keysByCode[e.code]=1;if(k.startsWith('arrow')||k===' ')e.preventDefault();
  if(st!=='play'||P.hp<=0)return;
  if(k==='r'&&P.rel<=0&&P.ammo<25)P.rel=1.5;
- if(k==='shift'&&P.dash<=0){P.dash=5;const f=(K.z?1:0)-(K.s?1:0),r=(K.d?1:0)-(K.q?1:0);let dx=-Math.sin(P.yaw),dz=-Math.cos(P.yaw),sx=Math.cos(P.yaw),sz=-Math.sin(P.yaw);
-  let vx=f||r?dx*f+sx*r:dx,vz=f||r?dz*f+sz*r:dz;const l=Math.hypot(vx,vz);for(let i=0;i<12;i++)go(P,vx/l*.6,vz/l*.6,.4)}
+ const dashKey = (()=>{ try{ return window.ArcadeControls && ArcadeControls.has(ArcadeControls.load(),'boost',e.code); }catch(_){ return false; } })() || k==='shift';
+ if(dashKey&&P.dash<=0){P.dash=5;let f=(K.z?1:0)-(K.s?1:0),r=(K.d?1:0)-(K.q?1:0);
+  try{ if(window.ArcadeControls){ const b=ArcadeControls.load(); f=ArcadeControls.held(b,keysByCode,'up')-ArcadeControls.held(b,keysByCode,'down'); r=ArcadeControls.held(b,keysByCode,'right')-ArcadeControls.held(b,keysByCode,'left'); } }catch(_){}
+  let dx=-Math.sin(P.yaw),dz=-Math.cos(P.yaw),sx=Math.cos(P.yaw),sz=-Math.sin(P.yaw);
+  let vx=f||r?dx*f+sx*r:dx,vz=f||r?dz*f+sz*r:dz;const l=Math.hypot(vx,vz)||1;for(let i=0;i<12;i++)go(P,vx/l*.6,vz/l*.6,.4)}
  if(k==='x'&&P.sm>0){P.sm--;const p=aimPoint(22),m=new THREE.Mesh(new THREE.SphereGeometry(4,16,12),new THREE.MeshBasicMaterial({color:0xc4ccd4,transparent:true,opacity:.94}));m.position.set(p.x,Math.max(p.y,2),p.z);scene.add(m);smokes.push({x:p.x,z:p.z,r:4,t:12,m})}
  if(k==='c'&&P.fl>0){P.fl--;const p=aimPoint(16),m=new THREE.Mesh(new THREE.SphereGeometry(1.2,10,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true}));m.position.set(p.x,Math.max(p.y,1.5),p.z);scene.add(m);tr.push({m,t:.3});
   for(const b of B)if(b.alive&&Math.hypot(b.x-p.x,b.z-p.z)<12&&los(p.x,p.z,b.x,b.z))b.blind=2.2}
 });
-addEventListener('keyup',e=>{const k=e.key.toLowerCase();K[kmap[k]||k]=false});
+addEventListener('keyup',e=>{const k=e.key.toLowerCase();K[kmap[k]||k]=false;keysByCode[e.code]=0});
 const cvs=ren.domElement;
 addEventListener('mousedown',e=>{if(st==='menu'||st==='over'){newGame()}
  if(!document.pointerLockElement&&cvs.requestPointerLock){try{cvs.requestPointerLock()}catch(_){}}

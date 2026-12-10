@@ -36,6 +36,7 @@ canvas{display:block}
 <div id="menu" class="pn"><h1>BATTLE ROYALE</h1><h3>Skin (tenue)</h3><div id="s0"></div><h3>Couleur</h3><div id="s1"></div><h3>Accessoire</h3><div id="s2"></div><h3>Skin d’arme</h3><div id="s3"></div><button id="play">JOUER</button></div>
 <div id="ov"><h1></h1><p id="ovt"></p><button id="go">REPRENDRE</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../arcade-controls.js"></script>
 <script>
 const T=THREE,R=Math.random,$=i=>document.getElementById(i),PI=Math.PI;
 const scene=new T.Scene();scene.background=new T.Color(0xa8d8ff);scene.fog=new T.Fog(0xa8d8ff,60,380);
@@ -315,12 +316,24 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/
     if(S=='bus'){p.x=bx;p.z=bz;p.y=107;p.yaw=PI/2*-1}
     if(S=='fall'||S=='ground'){
       const fx=-Math.sin(p.yaw),fz=-Math.cos(p.yaw),rx=Math.cos(p.yaw),rz=-Math.sin(p.yaw);let ix=0,iz=0;
-      if(keys.KeyW){ix+=fx;iz+=fz}if(keys.KeyS){ix-=fx;iz-=fz}if(keys.KeyD){ix+=rx;iz+=rz}if(keys.KeyA){ix-=rx;iz-=rz}
+      try{
+        if(window.ArcadeControls){
+          const b=ArcadeControls.load();
+          if(ArcadeControls.held(b,keys,'up')){ix+=fx;iz+=fz}
+          if(ArcadeControls.held(b,keys,'down')){ix-=fx;iz-=fz}
+          if(ArcadeControls.held(b,keys,'right')){ix+=rx;iz+=rz}
+          if(ArcadeControls.held(b,keys,'left')){ix-=rx;iz-=rz}
+        } else {
+          if(keys.KeyW){ix+=fx;iz+=fz}if(keys.KeyS){ix-=fx;iz-=fz}if(keys.KeyD){ix+=rx;iz+=rz}if(keys.KeyA){ix-=rx;iz-=rz}
+        }
+      }catch(_){ if(keys.KeyW){ix+=fx;iz+=fz}if(keys.KeyS){ix-=fx;iz-=fz}if(keys.KeyD){ix+=rx;iz+=rz}if(keys.KeyA){ix-=rx;iz-=rz} }
       const l=Math.hypot(ix,iz)||1;
       if(S=='fall'){if(p.y<35)chute=true;const sp=(chute?12:18)*dt;p.x+=ix/l*sp;p.z+=iz/l*sp;p.y-=(chute?7:38)*dt;chuteOn(p.g,chute);
         const g0=GH(p.x,p.z,p.y);if(p.y<=g0){p.y=g0;S='ground';chute=false;chuteOn(p.g,false);t=0;p.vy=0;$('msg').textContent='';p.yaw=p.yaw}}
-      else{const sp=(keys.ShiftLeft?11:7)*dt;move(p,ix/l*sp,iz/l*sp);move(p,p.vx*dt,p.vz*dt);p.vx*=.9;p.vz*=.9;const g0=GH(p.x,p.z,p.y);
-        if(keys.Space&&p.y<=g0+.01)p.vy=9;p.vy-=26*dt;p.y+=p.vy*dt;if(p.y<=g0){p.y=g0;p.vy=0}
+      else{const boost=window.ArcadeControls?ArcadeControls.held(ArcadeControls.load(),keys,'boost'):keys.ShiftLeft;
+        const jump=window.ArcadeControls?ArcadeControls.held(ArcadeControls.load(),keys,'jump'):keys.Space;
+        const sp=(boost?11:7)*dt;move(p,ix/l*sp,iz/l*sp);move(p,p.vx*dt,p.vz*dt);p.vx*=.9;p.vz*=.9;const g0=GH(p.x,p.z,p.y);
+        if(jump&&p.y<=g0+.01)p.vy=9;p.vy-=26*dt;p.y+=p.vy*dt;if(p.y<=g0){p.y=g0;p.vy=0}
         t+=dt;cd-=dt;if(rl>0){rl-=dt;if(rl<=0){const s=cw();if(s){const n=Math.min(p.res,W[s.w].m-s.m);s.m+=n;p.res-=n}}}
         {const s=cw();if(s&&fire&&!bm&&cd<=0&&rl<=0){if(s.m>0){shoot();s.m--;cd=W[s.w].r}else reload()}}
         stormT+=dt;stormR=175-150*Math.min(1,t/200);

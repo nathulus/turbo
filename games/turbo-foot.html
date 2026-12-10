@@ -2,11 +2,13 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Turbo Foot</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{width:100%;height:100%;overflow:hidden;background:#070b16;color:#fff;font-family:system-ui,sans-serif;user-select:none;touch-action:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#070b16;color:#fff;font-family:system-ui,sans-serif;user-select:none;touch-action:none;-webkit-user-select:none}
 canvas{display:block}
 #score{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;font-size:26px;font-weight:800;border-radius:10px;overflow:hidden}
 #score div{padding:6px 20px;background:#111a}
@@ -27,9 +29,71 @@ table{border-collapse:collapse;font-size:14px;text-align:left}td{padding:3px 10p
 #list{display:grid;grid-template-columns:auto auto;gap:6px 14px;align-items:center;font-size:14px}
 #list button{font-size:14px;padding:6px 12px;min-width:150px;background:#24345e}
 #list button.wait{background:#f07818}
-.t{position:fixed;display:none;width:62px;height:62px;border-radius:50%;background:#fff3;place-items:center;font-weight:800;font-size:14px;touch-action:none}
-@media (pointer:coarse){.t{display:grid}#info{display:none}#boost{top:60px;bottom:auto}}
+.t{display:none!important}
 #menu{background:linear-gradient(90deg,#070b16ee 0,#070b16bb 35%,#070b1600 60%);align-items:flex-start;text-align:left;padding:24px 5vw}
+/* --- mobile : joystick + boutons --- */
+#mobilePad{display:none;position:fixed;inset:0;z-index:4;pointer-events:none}
+#rotateHint{
+  display:none;position:fixed;inset:0;z-index:30;align-items:center;justify-content:center;
+  flex-direction:column;gap:14px;padding:24px;text-align:center;
+  background:#070b16f2;font-weight:900;font-size:clamp(18px,5vw,28px);
+}
+#rotateHint b{font-size:48px;line-height:1}
+#rotateHint small{opacity:.7;font-size:14px;font-weight:700;max-width:28ch}
+#stickZone{
+  pointer-events:auto;position:fixed;left:max(12px,env(safe-area-inset-left));
+  bottom:max(12px,env(safe-area-inset-bottom)); width:42vw;height:42vw;max-width:210px;max-height:210px;
+  touch-action:none;
+}
+#stickBase{
+  position:absolute;left:50%;top:50%;width:72%;height:72%;transform:translate(-50%,-50%);
+  border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.28);
+  box-shadow:inset 0 0 24px #0006;
+}
+#stickKnob{
+  position:absolute;left:50%;top:50%;width:42%;height:42%;transform:translate(-50%,-50%);
+  border-radius:50%;background:radial-gradient(circle at 35% 30%,#9ec5ff,#2f6fd0 55%,#163a7a);
+  border:2px solid rgba(255,255,255,.45);box-shadow:0 6px 16px #0008;touch-action:none;
+}
+#mobActions{
+  pointer-events:auto;position:fixed;right:max(10px,env(safe-area-inset-right));
+  bottom:max(10px,env(safe-area-inset-bottom)); display:grid;
+  grid-template-columns:72px 88px;grid-template-rows:72px 88px;gap:10px;align-items:end;justify-items:end;
+  touch-action:none;
+}
+.mob-btn{
+  width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.35);
+  background:rgba(20,30,55,.72);color:#fff;font:800 12px/1.1 system-ui;letter-spacing:.02em;
+  backdrop-filter:blur(6px);box-shadow:0 8px 20px #0007;touch-action:none;-webkit-tap-highlight-color:transparent;
+}
+.mob-btn.jump{width:88px;height:88px;font-size:14px;background:linear-gradient(180deg,#4c9bffcc,#1668e8cc);grid-column:2;grid-row:2}
+.mob-btn.boost{width:88px;height:88px;font-size:13px;background:linear-gradient(180deg,#ffc45acc,#e07810cc);color:#1a0e00;grid-column:2;grid-row:1}
+.mob-btn.drift{grid-column:1;grid-row:2;background:rgba(40,50,80,.78)}
+.mob-btn.cam{grid-column:1;grid-row:1;width:58px;height:58px;font-size:11px;opacity:.9}
+.mob-btn:active,.mob-btn.on{filter:brightness(1.25);transform:scale(.96)}
+#padBadge{
+  display:none;position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  z-index:5;font:700 11px system-ui;padding:4px 10px;border-radius:999px;
+  background:#0a1226cc;border:1px solid #3ddc8466;color:#9dffc0;pointer-events:none;
+}
+@media (pointer:coarse){
+  #mobilePad{display:block}
+  #info{display:none}
+  #boost{top:auto;bottom:max(12px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);width:70px;height:70px;z-index:3}
+  #boost span{width:54px;height:54px;font-size:20px}
+  #spd{display:none}
+  #keysBtn{display:none}
+  #camBtn{display:none}
+  #homeBtn{top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));font-size:12px;padding:6px 10px}
+  #roster{top:max(44px,calc(env(safe-area-inset-top) + 36px));font-size:11px}
+  #score{top:max(8px,env(safe-area-inset-top));font-size:22px;transform:translateX(-50%) scale(.92);transform-origin:top center}
+}
+/* Portrait forcé → overlay « tourne » */
+@media (pointer:coarse) and (orientation:portrait){
+  #rotateHint{display:flex}
+  #mobilePad #stickZone,#mobilePad #mobActions{visibility:hidden}
+}
+body.inmenu #mobilePad,body.inmenu #rotateHint,body.inmenu #padBadge{display:none!important}
 #home,#garage{display:flex;flex-direction:column;gap:14px;align-items:flex-start;width:min(360px,100%)}
 #garage{display:none}
 #home button{width:100%}
@@ -41,14 +105,14 @@ button.alt{background:#24345e}
 .row button{font-size:13px;padding:7px 11px;background:#24345e;border:2px solid transparent}
 .row button.sw{width:30px;height:30px;padding:0;border-radius:50%}
 .row button.on{border-color:#fff}
-body.inmenu .hud,body.inmenu #score,body.inmenu #boost,body.inmenu #info,body.inmenu .t{display:none}
+body.inmenu .hud,body.inmenu #score,body.inmenu #boost,body.inmenu #info,body.inmenu .t,body.inmenu #mobilePad{display:none!important}
 #homeBtn{right:120px}
 #flash{position:fixed;inset:0;opacity:0;pointer-events:none}
 #msg small{display:block;font-size:.32em;margin-top:6px}
 #msg.goal{animation:pop .7s cubic-bezier(.2,1.8,.4,1) both;font-style:italic}
 @keyframes pop{from{transform:scale(.1) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
 @media (max-width:700px){#menu{background:linear-gradient(0deg,#070b16f5 0,#070b16cc 55%,#070b1600 65%);justify-content:flex-start;padding:46vh 16px 16px}h1{font-size:36px}}
-/* Depuis Arcade : aucun menu Turbo — écran d'attente minimal */
+/* Depuis Arcade : aucun menu Turbo — écran d'attente minimal (jamais de code) */
 body.from-launcher #waitGate{display:flex}
 #boot{display:none!important}
 #waitGate{
@@ -56,7 +120,7 @@ body.from-launcher #waitGate{display:flex}
   flex-direction:column;gap:12px;text-align:center;padding:24px;
   background:linear-gradient(180deg,#070b16f0,#0a1228ee);font-weight:800;
 }
-#waitGate .code{font-size:42px;letter-spacing:.28em;color:#4c9bff}
+#waitGate .code,#waitCode,#waitStart{display:none!important}
 #waitGate .sub{opacity:.75;font-size:14px;font-weight:600;max-width:36ch}
 #waitGate button{margin-top:8px}
 #matchEnd{
@@ -65,6 +129,8 @@ body.from-launcher #waitGate{display:flex}
   background:linear-gradient(180deg,#070b16f5,#0a1228f0);font-weight:800;
 }
 #matchEnd.show{display:flex}
+body.match-over #mobilePad,body.match-over #rotateHint,body.match-over #padBadge,
+body.waiting #mobilePad,body.waiting #padBadge{display:none!important}
 #matchEnd h2{margin:0;font-size:clamp(28px,8vw,40px);letter-spacing:.04em}
 #matchEnd .scoreline{font-size:clamp(22px,6vw,32px);color:#9ec5ff}
 #matchEnd .stats{
@@ -147,9 +213,8 @@ body.inmenu #roster{display:none!important}
 #boost{filter:drop-shadow(0 0 14px #ffb02099);z-index:1}
 #boost span{box-shadow:inset 0 0 18px #000b;color:#ffd27a;text-shadow:0 0 10px #ffa000}
 #spd{position:fixed;right:20px;bottom:126px;width:100px;text-align:center;font-size:13px;font-weight:800;color:#cfe3ff;text-shadow:0 2px 8px #000;z-index:1}
-@media (pointer:coarse){#spd{bottom:auto;top:166px}}
 #speedfx{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;z-index:0;background:repeating-conic-gradient(at 50% 50%,#fff0 0 4deg,#ffffff22 4deg 4.7deg);-webkit-mask:radial-gradient(circle at 50% 50%,#0000 40%,#000 88%);mask:radial-gradient(circle at 50% 50%,#0000 40%,#000 88%)}
-body.inmenu #spd,body.inmenu #speedfx{display:none}
+body.inmenu #spd,body.inmenu #speedfx,body.inmenu #padBadge{display:none}
 h1{background:linear-gradient(90deg,#4c9bff,#fff 50%,#ff9a3c);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.12em;filter:drop-shadow(0 4px 22px #000b);letter-spacing:.02em}
 button{transition:transform .12s,filter .12s;box-shadow:0 4px 14px #0006}
 button:hover{transform:translateY(-2px);filter:brightness(1.18)}
@@ -166,37 +231,42 @@ button:active{transform:none}
 <div id="spd"></div>
 <div id="msg"></div>
 <button class="hud" id="camBtn"></button>
-<button class="hud" id="keysBtn">⌨ Touches</button>
+<button class="hud" id="keysBtn">⌨ Arcade</button>
 <div id="opts">
-  <h2>Touches</h2>
-  <p>Clique sur une action, puis appuie sur la nouvelle touche (Échap annule).</p>
+  <h2>Touches (lecture seule)</h2>
+  <p>Modifie les touches uniquement dans Arcade → Touches.</p>
   <div id="list"></div>
-  <div><button id="reset">Par défaut</button> <button id="close">Fermer</button></div>
+  <div><button id="close">Fermer</button> <button id="reset" class="alt" type="button">Ouvrir Arcade</button></div>
 </div>
 <div id="info"></div>
-<div class="t" data-a="left" style="left:14px;bottom:60px">◀</div>
-<div class="t" data-a="right" style="left:90px;bottom:60px">▶</div>
-<div class="t" data-a="up" style="right:14px;bottom:90px">GAZ</div>
-<div class="t" data-a="down" style="right:90px;bottom:20px">REC</div>
-<div class="t" data-a="jump" style="right:90px;bottom:100px">SAUT</div>
-<div class="t" data-a="boost" style="right:14px;bottom:170px">BOOST</div>
+<div id="rotateHint"><b>📱↻</b><div>Tourne ton téléphone<br>en horizontal</div><small>Turbo Foot se joue en paysage</small></div>
+<div id="padBadge">Manette connectée</div>
+<div id="mobilePad">
+  <div id="stickZone"><div id="stickBase"><div id="stickKnob"></div></div></div>
+  <div id="mobActions">
+    <button type="button" class="mob-btn cam" id="mobCam" aria-label="Caméra">CAM</button>
+    <button type="button" class="mob-btn boost" data-a="boost">BOOST</button>
+    <button type="button" class="mob-btn drift" data-a="drift">DRIFT</button>
+    <button type="button" class="mob-btn jump" data-a="jump">SAUT</button>
+  </div>
+</div>
 <div id="flash"></div>
 <div id="speedfx"></div>
 <div id="toast"></div>
 <button class="hud" id="homeBtn">🏠 Lanceur</button>
 <div id="waitGate">
-  <div id="waitTitle">Préparation…</div>
-  <div class="code" id="waitCode" style="display:none">----</div>
-  <div class="sub" id="waitSub">Connexion au salon</div>
+  <div id="waitTitle">Lancement…</div>
+  <div class="code" id="waitCode" hidden aria-hidden="true"></div>
+  <div class="sub" id="waitSub">Coup d’envoi imminent</div>
   <div id="waitPrompts" style="display:grid;gap:8px;width:min(360px,90vw);margin-top:8px"></div>
-  <button id="waitStart" class="alt" style="display:none">▶ Lancer le match</button>
+  <button id="waitStart" class="alt" hidden aria-hidden="true">Lancer</button>
   <button id="waitBack" class="alt">⬅ Arcade</button>
 </div>
 <div id="matchEnd">
   <h2 id="endTitle">Match terminé</h2>
   <div class="scoreline" id="endScore">0 - 0</div>
   <div class="stats" id="endStats"></div>
-  <button type="button" class="cta" id="endLobby">Retour au salon</button>
+  <button type="button" class="cta" id="endLobby">Retour Arcade</button>
 </div>
 <div id="roster"></div>
 <!-- Champs techniques uniquement (menus dans Arcade) -->
@@ -220,6 +290,8 @@ button:active{transform:none}
   <button id="toLoot"></button><button id="menuKeys"></button><button id="back"></button><button id="lootClose"></button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../arcade-controls.js"></script>
+<script src="../turbo-meta.js"></script>
 <script>
 if (!window.THREE) {
   document.body.innerHTML = '<p style="color:#fff;padding:24px;font:600 16px system-ui">Impossible de charger le moteur 3D. Vérifie ta connexion puis recharge.</p>';
@@ -228,8 +300,11 @@ if (!window.THREE) {
 const $ = id => document.getElementById(id);
 const V = (x=0,y=0,z=0) => new THREE.Vector3(x,y,z);
 const clamp = THREE.MathUtils.clamp;
-const W = 40, L = 60, H = 24, GW = 22, GH = 9, GD = 8, R = 2, CORNER = W + L - 12, G = 26;
-const HALF = V(1.15, .6, 1.9), UP = V(0,1,0);
+const W = 40, L = 60, H = 24, GW = 22, GH = 9, GD = 8, R = 2.05, CORNER = W + L - 12, G = 26;
+/* Hitbox voiture un peu plus large / haute que le mesh (sentir le contact) */
+/* OBB voiture ≈ mesh (largeur ~2.1, hauteur ~1.1, longueur ~4) — pivot au centre chassis */
+const HALF = V(1.12, 0.58, 2.05), HIT_Y = 0.28, UP = V(0,1,0);
+const _hitHalfMin = HALF.clone().negate();
 
 /* ---------- rendu ---------- */
 const LOW_FX = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.hardwareConcurrency || 8) <= 4;
@@ -238,9 +313,9 @@ renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LOW_FX ? 1 : 1.25));
 document.body.appendChild(renderer.domElement);
 renderer.shadowMap.enabled = !LOW_FX; renderer.shadowMap.type = THREE.BasicShadowMap;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a1024);
-scene.fog = new THREE.Fog(0x4a4468, 190, 430);
-const camera = new THREE.PerspectiveCamera(75, 1, .3, 900);
+scene.background = new THREE.Color(0x0b1428);
+scene.fog = new THREE.Fog(0x2a3358, 120, 380);
+const camera = new THREE.PerspectiveCamera(70, 1, .25, 900);
 let composer = null;
 function resize(){ renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); if (composer) composer.setSize(innerWidth, innerHeight); }
 addEventListener('resize', resize); resize();
@@ -257,13 +332,17 @@ function renderMain(){
   if (composer){ try { composer.render(); return; } catch(e){ composer = null; } }
   renderer.render(scene, camera);
 }
-scene.add(new THREE.HemisphereLight(0xbfd0ff, 0x6a4a34, .9));
-const sun = new THREE.DirectionalLight(0xffd9b0, .65); sun.position.set(30,60,20); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x2a2218, 1.15));
+const sun = new THREE.DirectionalLight(0xffe8d0, 1.25); sun.position.set(36,72,18); scene.add(sun);
+const fill = new THREE.DirectionalLight(0x6aa8ff, .42); fill.position.set(-40,28,-30); scene.add(fill);
+const blueGoalLight = new THREE.PointLight(0x3a7dff, 1.4, 70, 2); blueGoalLight.position.set(0, 10, -L - 2); scene.add(blueGoalLight);
+const orangeGoalLight = new THREE.PointLight(0xff7a28, 1.4, 70, 2); orangeGoalLight.position.set(0, 10, L + 2); scene.add(orangeGoalLight);
+const stadiumRim = new THREE.AmbientLight(0x304060, .35); scene.add(stadiumRim);
 sun.castShadow = !LOW_FX;
 if (!LOW_FX){
-  sun.shadow.mapSize.set(512,512);
-  sun.shadow.bias = -.001;
-  Object.assign(sun.shadow.camera, {left:-75, right:75, top:75, bottom:-75, near:1, far:180});
+  sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.bias = -.0008;
+  Object.assign(sun.shadow.camera, {left:-85, right:85, top:85, bottom:-85, near:1, far:200});
 }
 
 const mat = (color, extra={}) => new THREE.MeshStandardMaterial({color, roughness:.6, ...extra});
@@ -366,9 +445,10 @@ function turf(){
     path(width, color, () => { poly([[0,-48],[30,-24],[0,0],[-30,-24]]); poly([[0,48],[30,24],[0,0],[-30,24]]); });
     path(width, color, () => { for (const x of [-30,30]) for (const z of [-24,24]) circle(x,z,5); });
   }
-  for (const [z,color] of [[-48,'#2f7dff'],[48,'#ff8a20']]){
-    path(.8, color, () => circle(0,z,6));
-    g.fillStyle = color + '33'; g.fillRect(-GW/2, z < 0 ? -L : L-10, GW, 10);
+  for (const [z,color] of [[-48,'#1a5cff'],[48,'#ff6a10']]){
+    path(1.2, color, () => circle(0,z,7));
+    g.fillStyle = color + '55'; g.fillRect(-GW/2, z < 0 ? -L : L-12, GW, 12);
+    g.fillStyle = color + '22'; g.fillRect(-W, z < 0 ? -L : L-4, 2*W, 4);
   }
   path(.35, '#fff', () => { g.moveTo(-W,0); g.lineTo(W,0); circle(0,0,12); });
   path(1.4, '#e8d5a8', () => circle(0,0,5));
@@ -526,22 +606,48 @@ for (const [s,color] of [[-1,0x2388ff],[1,0xff8a20]]){
   const net = new THREE.MeshBasicMaterial({color, wireframe:true, transparent:true, opacity:.25});
   mesh(new THREE.BoxGeometry(GW,GH,GD,14,6,5), net, 0, GH/2, s*(L+GD/2));
 }
-/* ballon */
+/* ballon façon Rocket League (panneaux + brillance) */
 const ball = { p:V(0,R,0), v:V(), mesh: new THREE.Group() };
 {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-  const g = c.getContext('2d'), grad = g.createLinearGradient(0,0,0,256);
-  grad.addColorStop(0,'#fff'); grad.addColorStop(1,'#c9d3e6'); g.fillStyle = grad; g.fillRect(0,0,512,256);
-  g.fillStyle = '#1b2440';
-  for (let row=0; row<4; row++) for (let i=0; i<8; i++) for (const off of [-512,0,512]){
-    const v = (row+.5)/4, u = (i + (row%2 ? .5 : 0))/8, k = 1/Math.max(.35, Math.sin(v*Math.PI));
-    g.beginPath(); g.ellipse(u*512 + off, v*256, 19*k, 19, 0, 0, 7); g.fill();
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  const sky = g.createLinearGradient(0,0,0,512);
+  sky.addColorStop(0,'#f7f9ff'); sky.addColorStop(.55,'#d7e0f2'); sky.addColorStop(1,'#9eacc8');
+  g.fillStyle = sky; g.fillRect(0,0,1024,512);
+  /* panneaux type ballon de foot */
+  g.strokeStyle = '#1a2238'; g.lineWidth = 5;
+  for (let lat = 1; lat < 6; lat++){
+    const y = lat/6*512;
+    g.beginPath(); g.moveTo(0,y); g.lineTo(1024,y); g.stroke();
   }
-  const tex = new THREE.CanvasTexture(c); tex.anisotropy = 8;
-  mesh(new THREE.SphereGeometry(R,32,24), mat(0xffffff,{map:tex, roughness:.3, metalness:.05, emissive:0x1a2a50, emissiveIntensity:.35}), 0,0,0, ball.mesh).castShadow = true;
+  for (let lon = 0; lon < 12; lon++){
+    const x = lon/12*1024;
+    g.beginPath(); g.moveTo(x,0); g.lineTo(x,512); g.stroke();
+  }
+  g.fillStyle = '#151c30';
+  for (let row=0; row<5; row++) for (let i=0; i<10; i++) for (const off of [-1024,0,1024]){
+    const v = (row+.5)/5, u = (i + (row%2 ? .5 : 0))/10, k = 1/Math.max(.28, Math.sin(v*Math.PI));
+    g.beginPath(); g.ellipse(u*1024 + off, v*512, 28*k, 26, 0, 0, 7); g.fill();
+  }
+  /* reflet */
+  const gloss = g.createRadialGradient(280,140,10,320,180,220);
+  gloss.addColorStop(0,'rgba(255,255,255,.55)'); gloss.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = gloss; g.fillRect(0,0,1024,512);
+  const tex = new THREE.CanvasTexture(c); tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const ballMat = new THREE.MeshStandardMaterial({
+    map: tex, roughness: .18, metalness: .28,
+    envMapIntensity: 1.2, emissive: 0x101828, emissiveIntensity: .12,
+  });
+  const ballMesh = mesh(new THREE.SphereGeometry(R, LOW_FX ? 28 : 56, LOW_FX ? 20 : 40), ballMat, 0,0,0, ball.mesh);
+  ballMesh.castShadow = true; ballMesh.receiveShadow = true;
+  /* halo contact */
+  const aura = new THREE.Sprite(new THREE.SpriteMaterial({
+    color: 0xffffff, transparent: true, opacity: .18, depthWrite: false, blending: THREE.AdditiveBlending
+  }));
+  aura.scale.setScalar(R * 3.2); ball.mesh.add(aura);
 }
 scene.add(ball.mesh);
-const marker = mesh(new THREE.RingGeometry(1.6,2,32), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.6, side:THREE.DoubleSide}));
+const marker = mesh(new THREE.RingGeometry(1.7,2.15,40), new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:.55, side:THREE.DoubleSide}));
 marker.rotation.x = -Math.PI/2;
 
 /* voitures */
@@ -622,8 +728,8 @@ function countryCanvas(code){
 }
 
 /* accessoires : posés sur le toit (y = 0) ou à l'avant */
-const HATS = [['none','Aucun'],['couronne','👑 Couronne'],['casquette','🧢 Casquette'],['hautdeforme','🎩 Haut-de-forme'],['fete','🥳 Chapeau de fête'],['cowboy','🤠 Cow-boy'],['noel','🎅 Bonnet'],['cornes','😈 Cornes'],['aureole','😇 Auréole'],['casque','🎧 Casque audio'],['helice','🚁 Hélice'],['noeud','🎀 Nœud'],['diademe','💎 Diadème'],['loup','🐺 Masque loup'],['moto','🏍️ Casque moto']];
-const FRONTS = [['none','Aucun'],['lunettes','🕶 Lunettes'],['moustache','🥸 Moustache'],['neznez','🔴 Nez rouge'],['sourire','😀 Sourire'],['bandeau','🩹 Bandeau']];
+const HATS = [['none','Aucun'],['couronne','👑 Couronne'],['casquette','🧢 Casquette'],['hautdeforme','🎩 Haut-de-forme'],['fete','🥳 Chapeau de fête'],['cowboy','🤠 Cow-boy'],['noel','🎅 Bonnet'],['cornes','😈 Cornes'],['aureole','😇 Auréole'],['casque','🎧 Casque audio'],['helice','🚁 Hélice'],['noeud','🎀 Nœud'],['diademe','💎 Diadème'],['loup','🐺 Masque loup'],['moto','🏍️ Casque moto'],['blanc','🎩 Chapeau blanc'],['antenne','📡 Antenne'],['prop','🌀 Hélice top'],['beret','🪖 Béret'],['sombrero','👒 Sombrero'],['citrouille','🎃 Citrouille'],['pieuvre','🐙 Pieuvre'],['casquetteblanche','🧢 Casquette blanche'],['tiare','👑 Tiare']];
+const FRONTS = [['none','Aucun'],['lunettes','🕶 Lunettes'],['moustache','🥸 Moustache'],['neznez','🔴 Nez rouge'],['sourire','😀 Sourire'],['bandeau','🩹 Bandeau'],['visiere','🥽 Visière'],['dents','🦷 Dents'],['masque','🎭 Masque'],['narines','🐽 Nez']];
 function hatModel(kind){
   const g = new THREE.Group();
   const add = (geo, color, x=0, y=0, z=0) => mesh(geo, gloss(color), x,y,z, g);
@@ -664,6 +770,27 @@ function hatModel(kind){
     cube(.9,.45,.55, 0x1a1a1a, 0,.22,0); for (const x of [-.22,.22]) ball(.12, 0xff3030, x,.24,.28); cube(.35,.12,.2, 0x333, 0,.08,.28);
   } else if (kind === 'moto'){
     dome(.5, 0x1a2233); cube(.55,.18,.45, 0x1a2233, 0,.05,.35); ball(.08, 0x30c8ff, 0,.42,.2); for (const x of [-.35,.35]) cube(.08,.2,.25, 0xffc400, x,.18,.2);
+  } else if (kind === 'blanc'){
+    /* Topper blanc RL */
+    cyl(.82,.82,.05, 0xf7f8fc, .03); cyl(.34,.42,.48, 0xf7f8fc, .3); cyl(.44,.44,.07, 0xe4e8f0, .1);
+    cube(.55,.06,.55, 0xf0f2f6, 0,.08,.55);
+  } else if (kind === 'antenne'){
+    cyl(.03,.03,1.1, 0x9aa3b2, .55); ball(.12, 0xff3050, 0,1.15,0);
+  } else if (kind === 'prop'){
+    cyl(.04,.04,.55, 0x9aa3b2, .35); cube(1.1,.05,.16, 0xf2f4f8, 0,.62,0); cube(.16,.05,1.1, 0xf2f4f8, 0,.63,0);
+  } else if (kind === 'beret'){
+    cyl(.55,.62,.12, 0x1a1a1a, .08); ball(.42, 0x1a1a1a, 0,.18,0); cube(.12,.08,.2, 0xe0283c, 0,.28,.35);
+  } else if (kind === 'sombrero'){
+    cyl(1.05,1.05,.05, 0xd4a017, .03); cyl(.32,.55,.42, 0xd4a017, .28); cyl(.55,.55,.1, 0xc23a24, .12);
+  } else if (kind === 'citrouille'){
+    ball(.55, 0xe8641c, 0,.35,0); cyl(.06,.08,.28, 0x2f5b34, .72); cube(.35,.12,.08, 0x1a1a1a, 0,.42,.48); cube(.12,.08,.08, 0x1a1a1a, -.18,.28,.5); cube(.12,.08,.08, 0x1a1a1a, .18,.28,.5);
+  } else if (kind === 'pieuvre'){
+    ball(.42, 0xb026ff, 0,.28,0); for (let i=0;i<6;i++){ const a=i/6*Math.PI*2; const t=add(new THREE.CylinderGeometry(.06,.1,.55,8), 0x9a1fe0, Math.cos(a)*.35, .05, Math.sin(a)*.35); t.rotation.z = Math.cos(a)*.7; t.rotation.x = Math.sin(a)*.7; }
+    for (const x of [-.16,.16]) ball(.08, 0xffffff, x,.4,.3); for (const x of [-.16,.16]) ball(.04, 0x111, x,.4,.36);
+  } else if (kind === 'casquetteblanche'){
+    dome(.5, 0xf4f6fa); cube(.7,.08,.62, 0xf4f6fa, 0,.05,.68); cube(.55,.05,.1, 0x4c9bff, 0,.12,.2);
+  } else if (kind === 'tiare'){
+    ring(.4,.045,0xffe45c,.22); for (let i=0;i<8;i++){ const a=i/8*Math.PI*2; add(new THREE.ConeGeometry(.07,.28,6), 0xffe45c, Math.cos(a)*.4, .42, Math.sin(a)*.4); ball(.045, i%2?0x4c9bff:0xff40d0, Math.cos(a)*.4, .58, Math.sin(a)*.4); }
   }
   return g;
 }
@@ -688,9 +815,18 @@ function addAccessories(body, cfg, shape){
   else if (cfg.front === 'sourire'){
     const smile = mesh(new THREE.TorusGeometry(.35,.07,8,24,Math.PI), gloss(0x15171d), 0,-.12,2.12, body);
     smile.rotation.x = Math.PI; smile.rotation.z = Math.PI;
-  } else if (cfg.front === 'bandeau'){
+  }   else if (cfg.front === 'bandeau'){
     mesh(new THREE.BoxGeometry(1.2,.16,.1), gloss(0xe0283c), 0,.35,2.05, body);
     mesh(new THREE.BoxGeometry(.2,.2,.12), gloss(0xffc400), 0,.35,2.08, body);
+  } else if (cfg.front === 'visiere'){
+    mesh(new THREE.BoxGeometry(1.35,.22,.14), gloss(0x050505,{shininess:200,specular:0xffffff}), 0,.42,2.0, body);
+  } else if (cfg.front === 'dents'){
+    for (let i=-2;i<=2;i++) mesh(new THREE.BoxGeometry(.16,.22,.1), gloss(0xf5f5f5), i*.22,-.05,2.16, body);
+  } else if (cfg.front === 'masque'){
+    mesh(new THREE.BoxGeometry(1.2,.55,.12), gloss(0x1a1a1a), 0,.18,2.05, body);
+    for (const x of [-.28,.28]) mesh(new THREE.BoxGeometry(.28,.18,.08), gloss(0xff3030,{emissive:0xff3030,emissiveIntensity:.4}), x,.22,2.12, body);
+  } else if (cfg.front === 'narines'){
+    for (const x of [-.18,.18]) mesh(new THREE.SphereGeometry(.14,12,10), gloss(0xff8fc0), x,-.05,2.2, body);
   }
 }
 
@@ -732,7 +868,11 @@ const LOOT = [
   ['goal','pluie','But : pluie d\'étoiles',1], ['goal','feux','But : feux d\'artifice',2], ['goal','tourbillon','But : tourbillon',2],
   ['goal','laser','But : lasers',2], ['goal','supernova','But : supernova',3], ['goal','portail','But : portail',3],
   ['hat','diademe','Diadème',1], ['hat','loup','Masque loup',2], ['hat','moto','Casque moto',2],
-  ['front','sourire','Sourire',0], ['front','bandeau','Bandeau',1],
+  ['hat','blanc','Chapeau blanc',1], ['hat','antenne','Antenne',0], ['hat','prop','Hélice top',2], ['hat','beret','Béret',1],
+  ['hat','sombrero','Sombrero',1], ['hat','citrouille','Citrouille',2], ['hat','pieuvre','Pieuvre',3],
+  ['hat','casquetteblanche','Casquette blanche',1], ['hat','tiare','Tiare',2],
+  ['front','sourire','Sourire',0], ['front','bandeau','Bandeau',1], ['front','visiere','Visière',1], ['front','dents','Dents',2],
+  ['front','masque','Masque',2], ['front','narines','Nez',1],
   ['decal','checker','Déco damier',1], ['decal','arrows','Déco flèches',2], ['decal','hex','Déco hex',2],
   ['rims','turbo','Jantes turbo',1], ['rims','cross','Jantes croix',2],
   ['spoiler','wing','Aileron aile',2],
@@ -902,8 +1042,11 @@ function buildCar(body, cfg, team){
     wheels.push(spin); if (z > 0) pivots.push(pivot);
   }
   if (team){
-    const under = mesh(new THREE.PlaneGeometry(2.7,4.1), glow(team,{transparent:true, opacity:.35, depthWrite:false}), 0,-.74,0, body);
+    const under = mesh(new THREE.PlaneGeometry(2.9,4.3), glow(team,{transparent:true, opacity:.55, depthWrite:false}), 0,-.74,0, body);
     under.rotation.x = -Math.PI/2;
+    /* liseré d’équipe façon RL */
+    mesh(new THREE.BoxGeometry(shape.w+.08,.08,4.05), glow(team,{transparent:true,opacity:.45,depthWrite:false}), 0,-.55,0, body);
+    for (const x of [-1,1]) mesh(new THREE.BoxGeometry(.1,.35,3.6), glow(team,{transparent:true,opacity:.3,depthWrite:false}), x*(half+.06), -.1, 0, body);
   }
   if (shape.extra){
     const m = {paint, accent, dark, chrome:gloss(0xc8d0da,{shininess:200}), light:glow(0xfff2a8), red:glow(0xff2030), blue:glow(0x2060ff), pink:gloss(0xff8fc0), wood:gloss(0xd9a25c)};
@@ -982,14 +1125,23 @@ function toneSeed(c){
 function pickTone(list, seed){
   return list[Math.abs(seed | 0) % list.length];
 }
+function mixHex(a, b, t){
+  const ar=(a>>16)&255, ag=(a>>8)&255, ab=a&255;
+  const br=(b>>16)&255, bg=(b>>8)&255, bb=b&255;
+  const r=Math.round(ar+(br-ar)*t), g=Math.round(ag+(bg-ag)*t), bl=Math.round(ab+(bb-ab)*t);
+  return (r<<16)|(g<<8)|bl;
+}
 function teamLook(cfg, team){
   const pal = TEAM_COLORS[team ? 1 : 0];
   const base = cfg || {};
+  const paintTone = pickTone(pal.paint, toneSeed(base.paint));
+  const accentTone = pickTone(pal.accent, toneSeed(base.accent) + 1);
+  /* Blend très fort vers bleu / orange (comme Rocket League en match) */
   return {
     ...base,
-    paint: pickTone(pal.paint, toneSeed(base.paint)),
-    accent: pickTone(pal.accent, toneSeed(base.accent) + 1),
-    rimColor: pickTone(pal.rim, toneSeed(base.rimColor) + 2),
+    paint: mixHex(Number(base.paint)||paintTone, paintTone, 0.88),
+    accent: mixHex(Number(base.accent)||accentTone, accentTone, 0.7),
+    rimColor: mixHex(Number(base.rimColor)||paintTone, pickTone(pal.rim, toneSeed(base.rimColor) + 2), 0.75),
     flame: pickTone(pal.flame, toneSeed(base.flame)),
   };
 }
@@ -1061,27 +1213,16 @@ function renderLobby(listEl){
 }
 function syncWaitGate(){
   if (!$('waitGate') || $('waitGate').style.display === 'none') return;
-  if (state !== 'menu' && state !== 'count' && document.body.classList.contains('from-launcher') === false) return;
   if (!document.body.classList.contains('from-launcher')) return;
   const max = lobby.max || 2;
   const humans = (lobby.players || []).length;
-  const bots = Math.max(0, max - humans);
-  if (netMode === 'host'){
-    $('waitTitle').textContent = 'Salon prêt';
-    $('waitCode').style.display = 'block';
-    $('waitCode').textContent = roomId || '----';
-    $('waitSub').textContent = humans >= max
-      ? 'Salon plein — lance le match'
-      : `${humans}/${max} joueur(s) · ${bots} bot(s) si tu lances`;
-    $('waitStart').style.display = humans >= 1 ? 'inline-block' : 'none';
-    $('waitStart').textContent = bots > 0 ? `▶ Lancer (+ ${bots} bot${bots>1?'s':''})` : '▶ Lancer le match';
-  } else {
-    $('waitTitle').textContent = 'En attente de l’hôte…';
-    $('waitCode').style.display = roomId ? 'block' : 'none';
-    $('waitCode').textContent = roomId || '';
-    $('waitSub').textContent = `${humans}/${max} joueur(s) connectés`;
-    $('waitStart').style.display = 'none';
-  }
+  $('waitCode').style.display = 'none';
+  $('waitCode').textContent = '';
+  $('waitStart').style.display = 'none';
+  $('waitTitle').textContent = 'Lancement…';
+  $('waitSub').textContent = netMode === 'host'
+    ? (humans >= 1 ? 'Coup d’envoi…' : 'Préparation…')
+    : 'Synchronisation…';
 }
 function setNetUI(mode){
   const on = mode !== 'off';
@@ -1164,22 +1305,24 @@ function onSocketMessage(msg){
     hubHello('playing');
     applyLobby(msg.lobby);
     if (netMode === 'guest'){
-      $('waitTitle').textContent = 'Match';
-      $('waitSub').textContent = 'En attente du coup d’envoi…';
+      $('waitTitle').textContent = 'Lancement…';
+      $('waitSub').textContent = 'Synchronisation…';
+      $('waitCode').style.display = 'none';
       toHost({ type:'look', slot: mySlot, config: slimConfig(config), name: myPseudo() });
     } else {
-      $('waitTitle').textContent = 'Match';
-      $('waitSub').textContent = 'Lancement…';
+      $('waitTitle').textContent = 'Lancement…';
+      $('waitSub').textContent = 'Coup d’envoi…';
+      $('waitCode').style.display = 'none';
       const waitPeers = () => {
         const others = (lobby.players || []).filter(p => p.id !== myId);
         if (others.some(p => p.connected === false)){
-          $('waitSub').textContent = 'En attente des joueurs…';
-          setTimeout(waitPeers, 250);
+          $('waitSub').textContent = 'Joueurs en approche…';
+          setTimeout(waitPeers, 200);
           return;
         }
         hostMatch();
       };
-      setTimeout(waitPeers, 350);
+      setTimeout(waitPeers, 220);
     }
     return;
   }
@@ -1281,7 +1424,7 @@ function beginGuestMatch(msg){
   });
   Object.assign(cars[mySlot], carForTeam(cars[mySlot].body, slimConfig(config), teamOf(mySlot, netPlayers)));
   cars[mySlot].name = myPseudo();
-  $('menu').style.display = 'none'; document.body.classList.remove('inmenu');
+  $('menu').style.display = 'none'; document.body.classList.remove('inmenu', 'waiting', 'match-over');
   if ($('waitGate')) $('waitGate').style.display = 'none';
   showRoster();
   applySnap(msg.snap, true);
@@ -1475,7 +1618,7 @@ function hostMatch(){
   }
   time = +$('dur').value; score = [0,0]; overtime = false; paused = false; snapSeq = 0; lastSnapSeq = -1;
   try { socket.send(JSON.stringify({ type:'started' })); } catch(e){}
-  $('menu').style.display = 'none'; document.body.classList.remove('inmenu');
+  $('menu').style.display = 'none'; document.body.classList.remove('inmenu', 'waiting', 'match-over');
   if ($('waitGate')) $('waitGate').style.display = 'none';
   kickoff();
   showRoster();
@@ -1689,67 +1832,63 @@ for (const x of [-33,33]) for (const z of [-45,0,45]) addPad(x,z,true);
 for (const z of [-42,-28,-14,14,28,42]) addPad(0,z,false);
 for (const x of [-18,18]) for (const z of [-34,-12,12,34]) addPad(x,z,false);
 
-/* ---------- entrées ---------- */
+/* ---------- entrées : clavier + manette + joystick mobile ---------- */
 const keys = {}, touch = {};
+const stick = { x: 0, y: 0, active: false };
 let ballCam = true, state = 'menu', score = [0,0], time = 180, wait = 0, diff = 1, overtime = false, paused = false;
-const ACTIONS = {up:'Accélérer / piquer', down:'Reculer / cabrer', left:'Tourner à gauche', right:'Tourner à droite', jump:'Saut / double saut', boost:'Boost', drift:'Dérapage', rollL:'Tonneau à gauche', rollR:'Tonneau à droite', cam:'Caméra ballon', pause:'Pause', reset:'Se remettre sur ses roues'};
-const DEFAULTS = {up:[['KeyW','Z'],['ArrowUp','↑']], down:[['KeyS','S'],['ArrowDown','↓']], left:[['KeyA','Q'],['ArrowLeft','←']], right:[['KeyD','D'],['ArrowRight','→']],
-  jump:[['Space','Espace']], boost:[['ShiftLeft','Maj gauche'],['ShiftRight','Maj droite']], drift:[['KeyX','X'],['KeyC','C']], rollL:[['KeyQ','A']], rollR:[['KeyE','E']], cam:[['KeyF','F']], pause:[['KeyP','P']], reset:[['KeyR','R']]};
-const copy = o => JSON.parse(JSON.stringify(o));
-let binds = copy(DEFAULTS), listening = null, wasPaused = false;
-try { Object.assign(binds, JSON.parse(localStorage.getItem('turbofoot-keys'))); } catch(e){}
-const save = () => { try { localStorage.setItem('turbofoot-keys', JSON.stringify(binds)); } catch(e){} };
-const names = a => binds[a].map(k => k[1]).join(' / ');
-const has = (a, code) => binds[a].some(k => k[0] === code);
-const held = a => touch[a] || binds[a].some(k => keys[k[0]]) ? 1 : 0;
+const ACTIONS = (window.ArcadeControls && ArcadeControls.ACTIONS) || {};
+const DEFAULTS = (window.ArcadeControls && ArcadeControls.copy(ArcadeControls.DEFAULTS)) || {};
+const copy = o => (window.ArcadeControls ? ArcadeControls.copy(o) : JSON.parse(JSON.stringify(o)));
+let binds = window.ArcadeControls ? ArcadeControls.load() : copy(DEFAULTS);
+let listening = null, wasPaused = false;
+const save = () => { if (window.ArcadeControls) ArcadeControls.save(binds); };
+const names = a => window.ArcadeControls ? ArcadeControls.names(binds, a) : (binds[a]||[]).map(k=>k[1]).join(' / ');
+const has = (a, code) => window.ArcadeControls ? ArcadeControls.has(binds, a, code) : (binds[a]||[]).some(k => k[0] === code);
+const held = a => touch[a] || (window.ArcadeControls ? ArcadeControls.held(binds, keys, a) : (binds[a]||[]).some(k => keys[k[0]])) ? 1 : 0;
 
 function refresh(){
-  $('list').innerHTML = '';
-  for (const a in ACTIONS){
-    const label = document.createElement('span'); label.textContent = ACTIONS[a];
-    const btn = document.createElement('button');
-    btn.textContent = listening === a ? 'Appuie…' : names(a);
-    if (listening === a) btn.className = 'wait';
-    btn.onclick = () => { btn.blur(); listening = a; refresh(); };
-    $('list').append(label, btn);
+  if (window.ArcadeControls) binds = ArcadeControls.load();
+  const list = $('list');
+  if (list){
+    list.innerHTML = '';
+    for (const a in ACTIONS){
+      const label = document.createElement('span'); label.textContent = ACTIONS[a];
+      const btn = document.createElement('button');
+      btn.textContent = names(a);
+      btn.disabled = true;
+      btn.title = 'Modifiable dans Arcade';
+      list.append(label, btn);
+    }
   }
-  $('info').textContent = `${names('cam')} : caméra ballon · ${names('pause')} : pause · ${names('reset')} : se remettre sur ses roues`;
-  $('camBtn').textContent = `🎥 Ballon ${ballCam ? 'fixé' : 'libre'} (${names('cam')})`;
+  const padOn = window.ArcadeControls && ArcadeControls.isConnected && ArcadeControls.isConnected();
+  if ($('info')) $('info').textContent = padOn
+    ? 'Manette : stick diriger · A saut · RT/B boost · X drift · LB/RB tonneau · Y cam · Start pause'
+    : `${names('cam')} : caméra · ${names('pause')} : pause · ${names('reset')} : se remettre`;
+  if ($('camBtn')) $('camBtn').textContent = `🎥 Ballon ${ballCam ? 'ON' : 'OFF'} (${names('cam')})`;
+  if ($('padBadge')) $('padBadge').style.display = padOn ? 'block' : 'none';
 }
-function assign(a, code, label){
-  const old = binds[a];
-  for (const other in binds){
-    if (other === a || !has(other, code)) continue;
-    binds[other] = binds[other].filter(k => k[0] !== code);
-    if (!binds[other].length) binds[other] = old; /* échange */
-  }
-  binds[a] = [[code, label]];
-}
-const toggleCam = () => { ballCam = !ballCam; refresh(); };
-function openKeys(){ wasPaused = paused; paused = true; $('opts').style.display = 'flex'; for (const k in keys) keys[k] = false; }
+const toggleCam = () => { ballCam = !ballCam; refresh(); if ($('mobCam')) $('mobCam').classList.toggle('on', ballCam); };
+function openKeys(){ wasPaused = paused; paused = true; refresh(); $('opts').style.display = 'flex'; for (const k in keys) keys[k] = false; }
 function closeKeys(){ listening = null; paused = wasPaused; $('opts').style.display = 'none'; refresh(); }
 const click = (id, fn) => { const el = $(id); if (!el) return; el.onclick = () => { el.blur(); fn(); }; };
-click('camBtn', toggleCam); click('keysBtn', openKeys); click('close', closeKeys);
+click('camBtn', toggleCam); click('close', closeKeys);
 click('homeBtn', () => { location.href = '../index.html'; });
 click('waitBack', () => { location.href = '../index.html'; });
 click('waitStart', () => { if (netMode === 'host') hostMatch(); });
-click('endLobby', () => goToArcadeLobby());
-click('reset', () => { binds = copy(DEFAULTS); listening = null; save(); refresh(); });
+click('endLobby', () => {
+  if (netMode === 'host' || netMode === 'guest') goToArcadeLobby();
+  else location.href = '../index.html';
+});
+click('reset', () => { location.href = '../index.html?controls=1'; });
+click('keysBtn', () => { location.href = '../index.html?controls=1'; });
 click('doJoin', doJoin);
 click('openRoom', openRoom);
 click('startNet', hostMatch);
+if ($('mobCam')) $('mobCam').onclick = (e) => { e.preventDefault(); toggleCam(); };
 
 addEventListener('keydown', e => {
   if ($('opts').style.display === 'flex'){
-    if (listening){
-      e.preventDefault();
-      if (e.code !== 'Escape'){
-        const special = {Space:'Espace', ShiftLeft:'Maj gauche', ShiftRight:'Maj droite', ControlLeft:'Ctrl gauche', ControlRight:'Ctrl droite', AltLeft:'Alt', ArrowUp:'↑', ArrowDown:'↓', ArrowLeft:'←', ArrowRight:'→'};
-        assign(listening, e.code, special[e.code] || (e.key.length === 1 ? e.key.toUpperCase() : e.key));
-        save();
-      }
-      listening = null; refresh();
-    } else if (e.code === 'Escape') closeKeys();
+    if (e.code === 'Escape') closeKeys();
     return;
   }
   if (state === 'menu') return;
@@ -1765,18 +1904,102 @@ addEventListener('keydown', e => {
   }
 });
 addEventListener('keyup', e => keys[e.code] = false);
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-for (const el of document.querySelectorAll('.t')){
-  el.addEventListener('pointerdown', e => { e.preventDefault(); touch[el.dataset.a] = true; el.setPointerCapture(e.pointerId); });
-  for (const ev of ['pointerup','pointercancel']) el.addEventListener(ev, () => touch[el.dataset.a] = false);
+addEventListener('focus', () => { if (window.ArcadeControls){ binds = ArcadeControls.load(); refresh(); } });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; stick.x = stick.y = 0; stick.active = false; });
+
+/* Boutons tactiles d’action */
+for (const el of document.querySelectorAll('.mob-btn[data-a]')){
+  const a = el.dataset.a;
+  const down = e => { e.preventDefault(); touch[a] = true; el.classList.add('on'); try { el.setPointerCapture(e.pointerId); } catch(_){} };
+  const up = () => { touch[a] = false; el.classList.remove('on'); };
+  el.addEventListener('pointerdown', down);
+  for (const ev of ['pointerup','pointercancel','pointerleave']) el.addEventListener(ev, up);
 }
-function playerInput(){
-  return {
-    throttle: held('up') - held('down'),
-    steer: held('left') - held('right'),
-    roll: held('rollR') - held('rollL'),
-    jump: !!held('jump'), boost: !!held('boost'), drift: !!held('drift')
+
+/* Joystick virtuel */
+(function initStick(){
+  const zone = $('stickZone'), knob = $('stickKnob');
+  if (!zone || !knob) return;
+  let pid = null;
+  const maxR = () => Math.min(zone.clientWidth, zone.clientHeight) * 0.28;
+  const setKnob = (nx, ny) => {
+    const r = maxR();
+    knob.style.transform = `translate(calc(-50% + ${nx * r}px), calc(-50% + ${ny * r}px))`;
   };
+  const at = (e) => {
+    const rect = zone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    let dx = e.clientX - cx, dy = e.clientY - cy;
+    const r = maxR(), len = Math.hypot(dx, dy) || 1;
+    if (len > r){ dx *= r / len; dy *= r / len; }
+    stick.x = dx / r;
+    stick.y = dy / r;
+    setKnob(stick.x, stick.y);
+  };
+  zone.addEventListener('pointerdown', e => {
+    e.preventDefault(); pid = e.pointerId; stick.active = true;
+    try { zone.setPointerCapture(pid); } catch(_){}
+    at(e);
+  });
+  zone.addEventListener('pointermove', e => { if (!stick.active || e.pointerId !== pid) return; e.preventDefault(); at(e); });
+  const end = e => {
+    if (e && pid != null && e.pointerId !== pid) return;
+    stick.active = false; stick.x = 0; stick.y = 0; pid = null; setKnob(0, 0);
+  };
+  for (const ev of ['pointerup','pointercancel','pointerleave']) zone.addEventListener(ev, end);
+})();
+
+/* Paysage forcé sur mobile */
+(function forceLandscape(){
+  const tryLock = () => {
+    try {
+      const o = screen.orientation || screen.mozOrientation || screen.msOrientation;
+      if (o && o.lock) o.lock('landscape').catch(() => {});
+    } catch(_){}
+  };
+  addEventListener('click', tryLock, { once: true });
+  addEventListener('touchstart', tryLock, { once: true, passive: true });
+  if ($('rotateHint')) $('rotateHint').addEventListener('click', tryLock);
+})();
+
+function playerInput(){
+  const pad = window.ArcadeControls && ArcadeControls.padInput ? ArcadeControls.padInput() : null;
+  let throttle = held('up') - held('down');
+  let steer = held('left') - held('right');
+  let roll = held('rollR') - held('rollL');
+  let jump = !!held('jump'), boost = !!held('boost'), drift = !!held('drift');
+
+  /* Joystick mobile : Y = gaz / frein, X = direction */
+  if (stick.active || Math.abs(stick.x) > .04 || Math.abs(stick.y) > .04){
+    throttle = clamp(throttle - stick.y, -1, 1);
+    steer = clamp(steer - stick.x, -1, 1);
+  }
+
+  if (pad){
+    if (Math.abs(pad.throttle) > 0.02) throttle = pad.throttle;
+    if (Math.abs(pad.steer) > 0.02) steer = pad.steer;
+    if (pad.roll) roll = pad.roll;
+    jump = jump || pad.jump;
+    boost = boost || pad.boost;
+    drift = drift || pad.drift;
+  }
+  return { throttle, steer, roll, jump, boost, drift };
+}
+
+function pollPadEdges(){
+  if (!(window.ArcadeControls && ArcadeControls.padEdges)) return;
+  const e = ArcadeControls.padEdges();
+  if ($('padBadge')) $('padBadge').style.display = e.connected ? 'block' : 'none';
+  if (state === 'menu' || paused && !e.pause) {
+    /* still allow pause unpause */
+  }
+  if (e.cam) toggleCam();
+  if (e.pause && netMode !== 'guest'){ paused = !paused; $('msg').textContent = paused ? 'PAUSE' : ''; }
+  if (e.reset && !paused && netMode !== 'guest' && state !== 'menu'){
+    const car = me();
+    car.p.y = clamp(car.p.y, 1, H-3); car.ground = false; car.n.copy(UP);
+    car.q.setFromAxisAngle(UP, car.yaw);
+  }
 }
 refresh();
 
@@ -1930,25 +2153,41 @@ function posts(){
 let lastTouch = null, touchWait = 0;
 function hitBall(car){
   const inv = car.q.clone().invert();
+  /* Hitbox OBB calée sur le chassis */
   const local = ball.p.clone().sub(car.p).applyQuaternion(inv);
-  const closest = local.clone().clamp(HALF.clone().negate(), HALF);
+  local.y -= HIT_Y;
+  const closest = local.clone().clamp(_hitHalfMin, HALF);
   const diffv = local.clone().sub(closest);
   let dist = diffv.length();
   if (dist >= R) return;
-  const n = (dist > .001 ? diffv : local.clone()).normalize().applyQuaternion(car.q);
-  ball.p.addScaledVector(n, R - dist);
-  const vn = ball.v.clone().sub(car.v).dot(n);
-  if (vn >= 0) return;
+  let nLocal;
+  if (dist > .04) nLocal = diffv;
+  else {
+    nLocal = local.clone(); nLocal.y *= .15;
+    if (nLocal.lengthSq() < .0004) nLocal.set(0, 1, 1);
+  }
+  const n = nLocal.normalize().applyQuaternion(car.q);
+  const penetration = R - dist;
+  ball.p.addScaledVector(n, penetration + 0.04);
+  const rel = ball.v.clone().sub(car.v);
+  const vn = rel.dot(n);
   lastTouch = car;
-  if (vn < -6) burst(ball.p.clone(), Math.min(40, Math.floor(-vn*1.2)), 10 - vn*.4, teamOf(cars.indexOf(car), netPlayers||2) ? 0xffb060 : 0x7ab8ff, .5, 0);
   if (car === me() && touchWait <= 0){
-    touchWait = .4; track('touch');
+    touchWait = .22; track('touch');
     if (!car.ground && car.p.y > 3) track('air');
   }
-  const power = car.flip > 0 ? 8 : 0;
-  ball.v.addScaledVector(n, -1.45*vn + power);
-  ball.v.y += Math.min(-vn*.18, 6);
-  car.v.addScaledVector(n, vn*.15);
+  const power = car.flip > 0 ? 12 : (car.boost > 0 && held('boost') ? 3.2 : 0);
+  if (vn < 0){
+    if (vn < -5) burst(ball.p.clone(), Math.min(56, Math.floor(-vn*1.4)), 10 - vn*.5, teamOf(cars.indexOf(car), netPlayers||2) ? 0xffb060 : 0x7ab8ff, .55, 0);
+    ball.v.addScaledVector(n, -1.95*vn + power);
+    ball.v.addScaledVector(car.v, 0.38);
+    ball.v.y += Math.min(Math.max(-vn*.28, car.v.y * .15 + 1.2), 10);
+    car.v.addScaledVector(n, vn*.18);
+  } else {
+    const push = Math.max(car.v.dot(n), 0);
+    ball.v.addScaledVector(n, Math.max(2.5, push * 0.7) + power * 0.2);
+    ball.v.addScaledVector(car.v, 0.15);
+  }
 }
 
 function step(dt){
@@ -2077,6 +2316,7 @@ function goToArcadeLobby(){
 }
 function showMatchEnd(summary){
   state = 'menu';
+  document.body.classList.add('match-over');
   $('matchEnd').classList.add('show');
   if ($('waitGate')) $('waitGate').style.display = 'none';
   $('endTitle').textContent = summary.title;
@@ -2090,6 +2330,12 @@ function showMatchEnd(summary){
   blast.t = 9; blast.queue = []; sparks.clear(); trail.clear();
   $('flash').style.opacity = 0;
   saveProgress(); showDaily();
+  /* Retour automatique vers Arcade */
+  setTimeout(() => {
+    if (!$('matchEnd').classList.contains('show')) return;
+    if (netMode === 'host' || netMode === 'guest') goToArcadeLobby();
+    else location.href = '../index.html';
+  }, 2800);
 }
 function goHome(text, silent){
   const wasNet = netMode === 'host' || netMode === 'guest';
@@ -2287,6 +2533,7 @@ let last = performance.now(), acc = 0;
 function stepFrame(now, render){
   const dt = Math.min((now - last) / 1000, render ? .05 : .1);
   last = now;
+  pollPadEdges();
   /* en ligne : la simu continue même si l'onglet est en arrière-plan */
   const runSim = netMode !== 'solo' ? (!paused || netMode === 'guest') : (!paused && !document.hidden);
   if (runSim){ acc += dt; while (acc >= 1/120){ update(1/120); acc -= 1/120; } }
@@ -2333,6 +2580,24 @@ document.addEventListener('visibilitychange', () => {
 kickoff(); state = 'menu'; $('msg').textContent = '';
 requestAnimationFrame(loop);
 
+function startSoloMatch(){
+  netMode = 'solo';
+  closePeer();
+  diff = +($('diff')?.value || 1);
+  time = +($('dur')?.value || 180);
+  score = [0,0]; overtime = false; paused = false;
+  mySlot = 0; netPlayers = 2; setActiveCars(2);
+  Object.assign(cars[0], carForTeam(cars[0].body, slimConfig(config), 0));
+  cars[0].name = myPseudo();
+  Object.assign(cars[1], carForTeam(cars[1].body, teamLook(BOT_LOOK, 1), 1));
+  cars[1].name = 'Bot';
+  if ($('waitGate')) $('waitGate').style.display = 'none';
+  $('menu').style.display = 'none';
+  document.body.classList.remove('inmenu', 'waiting', 'match-over');
+  showRoster();
+  kickoff();
+}
+
 /* Arrivée depuis Arcade : salon déjà géré dans le hub, ici on rejoint / lance */
 (function bootFromLauncher(){
   const q = new URLSearchParams(location.search);
@@ -2340,19 +2605,21 @@ requestAnimationFrame(loop);
     location.replace('../index.html');
     return;
   }
-  if (!q.get('from') && !q.get('host') && !q.get('join') && !q.get('code')){
+  if (!q.get('from') && !q.get('host') && !q.get('join') && !q.get('code') && !q.get('solo')){
     location.replace('../index.html');
     return;
   }
 
-  document.body.classList.add('from-launcher');
+  document.body.classList.add('from-launcher', 'waiting');
   document.body.classList.remove('inmenu');
   $('menu').style.display = 'none';
+  /* Pas d’UI code : écran minimal pendant la sync, puis lancement auto */
   $('waitGate').style.display = 'flex';
-  $('waitTitle').textContent = 'Connexion…';
-  $('waitSub').textContent = 'Préparation du match';
+  $('waitTitle').textContent = 'Lancement…';
+  $('waitSub').textContent = 'Coup d’envoi imminent';
   $('waitStart').style.display = 'none';
   $('waitCode').style.display = 'none';
+  $('waitCode').textContent = '';
 
   if (q.get('pseudo')){
     $('pseudo').value = q.get('pseudo').slice(0, 12);
@@ -2392,7 +2659,11 @@ requestAnimationFrame(loop);
     beginJoin();
     $('joinCode').value = join;
     setTimeout(() => doJoin(), 40);
+    return;
   }
+
+  /* Solo vs bot depuis Arcade */
+  setTimeout(() => startSoloMatch(), 60);
 })();
 </script>
 </body>

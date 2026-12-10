@@ -756,6 +756,15 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 }
 
 .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.controls-list{
+  display:grid;grid-template-columns:minmax(140px,1fr) auto;gap:8px 14px;align-items:center;
+}
+.controls-list span{font-size:13px;font-weight:700;color:var(--muted)}
+.controls-list button{
+  border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);
+  border-radius:10px;padding:10px 14px;min-width:150px;cursor:pointer;font-weight:800;font-size:13px
+}
+.controls-list button.wait{background:var(--accent2);color:#221;border:0}
 .shop-card{
   border:1px solid var(--line);border-radius:18px;padding:14px 12px 12px;
   background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.28));
@@ -804,6 +813,7 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
           <button type="button" class="btn-nav" data-go="secWheel" id="btnNavWheel">Tirage <i class="dot hide" id="dotWheel"></i></button>
           <button type="button" class="btn-nav" data-go="secBoxes" id="btnNavBoxes">Boîtes <i class="dot hide" id="dotBoxes"></i></button>
           <button type="button" class="btn-nav" data-go="secDefis" id="btnNavDefis">Défis</button>
+          <button type="button" class="btn-nav" data-go="secControls" id="btnNavControls">Touches</button>
         </nav>
         <div class="chip me-chip hide" id="meChip"><i></i> <span id="meName">—</span></div>
         <button type="button" class="btn-players" id="btnPlayers" title="Joueurs">
@@ -843,6 +853,12 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
           <div class="sec-head"><h2>Boutique du jour</h2></div>
           <p class="hint" id="shopHint">6 offres perso · nouveau tirage à minuit</p>
           <div id="hubShop" class="shop-grid"></div>
+        </section>
+        <section class="reward-sec" id="secControls">
+          <div class="sec-head"><h2>Touches</h2></div>
+          <p class="hint">Mêmes contrôles pour tous les jeux. Clique une action, puis appuie sur une touche. Manette supportée (Xbox / PlayStation / generic) : stick gauche diriger, A saut, RT/B boost, X drift, Y caméra, Start pause.</p>
+          <div id="controlsList" class="controls-list"></div>
+          <button type="button" class="btn-ghost" id="btnControlsReset" style="justify-self:start">Réinitialiser</button>
         </section>
       </div>
     </div>
@@ -999,9 +1015,10 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 <div class="toast-stack" id="toastStack"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="games.js?v=17"></script>
-<script src="turbo-meta.js?v=16"></script>
-<script src="turbo-car3d.js?v=13"></script>
+<script src="games.js?v=18"></script>
+<script src="arcade-controls.js?v=3"></script>
+<script src="turbo-meta.js?v=18"></script>
+<script src="turbo-car3d.js?v=15"></script>
 <script src="arcade-hub.js?v=15"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -1009,6 +1026,7 @@ const params = new URLSearchParams(location.search);
 let selectedId = null; /* jamais de jeu pré-sélectionné à l’arrivée */
 let pendingLobbyResume = null;
 (function bootParams(){
+  const openControls = params.get('controls') === '1';
   if (params.get('lobby') === '1'){
     try {
       const s = JSON.parse(sessionStorage.getItem('arcade-party') || 'null');
@@ -1019,8 +1037,10 @@ let pendingLobbyResume = null;
   next.delete('game');
   next.delete('lobby');
   next.delete('msg');
+  next.delete('controls');
   const q = next.toString();
   try { history.replaceState({}, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (_) {}
+  if (openControls) setTimeout(() => openRewards('secControls'), 120);
 })();
 let mode = 'host';
 let garageTab = 'Voiture';
@@ -1649,10 +1669,31 @@ const SECTION_TITLES = {
   secWheel: 'Tirage',
   secBoxes: 'Boîtes',
   secDefis: 'Défis',
+  secControls: 'Touches',
 };
+let controlBinds = window.ArcadeControls ? ArcadeControls.load() : {};
+let controlListening = null;
+function renderControlsPanel(){
+  const box = $('controlsList');
+  if (!box || !window.ArcadeControls) return;
+  box.innerHTML = '';
+  for (const [action, label] of Object.entries(ArcadeControls.ACTIONS)){
+    const name = document.createElement('span');
+    name.textContent = label;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = controlListening === action ? 'Appuie…' : ArcadeControls.names(controlBinds, action);
+    if (controlListening === action) btn.classList.add('wait');
+    btn.onclick = () => {
+      controlListening = action;
+      renderControlsPanel();
+    };
+    box.append(name, btn);
+  }
+}
 function showRewardSection(id){
   rewardsSection = id || 'secShop';
-  for (const sec of ['secWheel', 'secBoxes', 'secDefis', 'secShop']){
+  for (const sec of ['secWheel', 'secBoxes', 'secDefis', 'secShop', 'secControls']){
     const el = $(sec);
     if (el) el.classList.toggle('hide', sec !== rewardsSection);
   }
@@ -1661,6 +1702,7 @@ function showRewardSection(id){
   for (const btn of document.querySelectorAll('.top-nav .btn-nav')){
     btn.classList.toggle('on', viewMode === 'quests' && btn.dataset.go === rewardsSection);
   }
+  if (rewardsSection === 'secControls') renderControlsPanel();
 }
 function setViewMode(next, section){
   viewMode = next === 'quests' ? 'quests' : 'play';
@@ -1697,7 +1739,7 @@ function syncLayout(){
   $('tabJoin').disabled = !online;
   if (!online && mode !== 'host'){ mode = 'host'; }
   $('btnHost').textContent = online ? 'Créer un salon' : 'Jouer';
-  $('btnSolo').hidden = !isBoard || !!partyLobby || noGame;
+  $('btnSolo').hidden = !(isBoard || isTurbo) || !!partyLobby || noGame;
   updateSoloBtnLabel();
   applyModeUI();
   let hint = $('partyHint');
@@ -1828,6 +1870,10 @@ function rememberSettings(){
 function updateSoloBtnLabel(){
   const btn = $('btnSolo');
   if (!btn || btn.hidden) return;
+  if (currentGame().id === 'turbo-foot'){
+    btn.textContent = 'Partie solo (vs bot)';
+    return;
+  }
   const settings = readSettings();
   btn.textContent = settings.mode === 'hotseat' ? 'Partie solo (2 joueurs)' : 'Partie solo (IA)';
 }
@@ -1990,12 +2036,13 @@ $('btnStartMatch').onclick = () => {
 
 $('btnSolo').onclick = () => {
   const g = currentGame();
-  if (!PARTY_BOARD.has(g.id)) return;
+  if (!PARTY_BOARD.has(g.id) && g.id !== 'turbo-foot') return;
   try {
     rememberSettings();
     const settings = readSettings();
     trackLaunch(g, {});
-    location.href = buildGameUrl({ mode: settings.mode || 'ai' });
+    if (g.id === 'turbo-foot') location.href = buildGameUrl({ solo: '1' });
+    else location.href = buildGameUrl({ mode: settings.mode || 'ai' });
   } catch(e){ setStatus(e.message || 'Impossible de lancer.', true); }
 };
 
@@ -2069,6 +2116,28 @@ $('btnCustomize').onclick = () => {
   openTurboCustomize();
 };
 $('btnBalance').onclick = () => openRewards('secShop');
+if ($('btnControlsReset')){
+  $('btnControlsReset').onclick = () => {
+    if (!window.ArcadeControls) return;
+    controlBinds = ArcadeControls.reset();
+    controlListening = null;
+    renderControlsPanel();
+    toast('Touches réinitialisées');
+  };
+}
+addEventListener('keydown', (e) => {
+  if (!controlListening || !window.ArcadeControls) return;
+  if (viewMode !== 'quests' || rewardsSection !== 'secControls') return;
+  e.preventDefault();
+  if (e.code === 'Escape'){
+    controlListening = null;
+    renderControlsPanel();
+    return;
+  }
+  controlBinds = ArcadeControls.assign(controlBinds, controlListening, e.code, ArcadeControls.labelOf(e.code, e.key));
+  controlListening = null;
+  renderControlsPanel();
+});
 $('btnBackPlay').onclick = () => setViewMode('play');
 document.querySelector('.top-nav').onclick = (e) => {
   const btn = e.target.closest('button[data-go]');

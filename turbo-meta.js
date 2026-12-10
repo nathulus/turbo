@@ -16,8 +16,8 @@
     muscle: 'Muscle', camion: 'Camion', hyper: 'Hyper', ovni: 'Ovni',
   };
   const COUNTRIES = [['none','Aucun'],['fr','France'],['be','Belgique'],['ch','Suisse'],['ca','Canada'],['lu','Luxembourg'],['ma','Maroc'],['dz','Algérie'],['tn','Tunisie'],['sn','Sénégal'],['ci',"Côte d'Ivoire"],['cm','Cameroun'],['ml','Mali'],['es','Espagne'],['pt','Portugal'],['it','Italie'],['de','Allemagne'],['nl','Pays-Bas'],['gb','Royaume-Uni'],['us','États-Unis'],['br','Brésil'],['ar','Argentine'],['jp','Japon']];
-  const HATS = [['none','Aucun'],['couronne','Couronne'],['casquette','Casquette'],['hautdeforme','Haut-de-forme'],['fete','Chapeau de fête'],['cowboy','Cow-boy'],['noel','Bonnet'],['cornes','Cornes'],['aureole','Auréole'],['casque','Casque audio'],['helice','Hélice'],['noeud','Nœud'],['diademe','Diadème'],['loup','Masque loup'],['moto','Casque moto']];
-  const FRONTS = [['none','Aucun'],['lunettes','Lunettes'],['moustache','Moustache'],['neznez','Nez rouge'],['sourire','Sourire'],['bandeau','Bandeau']];
+  const HATS = [['none','Aucun'],['couronne','Couronne'],['casquette','Casquette'],['hautdeforme','Haut-de-forme'],['fete','Chapeau de fête'],['cowboy','Cow-boy'],['noel','Bonnet'],['cornes','Cornes'],['aureole','Auréole'],['casque','Casque audio'],['helice','Hélice'],['noeud','Nœud'],['diademe','Diadème'],['loup','Masque loup'],['moto','Casque moto'],['blanc','Chapeau blanc'],['antenne','Antenne'],['prop','Hélice top'],['beret','Béret'],['sombrero','Sombrero'],['citrouille','Citrouille'],['pieuvre','Pieuvre'],['casquetteblanche','Casquette blanche'],['tiare','Tiare']];
+  const FRONTS = [['none','Aucun'],['lunettes','Lunettes'],['moustache','Moustache'],['neznez','Nez rouge'],['sourire','Sourire'],['bandeau','Bandeau'],['visiere','Visière'],['dents','Dents'],['masque','Masque'],['narines','Nez']];
 
   const LOOT = [
     ['shape','pickup','Pick-up',0], ['shape','fourgon','Fourgon',0], ['shape','taxi','Taxi',0], ['shape','retro','Rétro',0],
@@ -37,7 +37,11 @@
     ['goal','pluie','But : pluie d\'étoiles',1], ['goal','feux','But : feux d\'artifice',2], ['goal','tourbillon','But : tourbillon',2],
     ['goal','laser','But : lasers',2], ['goal','supernova','But : supernova',3], ['goal','portail','But : portail',3],
     ['hat','diademe','Diadème',1], ['hat','loup','Masque loup',2], ['hat','moto','Casque moto',2],
-    ['front','sourire','Sourire',0], ['front','bandeau','Bandeau',1],
+    ['hat','blanc','Chapeau blanc',1], ['hat','antenne','Antenne',0], ['hat','prop','Hélice top',2], ['hat','beret','Béret',1],
+    ['hat','sombrero','Sombrero',1], ['hat','citrouille','Citrouille',2], ['hat','pieuvre','Pieuvre',3],
+    ['hat','casquetteblanche','Casquette blanche',1], ['hat','tiare','Tiare',2],
+    ['front','sourire','Sourire',0], ['front','bandeau','Bandeau',1], ['front','visiere','Visière',1], ['front','dents','Dents',2],
+    ['front','masque','Masque',2], ['front','narines','Nez',1],
     ['decal','checker','Déco damier',1], ['decal','arrows','Déco flèches',2], ['decal','hex','Déco hex',2],
     ['rims','turbo','Jantes turbo',1], ['rims','cross','Jantes croix',2],
     ['spoiler','wing','Aileron aile',2],

@@ -30,6 +30,7 @@ small{opacity:.7}
 <canvas id="c" width="448" height="496"></canvas>
 <div class="ov" id="ov"><b id="msg" style="font-size:1.3rem">Prêt ?</b><button id="go">Jouer</button><small>Flèches / ZQSD · glisser</small></div>
 </div>
+<script src="../arcade-controls.js"></script>
 <script>
 const COLS=28,ROWS=31,S=16;
 const MAP=[
@@ -193,6 +194,15 @@ function draw(){
 }
 function setWish(dx,dy){wish={x:dx,y:dy};if(state==='idle')start()}
 addEventListener('keydown',e=>{
+  try{
+    if(window.ArcadeControls){
+      const b=ArcadeControls.load();
+      if(ArcadeControls.has(b,'up',e.code)){e.preventDefault();setWish(0,-1);return;}
+      if(ArcadeControls.has(b,'down',e.code)){e.preventDefault();setWish(0,1);return;}
+      if(ArcadeControls.has(b,'left',e.code)){e.preventDefault();setWish(-1,0);return;}
+      if(ArcadeControls.has(b,'right',e.code)){e.preventDefault();setWish(1,0);return;}
+    }
+  }catch(_){}
   const k=e.key.toLowerCase();
   const m={arrowup:[0,-1],w:[0,-1],z:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],q:[-1,0],arrowright:[1,0],d:[1,0]};
   if(m[k]){e.preventDefault();setWish(...m[k])}
@@ -204,7 +214,7 @@ addEventListener('touchend',e=>{
   if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
   Math.abs(dx)>Math.abs(dy)?setWish(dx>0?1:-1,0):setWish(0,dy>0?1:-1);
 });
-$('go').onclick=()=>start();
+$('go').onclick=()=>{ if(state==='over'&&q.get('from')==='launcher'){ location.href='../index.html'; return; } start(); };
 rebuild();resetActors();draw();
 if(q.get('from')==='launcher')setTimeout(start,150);
 </script>
