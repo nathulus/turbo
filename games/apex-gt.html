@@ -110,6 +110,7 @@ body.coarse .cluster,body.coarse .times{bottom:108px}
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../lib/arcade-controls.js"></script>
+<script src="../lib/arcade-pause.js?v=1"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -458,36 +459,80 @@ function saveBest(t) {
   } catch (e) {}
 }
 
-function paintMat(color) {
-  return new THREE.MeshLambertMaterial({ color });
+function paintMat(color, opt) {
+  const o = opt || {};
+  return new THREE.MeshPhongMaterial({
+    color: color,
+    shininess: o.shininess == null ? 42 : o.shininess,
+    specular: o.specular == null ? 0x2a2a2a : o.specular,
+    emissive: o.emissive || 0x000000,
+    emissiveIntensity: o.emissive ? 0.85 : 0,
+    transparent: !!o.transparent,
+    opacity: o.opacity == null ? 1 : o.opacity,
+    side: o.side || THREE.FrontSide,
+    map: o.map || null
+  });
+}
+function canvasTex(draw, w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
 }
 function buildMesh(spec) {
   const b = BODY[spec.body] || BODY.coupe;
   const g = new THREE.Group();
-  const paint = paintMat(spec.color);
-  const dark = paintMat(0x141414);
-  const glass = paintMat(0x9ec9ea);
-  const accent = paintMat(spec.accent);
-  const body = new THREE.Mesh(new THREE.BoxGeometry(b.wid, b.hei * 0.42, b.len), paint);
-  body.position.y = 0.38 + b.hei * 0.16;
+  const paint = paintMat(spec.color, { shininess: 96, specular: 0x777777 });
+  const dark = paintMat(0x121212, { shininess: 6 });
+  const glass = paintMat(0xb7def2, { transparent: true, opacity: 0.42, shininess: 140, specular: 0xffffff });
+  const accent = paintMat(spec.accent, { shininess: 50 });
+  const chrome = paintMat(0xd5dbe3, { shininess: 160, specular: 0xffffff });
+  const y0 = 0.28;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(b.wid, b.hei * 0.36, b.len * 0.9), paint);
+  body.position.y = y0 + b.hei * 0.14;
   g.add(body);
-  const cab = new THREE.Mesh(new THREE.BoxGeometry(b.wid * 0.82, b.hei * 0.4, b.len * b.cabL), glass);
-  cab.position.set(0, 0.38 + b.hei * 0.48, b.cab);
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(b.wid * 0.9, b.hei * 0.14, b.len * 0.3), paint);
+  hood.position.set(0, y0 + b.hei * 0.28, b.len * 0.28);
+  hood.rotation.x = -0.14;
+  g.add(hood);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(b.wid * 0.76, b.hei * 0.34, b.len * b.cabL), glass);
+  cab.position.set(0, y0 + b.hei * 0.42, b.cab);
   g.add(cab);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(b.wid * 0.68, 0.05, b.len * b.cabL * 0.82), paint);
+  roof.position.set(0, y0 + b.hei * 0.58, b.cab);
+  g.add(roof);
   if (b.spoil > 0) {
-    const sp = new THREE.Mesh(new THREE.BoxGeometry(b.wid * 0.92, 0.08, 0.28), accent);
-    sp.position.set(0, 0.38 + b.hei * 0.55, -b.len * 0.46);
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(b.wid * 0.88, 0.05, 0.36), accent);
+    sp.position.set(0, y0 + b.hei * 0.48, -b.len * 0.4);
     g.add(sp);
   }
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(b.wid * 0.55, 0.08, 0.12), accent);
-  nose.position.set(0, 0.42, b.len * 0.48);
+  for (const x of [-1, 1]) {
+    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.1, 0.06), paintMat(0xfff6d0, { emissive: 0xfff1b8, shininess: 20 }));
+    hl.position.set(x * b.wid * 0.3, y0 + b.hei * 0.16, b.len * 0.45);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.05), paintMat(0xff2a3a, { emissive: 0xff1020 }));
+    tl.position.set(x * b.wid * 0.3, y0 + b.hei * 0.2, -b.len * 0.45);
+    const mir = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.1), chrome);
+    mir.position.set(x * b.wid * 0.5, y0 + b.hei * 0.36, b.cab + 0.08);
+    g.add(hl, tl, mir);
+  }
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(b.wid * 1.02, 0.1, b.len * 0.72), dark);
+  skirt.position.y = 0.2;
+  g.add(skirt);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(b.wid * 0.36, 0.05, 0.08), accent);
+  nose.position.set(0, y0 + 0.06, b.len * 0.46);
   g.add(nose);
-  const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.28, 12);
+  const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.24, 18);
   wheelGeo.rotateZ(Math.PI / 2);
+  const rimGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.26, 12);
+  rimGeo.rotateZ(Math.PI / 2);
   const wheels = [];
   for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    const w = new THREE.Mesh(wheelGeo, dark);
-    w.position.set(x * b.wid * 0.42, 0.34, z * b.len * 0.32);
+    const w = new THREE.Group();
+    w.add(new THREE.Mesh(wheelGeo, dark));
+    w.add(new THREE.Mesh(rimGeo, chrome));
+    w.position.set(x * b.wid * 0.46, 0.36, z * b.len * 0.31);
     g.add(w);
     wheels.push(w);
   }
@@ -672,6 +717,8 @@ function updateCamera(dt) {
 function ribbon(track, widthMul, y) {
   const n = track.segs.length;
   const pos = new Float32Array((n + 1) * 6);
+  const uv = new Float32Array((n + 1) * 4);
+  let dist = 0;
   for (let i = 0; i <= n; i++) {
     const seg = track.segs[i % n];
     const hw = seg.w * 0.5 * widthMul;
@@ -680,6 +727,9 @@ function ribbon(track, widthMul, y) {
     const o = i * 6;
     pos[o] = x + seg.nx * hw; pos[o + 1] = y; pos[o + 2] = z + seg.nz * hw;
     pos[o + 3] = x - seg.nx * hw; pos[o + 4] = y; pos[o + 5] = z - seg.nz * hw;
+    uv[i * 4] = 0; uv[i * 4 + 1] = dist / 10;
+    uv[i * 4 + 2] = 1; uv[i * 4 + 3] = dist / 10;
+    if (i < n) dist += track.segs[i].len;
   }
   const idx = [];
   for (let i = 0; i < n; i++) {
@@ -688,18 +738,64 @@ function ribbon(track, widthMul, y) {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
   return geo;
 }
 
+function roadTexture() {
+  return canvasTex((g, w, h) => {
+    g.fillStyle = '#3a4048';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.05) + ')';
+      g.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    }
+    g.fillStyle = '#f4f1ea';
+    g.fillRect(w * 0.47, 0, w * 0.06, h);
+    g.fillStyle = '#d8d2c6';
+    g.fillRect(0, 0, w * 0.04, h);
+    g.fillRect(w * 0.96, 0, w * 0.04, h);
+  }, 64, 256);
+}
+function grassTexture() {
+  return canvasTex((g, w, h) => {
+    g.fillStyle = '#1d6b34';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 700; i++) {
+      g.fillStyle = Math.random() > 0.5 ? '#17602c' : '#2e8a45';
+      g.fillRect(Math.random() * w, Math.random() * h, 3, 3);
+    }
+  }, 128, 128);
+}
+function addScenery(track) {
+  const n = 36;
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.38, 2.4, 6), paintMat(0x6a4424), n);
+  const crowns = new THREE.InstancedMesh(new THREE.ConeGeometry(1.7, 3.4, 7), paintMat(0x1c7a38), n);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < n; i++) {
+    const seg = track.segs[(i * 3) % track.segs.length];
+    const side = i % 2 ? 1 : -1;
+    const hw = seg.w * 0.5 + 7 + (i % 4) * 2;
+    dummy.position.set(seg.ax + seg.nx * hw * side, 1.2, seg.az + seg.nz * hw * side);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    trunks.setMatrixAt(i, dummy.matrix);
+    dummy.position.y = 3.4;
+    dummy.updateMatrix();
+    crowns.setMatrixAt(i, dummy.matrix);
+  }
+  trunks.instanceMatrix.needsUpdate = true;
+  crowns.instanceMatrix.needsUpdate = true;
+  world.add(trunks, crowns);
+}
 function buildRoad(track) {
-  const curbMat = paintMat(0xb43333);
+  const curbMat = paintMat(0xc43b3b);
   curbMat.side = THREE.DoubleSide;
-  world.add(new THREE.Mesh(ribbon(track, 1.08, 0.03), curbMat));
-  const asphalt = paintMat(0x3c424c);
-  asphalt.side = THREE.DoubleSide;
-  world.add(new THREE.Mesh(ribbon(track, 0.9, 0.07), asphalt));
+  world.add(new THREE.Mesh(ribbon(track, 1.08, 0.02), curbMat));
+  const asphalt = paintMat(0xffffff, { map: roadTexture(), shininess: 8, side: THREE.DoubleSide });
+  world.add(new THREE.Mesh(ribbon(track, 0.92, 0.06), asphalt));
   const lineMat = paintMat(0xe8c56b);
   const start = pointAt(track, 0);
   const line = new THREE.Mesh(new THREE.BoxGeometry(track.segs[0].w * 0.92, 0.04, 0.45), lineMat);
@@ -722,10 +818,13 @@ function buildRoad(track) {
   }
   posts.instanceMatrix.needsUpdate = true;
   world.add(posts);
-  const grass = new THREE.Mesh(new THREE.CircleGeometry(900, 48), paintMat(0x1c3a24));
+  const grassMat = paintMat(0xffffff, { map: grassTexture(), shininess: 2 });
+  grassMat.map.repeat.set(40, 40);
+  const grass = new THREE.Mesh(new THREE.CircleGeometry(900, 48), grassMat);
   grass.rotation.x = -Math.PI / 2;
-  grass.position.y = -0.05;
+  grass.position.y = -0.08;
   world.add(grass);
+  addScenery(track);
 }
 
 function showMenu() {
@@ -789,7 +888,7 @@ function startRace() {
   if (!window.THREE) return;
   ensureAudio();
   if (audio && audio.ctx.state === 'suspended') audio.ctx.resume();
-  scene.fog = new THREE.Fog(0x10151e, 90, 560);
+  scene.fog = new THREE.Fog(0xc5d8ee, 140, 720);
   const track = makeTrack(trackId);
   const skill = [0.86, 0.95, 1.03][wantDiff];
   const pool = CARS.filter((c) => c.id !== CARS[selected].id).slice().sort((a, b) => a.vmax - b.vmax);
@@ -834,18 +933,27 @@ function boot() {
   renderer.setSize(innerWidth, innerHeight);
   document.body.insertBefore(renderer.domElement, document.body.firstChild);
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x10151e);
-  scene.fog = new THREE.Fog(0x10151e, 80, 520);
-  camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.2, 1200);
-  scene.add(new THREE.HemisphereLight(0xdde7ff, 0x24301c, 1.05));
-  sun = new THREE.DirectionalLight(0xfff1dd, 1.15);
-  sun.position.set(80, 120, 40);
+  scene.background = new THREE.Color(0x8eb6dc);
+  scene.fog = new THREE.Fog(0xc5d8ee, 120, 700);
+  camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.2, 1400);
+  const skyC = document.createElement('canvas');
+  skyC.width = 8; skyC.height = 256;
+  const sg = skyC.getContext('2d');
+  const grd = sg.createLinearGradient(0, 0, 0, 256);
+  grd.addColorStop(0, '#1c3358');
+  grd.addColorStop(0.42, '#7eb6ea');
+  grd.addColorStop(0.78, '#f3d2b0');
+  grd.addColorStop(1, '#f3d2b0');
+  sg.fillStyle = grd; sg.fillRect(0, 0, 8, 256);
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 28, 18), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyC), side: THREE.BackSide, depthWrite: false }));
+  scene.add(sky);
+  scene.add(new THREE.HemisphereLight(0xfff4e4, 0x2d6a3a, 0.85));
+  scene.add(new THREE.AmbientLight(0x9eb4cc, 0.35));
+  sun = new THREE.DirectionalLight(0xfff1dd, 1.25);
+  sun.position.set(90, 140, 30);
   scene.add(sun);
   world = new THREE.Group();
   scene.add(world);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(18, 40), paintMat(0x161920));
-  floor.rotation.x = -Math.PI / 2;
-  scene.add(floor);
   preview = new THREE.Group();
   scene.add(preview);
   addEventListener('resize', () => {
@@ -856,14 +964,7 @@ function boot() {
   addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (e.code === 'Space') e.preventDefault();
-    if ((e.code === 'KeyP' || (AC && binds && AC.has(binds, 'pause', e.code))) && state === 'race') {
-      state = 'pause';
-      $('banner').textContent = 'PAUSE';
-    } else if ((e.code === 'KeyP' || (AC && binds && AC.has(binds, 'pause', e.code))) && state === 'pause') {
-      state = 'race';
-      $('banner').textContent = '';
-    }
-    if (AC && binds && AC.has(binds, 'reset', e.code) && race && state === 'race') {
+    if (AC && binds && AC.has(binds, 'reset', e.code) && race && state === 'race' && !(window.ArcadeShell && ArcadeShell.paused)) {
       const me = race.cars[0];
       const p = pointAt(race.track, me.s);
       me.x = p.x; me.z = p.z; me.yaw = p.yaw; me.vx = 0; me.vz = 0;
@@ -884,7 +985,8 @@ function boot() {
   });
   $('go').onclick = () => startRace();
   $('again').onclick = () => startRace();
-  $('back').onclick = () => showMenu();
+  $('back').textContent = 'Arcade';
+  $('back').onclick = () => { location.href = '../index.html'; };
   $('mute').onclick = () => {
     audioOn = !audioOn;
     $('mute').textContent = audioOn ? 'Son' : 'Muet';
@@ -904,13 +1006,26 @@ function boot() {
   };
   padEl.addEventListener('pointerup', up);
   padEl.addEventListener('pointercancel', up);
+  const savedPick = (() => { try { return JSON.parse(localStorage.getItem('apex-pick') || '{}'); } catch (e) { return {}; } })();
+  const carQ = q.get('car') || savedPick.car;
+  const trackQ = q.get('track') || savedPick.track;
+  const carIdx = CARS.findIndex((c) => c.id === carQ);
+  if (carIdx >= 0) selected = carIdx;
+  if (TRACKS.some((t) => t.id === trackQ)) trackId = trackQ;
+  $('menu').classList.add('hide');
   renderGarage();
-  showMenu();
   lastT = performance.now();
+  startRace();
   requestAnimationFrame(loop);
 }
 
 function loop(now) {
+  if (window.ArcadeShell && ArcadeShell.paused) {
+    lastT = now;
+    if (renderer) renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+    return;
+  }
   const dt = Math.min(0.05, (now - lastT) / 1000);
   lastT = now;
   if (AC && AC.padEdges && (state === 'race' || state === 'pause')) {

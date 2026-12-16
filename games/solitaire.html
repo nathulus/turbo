@@ -186,6 +186,8 @@ body{
   </div>
 </div>
 
+<script src="../lib/arcade-controls.js"></script>
+<script src="../lib/arcade-pause.js?v=1"></script>
 <script>
 (function () {
   const SUITS = ['S', 'H', 'D', 'C'];
@@ -278,6 +280,7 @@ body{
     $('win').classList.remove('show');
     if (clock) clearInterval(clock);
     clock = setInterval(function () {
+      if (window.ArcadeShell && ArcadeShell.paused) { t0 += 400; return; }
       const s = Math.floor((Date.now() - t0) / 1000);
       $('clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     }, 400);

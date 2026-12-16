@@ -31,6 +31,7 @@ small{opacity:.7}
 <div class="ov" id="ov"><b id="msg" style="font-size:1.4rem">Prêt ?</b><button id="go">Jouer</button><small>Flèches / ZQSD / WASD, glisser sur mobile<br>Espace : pause</small></div>
 </div>
 <script src="../lib/arcade-controls.js"></script>
+<script src="../lib/arcade-pause.js?v=1"></script>
 <script>
 const N=20,S=24,cv=document.getElementById('c'),x=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -115,6 +116,10 @@ addEventListener('touchend',e=>{if(!t0||state!=='run')return;const t=e.changedTo
 if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;Math.abs(dx)>Math.abs(dy)?turn(dx>0?1:-1,0):turn(0,dy>0?1:-1)});
 $('go').onclick=()=>{ if(state==='over'&&q.get('from')==='launcher'){ location.href='../index.html'; return; } state==='pause'?pause():start(); };
 snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];dir={x:1,y:0};food={x:15,y:10};draw();
+addEventListener('arcade-shell',e=>{
+  if(e.detail&&e.detail.paused){if(state==='run')clearInterval(timer)}
+  else if(state==='run')timer=setInterval(tick,Math.max(60,baseSpeed-score*2));
+});
 if(q.get('from')==='launcher'||q.get('host')==='1')setTimeout(()=>start(),120);
 </script>
 </body>

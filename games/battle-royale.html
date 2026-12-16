@@ -37,6 +37,7 @@ canvas{display:block}
 <div id="ov"><h1></h1><p id="ovt"></p><button id="go">REPRENDRE</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../lib/arcade-controls.js"></script>
+<script src="../lib/arcade-pause.js?v=1"></script>
 <script>
 const T=THREE,R=Math.random,$=i=>document.getElementById(i),PI=Math.PI;
 const scene=new T.Scene();scene.background=new T.Color(0xa8d8ff);scene.fog=new T.Fog(0xa8d8ff,60,380);
@@ -134,11 +135,8 @@ let lob;function dress(){if(lob)scene.remove(lob);lob=person(SK);lob.position.se
 function sw(id,arr,fn,col){const el=$(id);arr.forEach((v,i)=>{const b=document.createElement('button');b.className='sw'+(col?'':' t');if(col)b.style.background='#'+v.toString(16).padStart(6,'0');else b.textContent=v;b.onclick=()=>{fn(v,i);save();dress()};el.appendChild(b)})}
 sw('s0',OUT.map(q=>q.n),(v,i)=>{SK.out=i;SK.c=OUT[i].c});sw('s1',COL,v=>SK.c=v,1);sw('s2',ACC,(v,i)=>SK.acc=i);sw('s3',GUN,v=>SK.gun=v,1);
 if(new URLSearchParams(location.search).get('from')==='launcher'){
-  document.querySelectorAll('#menu h3,#s0,#s1,#s2,#s3').forEach(el=>{el.style.display='none';});
-  const note=document.createElement('p');
-  note.style.cssText='color:#cfd6ff;font-size:14px;margin:8px 0 0';
-  note.textContent='Le skin se règle dans l’Arcade, comme le garage Turbo Foot.';
-  $('menu').insertBefore(note, $('play'));
+  $('menu').style.display='none';
+  setTimeout(start, 200);
 }
 // ---------- etat ----------
 const p={x:0,y:0,z:0,vy:0,hp:100,yaw:0,pitch:0,wood:200,ammo:30,g:null},bots=[],keys={};
@@ -151,7 +149,7 @@ function start(){S='bus';$('menu').style.display='none';$('hud').style.display='
   $('msg').textContent='ESPACE : sauter du bus'}
 $('play').onclick=()=>{ren.domElement.requestPointerLock();start()};
 $('go').onclick=()=>{if(over)return location.reload();ren.domElement.requestPointerLock();$('ov').style.display='none'};
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&S!='lobby'&&!over){$('ov').querySelector('h1').textContent='PAUSE';$('ovt').innerHTML='<b>ZQSD/WASD</b> bouger · <b>Espace</b> sauter / parachute · <b>Maj</b> courir<br><b>Clic gauche</b> tirer · <b>Clic droit</b> viser · <b>R</b> recharger<br><b>1-5</b> emplacements · <b>E</b> coffre · <b>M</b> prendre une arme · <b>H</b> soin · <b>J</b> bouclier · <b>G</b> répulseur<br><b>B</b> construction · <b>1</b> mur · <b>2</b> sol · <b>3</b> rampe · clic pour poser (10 bois)<br>Tire sur les arbres pour récolter du bois.';$('ov').style.display='flex'}});
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&S!='lobby'&&!over&&!(window.ArcadeShell&&ArcadeShell.paused)){$('ov').querySelector('h1').textContent='PAUSE';$('ovt').innerHTML='<b>ZQSD/WASD</b> bouger · <b>Espace</b> sauter / parachute · <b>Maj</b> courir<br><b>Clic gauche</b> tirer · <b>Clic droit</b> viser · <b>R</b> recharger<br><b>1-5</b> emplacements · <b>E</b> coffre · <b>M</b> prendre une arme · <b>H</b> soin · <b>J</b> bouclier · <b>G</b> répulseur<br><b>B</b> construction · <b>1</b> mur · <b>2</b> sol · <b>3</b> rampe · clic pour poser (10 bois)<br>Tire sur les arbres pour récolter du bois.';$('ov').style.display='flex'}});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{keys[e.code]=1;
   if(S=='bus'&&e.code=='Space'){S='fall';$('msg').textContent='ESPACE : ouvrir / fermer le parachute'}
@@ -315,7 +313,7 @@ function end(win){if(over)return;over=true;document.exitPointerLock();const top=
   $('go').textContent='REJOUER';$('ov').style.display='flex'}
 // ---------- boucle ----------
 let last=performance.now();
-function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+function loop(now){requestAnimationFrame(loop);if(window.ArcadeShell&&ArcadeShell.paused){last=now;return}const dt=Math.min(.05,(now-last)/1000);last=now;
   const sx=S=='lobby'?1000:p.x,sz=S=='lobby'?0:p.z;sun.target.position.set(sx,0,sz);sun.position.set(sx+60,90,sz+30);water.position.y=-.4+Math.sin(now/700)*.08;
   if(S=='lobby'){lob.rotation.y+=dt*.6;cam.position.set(1000,1.8,5);cam.rotation.set(-.05,0,0);cam.fov=60;cam.updateProjectionMatrix()}
   else if(document.pointerLockElement&&!over){

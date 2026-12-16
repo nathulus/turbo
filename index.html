@@ -138,7 +138,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   .main,.main.turbo,.main.lobby-open{grid-template-columns:1fr;overflow:visible;align-items:stretch;gap:12px}
   #partyPanel{max-height:none;height:auto;overflow:visible}
   #lobbyPane.show{overflow:visible}
-  #turboShop,#skinShop{height:auto;max-height:42vh}
+  #turboShop,#skinShop,#apexShop{height:auto;max-height:42vh}
   .car-preview,.car-preview.lg{min-height:160px;max-height:280px;flex:0 0 auto}
   .hero h1{font-size:clamp(40px,14vw,72px)}
   .hero p{font-size:15px}
@@ -214,12 +214,14 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .cta:hover{filter:brightness(1.06);transform:translateY(-1px)}
 .cta:active{transform:translateY(0);filter:brightness(.96)}
 
-#turboShop,#skinShop{
+#turboShop,#skinShop,#apexShop{
   background:transparent;border:0;padding:0;box-shadow:none;
   min-height:0;height:100%;overflow:hidden;gap:10px;justify-content:flex-start;
   position:relative;z-index:1;isolation:isolate;contain:layout paint;
 }
 #skinShop #skinPreview{flex:0 0 180px;min-height:180px;max-height:180px}
+#apexShop{display:flex;flex-direction:column}
+#apexCars{min-height:0;max-height:min(46vh,420px)}
 #skinOptions{min-height:0;flex:1;overflow:auto}
 .shop-head{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .shop-head h2{margin:0;font-size:12px;letter-spacing:.14em}
@@ -905,6 +907,18 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
         </div>
       </aside>
 
+      <aside class="panel hide" id="apexShop">
+        <div class="shop-head">
+          <div>
+            <h2>Apex GT</h2>
+            <h1>Garage</h1>
+          </div>
+        </div>
+        <p class="hint" id="apexPick" style="margin:0">Choisis la voiture et le circuit, puis lance.</p>
+        <div id="apexTracks" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+        <div id="apexCars" style="overflow:auto;display:grid;gap:6px;min-height:0;flex:1"></div>
+      </aside>
+
       <aside class="panel hide" id="skinShop">
         <div class="shop-head">
           <div>
@@ -1422,7 +1436,10 @@ function bindHub(name){
           } catch (_) {}
           setViewMode('play');
           syncLayout();
-          setStatus(type === 'room-created' ? 'Salon ouvert — choisis un jeu' : 'Dans le salon — attends le choix du jeu');
+          const gameName = partyLobby.game && partyLobby.game !== 'pending' ? (GAME_LABELS[partyLobby.game] || partyLobby.game) : '';
+          setStatus(type === 'room-created'
+            ? (gameName ? 'Salon ouvert — ' + gameName : 'Salon ouvert — choisis un jeu')
+            : (gameName ? 'Dans le salon — ' + gameName : 'Dans le salon — attends le choix du jeu'));
           return;
         }
         if (type === 'lobby'){
@@ -1759,15 +1776,18 @@ function syncLayout(){
   const g = currentGame();
   const isTurbo = g.id === 'turbo-foot';
   const isBR = g.id === 'battle-royale';
+  const isApex = g.id === 'apex-gt';
   const noGame = !selectedId;
   const online = noGame || !!g.online;
   const isBoard = PARTY_BOARD.has(g.id);
-  $('main').classList.toggle('turbo', isTurbo || isBR);
+  $('main').classList.toggle('turbo', isTurbo || isBR || isApex);
   $('main').classList.toggle('lobby-open', !!partyLobby);
-  $('hero').classList.toggle('hide', isTurbo || isBR);
+  $('hero').classList.toggle('hide', isTurbo || isBR || isApex);
   $('turboShop').classList.toggle('hide', !isTurbo);
   $('skinShop').classList.toggle('hide', !isBR);
+  $('apexShop').classList.toggle('hide', !isApex);
   if (isBR) renderSkinShop();
+  if (isApex) renderApexShop();
   $('partyTitle').textContent = online ? 'Salon' : 'Solo';
   $('modeTabs').classList.toggle('show', online && !partyLobby);
   $('tabJoin').disabled = !online;
@@ -2004,11 +2024,65 @@ function pseudo(){
   return playerPseudo || loadSavedPseudo() || 'Joueur';
 }
 
+const APEX_CARS = [
+  ['alpen-box','Alpen Box','#f4f7fb'],['alpen-course','Alpen Course','#1d4e89'],
+  ['kaiju-city','Kaiju City','#c5ccd6'],['kaiju-typer','Kaiju Type-R','#ffc400'],
+  ['stallion-v8','Stallion V8','#e85d04'],['stallion-super','Stallion Super Snake','#111111'],
+  ['nord-320','Nordwerk 320','#4c566a'],['nord-rs','Nordwerk RS','#f2f4f8'],
+  ['crown-club','Crown Club','#1f6b3a'],['crown-royal','Crown Royal','#123524'],
+  ['rosca-strada','Rosca Strada','#c1121f'],['rosca-furia','Rosca Furia','#8d0b16'],
+  ['voltus-cite','Voltus Cité','#7dffe1'],['voltus-phantom','Voltus Phantom','#30e0ff'],
+  ['lumiere-eclair','Lumière Éclair','#2456d6'],['lumiere-absolu','Lumière Absolu','#e8c56b']
+];
+const APEX_TRACKS = [['baie','Circuit de la Baie'],['col','Col du Nord'],['anneau','Anneau Vitesse']];
+function loadApexPick(){
+  let pick = { car:'alpen-box', track:'baie' };
+  try { Object.assign(pick, JSON.parse(localStorage.getItem('apex-pick') || '{}')); } catch (e) {}
+  if (!APEX_CARS.some(c => c[0] === pick.car)) pick.car = 'alpen-box';
+  if (!APEX_TRACKS.some(t => t[0] === pick.track)) pick.track = 'baie';
+  return pick;
+}
+function saveApexPick(pick){
+  try { localStorage.setItem('apex-pick', JSON.stringify({ car: pick.car, track: pick.track })); } catch (e) {}
+}
+function renderApexShop(){
+  const box = $('apexCars');
+  const tracks = $('apexTracks');
+  if (!box || !tracks) return;
+  const pick = loadApexPick();
+  const car = APEX_CARS.find(c => c[0] === pick.car) || APEX_CARS[0];
+  const track = APEX_TRACKS.find(t => t[0] === pick.track) || APEX_TRACKS[0];
+  $('apexPick').textContent = car[1] + ' · ' + track[1];
+  tracks.innerHTML = APEX_TRACKS.map(t =>
+    '<button type="button" data-track="' + t[0] + '" class="' + (t[0] === pick.track ? 'on' : '') + '" style="border:1px solid ' + (t[0]===pick.track?'var(--accent)':'#ffffff22') + ';background:#ffffff10;color:inherit;border-radius:10px;padding:8px 10px;font-weight:800;cursor:pointer">' + t[1] + '</button>'
+  ).join('');
+  box.innerHTML = APEX_CARS.map(c =>
+    '<button type="button" data-car="' + c[0] + '" style="text-align:left;border:1px solid ' + (c[0]===pick.car?'var(--accent)':'#ffffff22') + ';background:#ffffff0c;color:inherit;border-radius:12px;padding:8px 10px;font-weight:800;cursor:pointer"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:' + c[2] + ';margin-right:8px"></i>' + c[1] + '</button>'
+  ).join('');
+  tracks.onclick = (e) => {
+    const b = e.target.closest('button[data-track]');
+    if (!b) return;
+    const next = loadApexPick();
+    next.track = b.dataset.track;
+    saveApexPick(next);
+    renderApexShop();
+  };
+  box.onclick = (e) => {
+    const b = e.target.closest('button[data-car]');
+    if (!b) return;
+    const next = loadApexPick();
+    next.car = b.dataset.car;
+    saveApexPick(next);
+    renderApexShop();
+  };
+}
+
 function buildGameUrl(extra){
   const g = currentGame();
   if (!g.file) throw new Error('Jeu indisponible');
   rememberSettings();
-  const q = new URLSearchParams({ from:'launcher', pseudo:pseudo(), game:g.id, ...readSettings(), ...extra });
+  const pick = g.id === 'apex-gt' ? loadApexPick() : {};
+  const q = new URLSearchParams({ from:'launcher', pseudo:pseudo(), game:g.id, ...readSettings(), ...pick, ...extra });
   return g.file + '?' + q.toString();
 }
 
@@ -2055,9 +2129,10 @@ $('btnHost').onclick = () => {
     const settings = selectedId ? readSettings() : {};
     if (selectedId) trackLaunch(g, { host:'1' });
     setStatus('Création du salon…');
+    const chosen = selectedId && g.online ? g.id : 'pending';
     hub.createRoom({
-      game: 'pending',
-      max: 2,
+      game: chosen,
+      max: chosen === 'turbo-foot' && String(settings.max) === '4' ? 4 : 2,
       settings,
     });
   } catch(e){ setStatus(e.message || 'Impossible de créer le salon.', true); }
