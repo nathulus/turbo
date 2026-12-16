@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#141820"/>
+      <stop offset="55%" stop-color="#2a1a16"/>
+      <stop offset="100%" stop-color="#0c0e12"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fff1c4"/>
+      <stop offset="45%" stop-color="#e8c56b"/>
+      <stop offset="100%" stop-color="#8a6420"/>
+    </linearGradient>
+    <linearGradient id="car" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ff4d4d"/>
+      <stop offset="100%" stop-color="#7a1020"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky)"/>
+  <path d="M40 340 C140 250 220 390 340 300 C460 210 520 250 640 210 C720 186 760 230 760 230" fill="none" stroke="#1a1e28" stroke-width="78" stroke-linecap="round"/>
+  <path d="M40 340 C140 250 220 390 340 300 C460 210 520 250 640 210 C720 186 760 230 760 230" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round" stroke-dasharray="18 16"/>
+  <g transform="translate(470 248) rotate(-18)">
+    <path d="M-70 18 L-40 18 L-10 -8 L40 -10 L78 6 L70 22 L-62 22 Z" fill="url(#car)"/>
+    <path d="M-6 -8 L28 -8 L36 6 L-2 6 Z" fill="#9fd0ff" opacity=".85"/>
+    <circle cx="-40" cy="22" r="14" fill="#111"/>
+    <circle cx="48" cy="22" r="14" fill="#111"/>
+    <circle cx="-40" cy="22" r="6" fill="#e8c56b"/>
+    <circle cx="48" cy="22" r="6" fill="#e8c56b"/>
+  </g>
+  <text x="48" y="92" fill="url(#gold)" font-family="Impact, sans-serif" font-size="74" letter-spacing="4">APEX GT</text>
+  <text x="52" y="132" fill="#f4efe4" font-family="Segoe UI, sans-serif" font-size="22" opacity=".8">Grand Tourisme</text>
+</svg>

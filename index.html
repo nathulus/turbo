@@ -138,7 +138,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   .main,.main.turbo,.main.lobby-open{grid-template-columns:1fr;overflow:visible;align-items:stretch;gap:12px}
   #partyPanel{max-height:none;height:auto;overflow:visible}
   #lobbyPane.show{overflow:visible}
-  #turboShop{height:auto;max-height:42vh}
+  #turboShop,#skinShop{height:auto;max-height:42vh}
   .car-preview,.car-preview.lg{min-height:160px;max-height:280px;flex:0 0 auto}
   .hero h1{font-size:clamp(40px,14vw,72px)}
   .hero p{font-size:15px}
@@ -214,12 +214,13 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 .cta:hover{filter:brightness(1.06);transform:translateY(-1px)}
 .cta:active{transform:translateY(0);filter:brightness(.96)}
 
-#turboShop{
+#turboShop,#skinShop{
   background:transparent;border:0;padding:0;box-shadow:none;
   min-height:0;height:100%;overflow:hidden;gap:10px;justify-content:flex-start;
   position:relative;z-index:1;isolation:isolate;contain:layout paint;
 }
-#turboShop canvas{display:block;max-width:100%!important;max-height:100%!important}
+#skinShop #skinPreview{flex:0 0 180px;min-height:180px;max-height:180px}
+#skinOptions{min-height:0;flex:1;overflow:auto}
 .shop-head{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .shop-head h2{margin:0;font-size:12px;letter-spacing:.14em}
 .shop-head h1{
@@ -902,6 +903,17 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
         <div id="turboCustomize" class="hide">
           <div id="turboGaragePane" class="section"></div>
         </div>
+      </aside>
+
+      <aside class="panel hide" id="skinShop">
+        <div class="shop-head">
+          <div>
+            <h2>Battle Royale</h2>
+            <h1>Skin</h1>
+          </div>
+        </div>
+        <div class="car-preview" id="skinPreview"></div>
+        <div id="skinOptions" style="overflow:auto;display:grid;gap:10px"></div>
       </aside>
 
       <aside class="panel" id="partyPanel">
@@ -1746,13 +1758,16 @@ function openRewards(section){
 function syncLayout(){
   const g = currentGame();
   const isTurbo = g.id === 'turbo-foot';
+  const isBR = g.id === 'battle-royale';
   const noGame = !selectedId;
   const online = noGame || !!g.online;
   const isBoard = PARTY_BOARD.has(g.id);
-  $('main').classList.toggle('turbo', isTurbo);
+  $('main').classList.toggle('turbo', isTurbo || isBR);
   $('main').classList.toggle('lobby-open', !!partyLobby);
-  $('hero').classList.toggle('hide', isTurbo);
+  $('hero').classList.toggle('hide', isTurbo || isBR);
   $('turboShop').classList.toggle('hide', !isTurbo);
+  $('skinShop').classList.toggle('hide', !isBR);
+  if (isBR) renderSkinShop();
   $('partyTitle').textContent = online ? 'Salon' : 'Solo';
   $('modeTabs').classList.toggle('show', online && !partyLobby);
   $('tabJoin').disabled = !online;
@@ -2196,6 +2211,71 @@ document.querySelector('.top-nav').onclick = (e) => {
   if (!btn) return;
   openRewards(btn.dataset.go);
 };
+
+const BR_OUT=[{n:'Soldat',c:0x4b5d3a},{n:'Ninja',c:0x22222b},{n:'Astro',c:0xf2f5fa},{n:'Robot',c:0x8d99a6},{n:'Pirate',c:0xa8322d},{n:'Sportif',c:0x2b6cff}];
+const BR_COL=[0x2b6cff,0xe53935,0x2ecc71,0x9b59b6,0xff9f1c,0x1abc9c,0xf1c40f,0x2b2b33];
+const BR_ACC=['Casquette','Casque','Cheveux','Antenne','Aucun'];
+const BR_GUN=[0x444b57,0xd4af37,0xe84393,0x3dd6d0,0x8e5a2b];
+let brSkin={c:BR_COL[0],acc:0,gun:BR_GUN[0],out:0};
+function loadBrSkin(){
+  brSkin={c:BR_COL[0],acc:0,gun:BR_GUN[0],out:0};
+  try{Object.assign(brSkin, JSON.parse(localStorage.getItem('skin')||'{}'));}catch(e){}
+  brSkin.out=Math.max(0, Math.min(BR_OUT.length-1, brSkin.out|0));
+  brSkin.acc=Math.max(0, Math.min(BR_ACC.length-1, brSkin.acc|0));
+}
+function saveBrSkin(){
+  try{localStorage.setItem('skin', JSON.stringify({c:brSkin.c,acc:brSkin.acc,gun:brSkin.gun,out:brSkin.out}));}catch(e){}
+}
+function drawBrPreview(){
+  const box=$('skinPreview');
+  if(!box)return;
+  let cv=box.querySelector('canvas');
+  if(!cv){cv=document.createElement('canvas');cv.width=360;cv.height=280;box.appendChild(cv);}
+  const ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,360,280);
+  const fit=BR_OUT[brSkin.out]||BR_OUT[0];
+  const body='#'+Number(brSkin.c).toString(16).padStart(6,'0');
+  const legs='#'+Number(fit.c).toString(16).padStart(6,'0');
+  ctx.fillStyle=legs;ctx.fillRect(150,150,22,70);ctx.fillRect(188,150,22,70);
+  ctx.fillStyle=body;ctx.fillRect(142,78,76,80);ctx.beginPath();ctx.arc(180,58,26,0,7);ctx.fillStyle='#e6c2a0';ctx.fill();
+  ctx.fillStyle='#111';ctx.fillRect(168,50,8,6);ctx.fillRect(186,50,8,6);
+  if(brSkin.acc===0){ctx.fillStyle='#dd3333';ctx.fillRect(150,28,60,16);ctx.beginPath();ctx.arc(180,36,22,Math.PI,0);ctx.fill();}
+  else if(brSkin.acc===1){ctx.fillStyle='#8d99a6';ctx.beginPath();ctx.arc(180,48,30,Math.PI,0);ctx.fill();}
+  else if(brSkin.acc===2){ctx.fillStyle='#4a2c17';ctx.beginPath();ctx.arc(180,40,28,Math.PI,0);ctx.fill();}
+  else if(brSkin.acc===3){ctx.strokeStyle='#999';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(180,32);ctx.lineTo(180,8);ctx.stroke();ctx.fillStyle='#ff3b6b';ctx.beginPath();ctx.arc(180,8,5,0,7);ctx.fill();}
+  ctx.fillStyle='#'+Number(brSkin.gun).toString(16).padStart(6,'0');
+  ctx.fillRect(210,110,54,12);
+}
+function renderSkinShop(){
+  loadBrSkin();
+  const box=$('skinOptions');
+  if(!box)return;
+  box.innerHTML='';
+  const groups=[
+    ['Tenue', BR_OUT.map((o,i)=>[i,o.n]), 'out'],
+    ['Couleur', BR_COL.map(c=>[c,'']), 'c'],
+    ['Accessoire', BR_ACC.map((n,i)=>[i,n]), 'acc'],
+    ['Arme', BR_GUN.map(c=>[c,'']), 'gun']
+  ];
+  for(const [label, values, key] of groups){
+    const wrap=document.createElement('div');
+    wrap.innerHTML='<label style="display:block;font-size:12px;font-weight:800;letter-spacing:.08em;color:#9aa6bf;margin-bottom:6px">'+label+'</label>';
+    const row=document.createElement('div');
+    row.className='chip-row';
+    for(const [value, name] of values){
+      const btn=document.createElement('button');
+      btn.type='button';
+      if(!name){btn.className='sw';btn.style.background='#'+Number(value).toString(16).padStart(6,'0');}
+      else btn.textContent=name;
+      if(brSkin[key]===value)btn.classList.add('on');
+      btn.onclick=()=>{brSkin[key]=value;if(key==='out')brSkin.c=BR_OUT[value].c;saveBrSkin();renderSkinShop();};
+      row.appendChild(btn);
+    }
+    wrap.appendChild(row);
+    box.appendChild(wrap);
+  }
+  drawBrPreview();
+}
 
 function renderTurboGarage(){
   const box = $('turboGaragePane');

@@ -66,157 +66,217 @@ const MAP=[
 "#..........................#",
 "############################"
 ];
-const cv=document.getElementById('c'),x=cv.getContext('2d');
+const TUNNEL=MAP.findIndex(row=>/^\s+\./.test(row));
+const cv=document.getElementById('c'),g2=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-let pellets=[],power=[],pac,ghosts,dir,wish,score,lives,best=0,state='idle',powered=0,raf,last=0,totalPellets=0;
+let pellets=[],power=[],pac,ghosts,wish,score,lives,best=0,state='idle',powered=0,raf=0,last=0,eaten=0;
 try{best=+localStorage.getItem('pacman-best')||0}catch(e){}
 $('hi').textContent=best;
 const q=new URLSearchParams(location.search);
-function cell(c,r){if(r<0||c<0||r>=ROWS||c>=COLS)return'#';return MAP[r][c]}
-function open(c,r){const t=cell(c,r);return t!=='#'}
+
+function tile(c,r){
+  if(r<0||r>=ROWS)return '#';
+  if(c<0||c>=COLS)return r===TUNNEL?' ':'#';
+  return MAP[r][c]||'#';
+}
+/* un espace est jouable seulement s'il est entre deux murs (couloir), ou sur le tunnel */
+function interiorSpace(c,r){
+  let L=c,R=c;
+  while(L>0&&MAP[r][L-1]===' ')L--;
+  while(R<COLS-1&&MAP[r][R+1]===' ')R++;
+  const left=L===0?'edge':MAP[r][L-1];
+  const right=R===COLS-1?'edge':MAP[r][R+1];
+  return left!=='edge'&&right!=='edge';
+}
+function can(c,r,ghost){
+  if(r===TUNNEL&&(c<0||c>=COLS))return true;
+  const t=tile(c,r);
+  if(t==='#')return false;
+  if(t==='-')return !!ghost;
+  if(t===' ')return r===TUNNEL||interiorSpace(c,r);
+  return true;
+}
 function rebuild(){
-  pellets=[];power=[];
+  pellets=[];power=[];eaten=0;
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
     const t=MAP[r][c];
-    if(t==='.')pellets.push({c,r});
-    if(t==='o')power.push({c,r});
+    if(t==='.')pellets.push({c,r,on:true});
+    if(t==='o')power.push({c,r,on:true});
   }
-  totalPellets=pellets.length+power.length;
 }
 function resetActors(){
-  pac={c:13.5,r:23,x:13.5,y:23};
-  dir=wish={x:-1,y:0};
+  pac={x:14,y:23,dx:-1,dy:0};
+  wish={x:-1,y:0};
   ghosts=[
-    {x:13.5,y:11,c:'#ff5a7a',vx:1,vy:0},
-    {x:12,y:14,c:'#46e0ff',vx:0,vy:-1},
-    {x:15,y:14,c:'#ff9a3c',vx:0,vy:-1},
+    {x:13,y:11,dx:1,dy:0,c:'#ff5a7a',home:11},
+    {x:12,y:14,dx:-1,dy:0,c:'#46e0ff',home:14},
+    {x:15,y:14,dx:1,dy:0,c:'#ff9a3c',home:14},
+    {x:14,y:14,dx:0,dy:-1,c:'#ff7ad9',home:14}
   ];
   powered=0;
 }
 function start(){
   rebuild();resetActors();score=0;lives=3;
-  $('sc').textContent=0;$('lv').textContent=3;
-  state='run';$('ov').classList.add('hide');last=performance.now();
+  $('sc').textContent='0';$('lv').textContent='3';
+  state='run';$('ov').classList.add('hide');$('go').textContent='Jouer';
+  last=performance.now();
   cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
 function end(win){
   state='over';cancelAnimationFrame(raf);
-  if(score>best){best=score;$('hi').textContent=best;try{localStorage.setItem('pacman-best',best)}catch(e){}}
+  if(score>best){best=score;$('hi').textContent=best;try{localStorage.setItem('pacman-best',String(best))}catch(e){}}
   $('msg').textContent=win?'Gagné ! Score : '+score:'Perdu · Score : '+score;
-  $('go').textContent='Rejouer';$('ov').classList.remove('hide');
+  $('go').textContent='Rejouer';
+  $('ov').classList.remove('hide');
 }
-function tryDir(nx,ny){
-  const c=Math.round(pac.x),r=Math.round(pac.y);
-  if(Math.abs(pac.x-c)<.15&&Math.abs(pac.y-r)<.15&&open(c+nx,r+ny)){pac.x=c;pac.y=r;dir={x:nx,y:ny};return true}
-  return false;
-}
-function moveEntity(e,vx,vy,spd,dt){
-  let nx=e.x+vx*spd*dt,ny=e.y+vy*spd*dt;
-  const tc=Math.floor(nx+(vx>0?.45:vx<0?.55:.5));
-  const tr=Math.floor(ny+(vy>0?.45:vy<0?.55:.5));
-  if(!open(tc,tr)){
-    e.x=Math.round(e.x);e.y=Math.round(e.y);
-    return false;
+function centerish(v){return Math.abs(v-Math.round(v))<0.08}
+function moveOne(e,speed,dt,ghost){
+  const nx=e.x+e.dx*speed*dt, ny=e.y+e.dy*speed*dt;
+  const cx=Math.round(e.x), cy=Math.round(e.y);
+  const crossed=e.dx?Math.sign(nx-cx)!==Math.sign(e.x-cx)&&e.x!==cx : e.dy?Math.sign(ny-cy)!==Math.sign(e.y-cy)&&e.y!==cy : true;
+  if(centerish(e.x)&&centerish(e.y)||crossed||(!e.dx&&!e.dy)){
+    e.x=cx;e.y=cy;
+    if(!ghost&&(wish.x||wish.y)&&can(cx+wish.x,cy+wish.y,false)){e.dx=wish.x;e.dy=wish.y}
+    if(ghost)think(e);
+    if(!e.dx&&!e.dy)return;
+    if(!can(cx+e.dx,cy+e.dy,ghost)){e.dx=0;e.dy=0;return}
   }
-  if(nx<-.5)nx=COLS-.5;if(nx>COLS-.5)nx=-.5;
-  e.x=nx;e.y=ny;return true;
+  e.x+=e.dx*speed*dt;
+  e.y+=e.dy*speed*dt;
+  if(e.y===TUNNEL||Math.round(e.y)===TUNNEL){
+    if(e.x<-0.4)e.x=COLS-0.6;
+    else if(e.x>COLS-0.6)e.x= -0.4;
+  }
 }
-function ghostThink(g){
-  const opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(([vx,vy])=>{
-    if(vx===-g.vx&&vy===-g.vy&&Math.random()>.2)return false;
-    const c=Math.round(g.x),r=Math.round(g.y);
-    return open(c+vx,r+vy);
+function think(gh){
+  if(!centerish(gh.x)||!centerish(gh.y))return;
+  const cx=Math.round(gh.x), cy=Math.round(gh.y);
+  const opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>{
+    if(dx===-gh.dx&&dy===-gh.dy)return false;
+    return can(cx+dx,cy+dy,true);
   });
-  if(!opts.length){g.vx*=-1;g.vy*=-1;return}
-  if(Math.abs(g.x-Math.round(g.x))>.12||Math.abs(g.y-Math.round(g.y))>.12)return;
-  g.x=Math.round(g.x);g.y=Math.round(g.y);
-  let best=opts[0],bestScore=1e9;
-  for(const [vx,vy] of opts){
-    const dx=(g.x+vx)-pac.x,dy=(g.y+vy)-pac.y;
-    let s=dx*dx+dy*dy;
+  const choices=opts.length?opts:[[-gh.dx||-1,-gh.dy||0]].filter(([dx,dy])=>can(cx+dx,cy+dy,true));
+  if(!choices.length){gh.dx=0;gh.dy=0;return}
+  let best=choices[0], scoreBest=1e9;
+  for(const [dx,dy] of choices){
+    const tx=cx+dx-pac.x, ty=cy+dy-pac.y;
+    let s=tx*tx+ty*ty;
     if(powered>0)s=-s;
-    if(s<bestScore){bestScore=s;best=[vx,vy]}
+    s+=Math.random()*0.35;
+    if(s<scoreBest){scoreBest=s;best=[dx,dy]}
   }
-  g.vx=best[0];g.vy=best[1];
+  gh.dx=best[0];gh.dy=best[1];
+}
+function eatAt(list,radius,fn){
+  for(const p of list){
+    if(!p.on)continue;
+    if(Math.abs(pac.x-p.c)<radius&&Math.abs(pac.y-p.r)<radius){p.on=false;fn();eaten++}
+  }
 }
 function loop(t){
   if(state!=='run')return;
-  const dt=Math.min(.05,(t-last)/1000);last=t;
+  const dt=Math.min(0.033,(t-last)/1000)||0.016;last=t;
   if(powered>0)powered-=dt;
-  if(wish.x||wish.y)tryDir(wish.x,wish.y);
-  const spd=powered>0?9.5:8.2;
-  if(!moveEntity(pac,dir.x,dir.y,spd,dt)){
-    // blocked
-  }
-  pellets=pellets.filter(p=>{
-    if(Math.hypot(pac.x-p.c,pac.y-p.r)<.45){score+=10;$('sc').textContent=score;return false}
-    return true;
-  });
-  power=power.filter(p=>{
-    if(Math.hypot(pac.x-p.c,pac.y-p.r)<.5){score+=50;powered=6;$('sc').textContent=score;return false}
-    return true;
-  });
-  if(!pellets.length&&!power.length)return end(true);
-  for(const g of ghosts){
-    ghostThink(g);
-    moveEntity(g,g.vx,g.vy,powered>0?5.5:7.2,dt);
-    if(Math.hypot(pac.x-g.x,pac.y-g.y)<.55){
-      if(powered>0){g.x=13.5;g.y=14;score+=200;$('sc').textContent=score}
-      else{
-        lives--;$('lv').textContent=lives;
-        if(lives<=0)return end(false);
-        resetActors();
-      }
+  moveOne(pac,powered>0?9.2:8,dt,false);
+  eatAt(pellets,.45,()=>{score+=10;$('sc').textContent=score});
+  eatAt(power,.5,()=>{score+=50;powered=6;$('sc').textContent=score});
+  if(eaten>=pellets.length+power.length)return end(true);
+  for(const gh of ghosts){
+    moveOne(gh,powered>0?5.2:6.8,dt,true);
+    const hit=Math.abs(pac.x-gh.x)<0.55&&Math.abs(pac.y-gh.y)<0.55;
+    if(!hit)continue;
+    if(powered>0){gh.x=13;gh.y=14;gh.dx=0;gh.dy=-1;score+=200;$('sc').textContent=score}
+    else{
+      lives--;$('lv').textContent=lives;
+      if(lives<=0)return end(false);
+      resetActors();
+      break;
     }
   }
-  draw();raf=requestAnimationFrame(loop);
+  draw();
+  raf=requestAnimationFrame(loop);
 }
 function draw(){
-  x.fillStyle='#000';x.fillRect(0,0,448,496);
+  g2.fillStyle='#050814';g2.fillRect(0,0,cv.width,cv.height);
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
-    if(cell(c,r)==='#'){x.fillStyle='#1e3cff';x.fillRect(c*S,r*S,S,S);x.fillStyle='#0a1570';x.fillRect(c*S+2,r*S+2,S-4,S-4)}
+    if(MAP[r][c]==='#'){
+      g2.fillStyle='#1e3cff';g2.fillRect(c*S,r*S,S,S);
+      g2.fillStyle='#0a1570';g2.fillRect(c*S+2,r*S+2,S-4,S-4);
+    }else if(MAP[r][c]==='-'){
+      g2.fillStyle='#ffb8ae';g2.fillRect(c*S,r*S+S/2-1,S,3);
+    }
   }
-  x.fillStyle='#ffb8ae';
-  for(const p of pellets){x.beginPath();x.arc(p.c*S+S/2,p.r*S+S/2,2.4,0,7);x.fill()}
-  for(const p of power){x.beginPath();x.arc(p.c*S+S/2,p.r*S+S/2,5.5,0,7);x.fill()}
-  const ang=Math.atan2(dir.y,dir.x);
-  const mouth=.55+Math.sin(performance.now()/70)*.25;
-  x.fillStyle='#ffe14a';x.beginPath();
-  x.moveTo(pac.x*S+S/2,pac.y*S+S/2);
-  x.arc(pac.x*S+S/2,pac.y*S+S/2,S/2-1,ang+mouth,ang-mouth+Math.PI*2);x.fill();
-  for(const g of ghosts){
-    x.fillStyle=powered>0?'#7aa7ff':g.c;
-    const gx=g.x*S+S/2,gy=g.y*S+S/2;
-    x.beginPath();x.arc(gx,gy,S/2-1,Math.PI,0);x.lineTo(gx+S/2-1,gy+S/2-1);x.lineTo(gx+S/4,gy+S/3);x.lineTo(gx,gy+S/2-1);x.lineTo(gx-S/4,gy+S/3);x.lineTo(gx-S/2+1,gy+S/2-1);x.fill();
-    x.fillStyle='#fff';x.beginPath();x.arc(gx-3.5,gy-1,2.5,0,7);x.arc(gx+3.5,gy-1,2.5,0,7);x.fill();
-    x.fillStyle='#222';x.beginPath();x.arc(gx-3,gy-1,1.2,0,7);x.arc(gx+4,gy-1,1.2,0,7);x.fill();
+  g2.fillStyle='#ffb8ae';
+  for(const p of pellets)if(p.on){g2.beginPath();g2.arc(p.c*S+S/2,p.r*S+S/2,2.2,0,7);g2.fill()}
+  for(const p of power)if(p.on){g2.beginPath();g2.arc(p.c*S+S/2,p.r*S+S/2,5.2,0,7);g2.fill()}
+  const ang=Math.atan2(pac.dy||0,pac.dx||1);
+  const mouth=.5+Math.sin(performance.now()/80)*.22;
+  g2.fillStyle='#ffe14a';g2.beginPath();
+  g2.moveTo(pac.x*S+S/2,pac.y*S+S/2);
+  g2.arc(pac.x*S+S/2,pac.y*S+S/2,S/2-1,ang+mouth,ang+Math.PI*2-mouth);g2.fill();
+  for(const gh of ghosts){
+    g2.fillStyle=powered>0?(powered<2&&Math.floor(performance.now()/120)%2?'#fff':'#7aa7ff'):gh.c;
+    const gx=gh.x*S+S/2,gy=gh.y*S+S/2;
+    g2.beginPath();g2.arc(gx,gy-1,S/2-2,Math.PI,0);
+    g2.lineTo(gx+S/2-2,gy+S/2-2);g2.lineTo(gx+S/4,gy+2);g2.lineTo(gx,gy+S/2-2);g2.lineTo(gx-S/4,gy+2);g2.lineTo(gx-S/2+2,gy+S/2-2);g2.fill();
+    g2.fillStyle='#fff';g2.beginPath();g2.arc(gx-3,gy-2,2.2,0,7);g2.arc(gx+3,gy-2,2.2,0,7);g2.fill();
   }
 }
-function setWish(dx,dy){wish={x:dx,y:dy};if(state==='idle')start()}
+function setWish(dx,dy){
+  wish={x:dx,y:dy};
+  if(state==='idle')start();
+  else if(state==='over')start();
+}
 addEventListener('keydown',e=>{
+  const mapCode={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],KeyW:[0,-1],KeyZ:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyQ:[-1,0],KeyD:[1,0]};
   try{
     if(window.ArcadeControls){
       const b=ArcadeControls.load();
-      if(ArcadeControls.has(b,'up',e.code)){e.preventDefault();setWish(0,-1);return;}
-      if(ArcadeControls.has(b,'down',e.code)){e.preventDefault();setWish(0,1);return;}
-      if(ArcadeControls.has(b,'left',e.code)){e.preventDefault();setWish(-1,0);return;}
-      if(ArcadeControls.has(b,'right',e.code)){e.preventDefault();setWish(1,0);return;}
+      if(ArcadeControls.has(b,'up',e.code)){e.preventDefault();setWish(0,-1);return}
+      if(ArcadeControls.has(b,'down',e.code)){e.preventDefault();setWish(0,1);return}
+      if(ArcadeControls.has(b,'left',e.code)){e.preventDefault();setWish(-1,0);return}
+      if(ArcadeControls.has(b,'right',e.code)){e.preventDefault();setWish(1,0);return}
     }
   }catch(_){}
-  const k=e.key.toLowerCase();
-  const m={arrowup:[0,-1],w:[0,-1],z:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],q:[-1,0],arrowright:[1,0],d:[1,0]};
-  if(m[k]){e.preventDefault();setWish(...m[k])}
+  if(mapCode[e.code]){e.preventDefault();setWish(...mapCode[e.code])}
 });
 let t0=null;
-addEventListener('touchstart',e=>{t0=e.touches[0]},{passive:true});
+addEventListener('touchstart',e=>{const el=e.target;if(el&&el.closest&&el.closest('a,button'))return;t0=e.touches[0]},{passive:true});
 addEventListener('touchend',e=>{
-  if(!t0)return;const t=e.changedTouches[0],dx=t.clientX-t0.clientX,dy=t.clientY-t0.clientY;
+  if(!t0)return;const t=e.changedTouches[0],dx=t.clientX-t0.clientX,dy=t.clientY-t0.clientY;t0=null;
   if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
   Math.abs(dx)>Math.abs(dy)?setWish(dx>0?1:-1,0):setWish(0,dy>0?1:-1);
 });
-$('go').onclick=()=>{ if(state==='over'&&q.get('from')==='launcher'){ location.href='../index.html'; return; } start(); };
+$('go').onclick=()=>start();
+function selfTest(){
+  const bad=[];
+  for(let r=0;r<ROWS;r++)if(MAP[r].length!==COLS)bad.push('len '+r);
+  rebuild();resetActors();
+  if(!can(pac.x+pac.dx,pac.y,false))bad.push('start blocked');
+  if(can(0,0,false))bad.push('wall open');
+  let steps=0,wallHits=0;
+  for(let i=0;i<400;i++){
+    moveOne(pac,8,1/60,false);
+    const c=Math.round(pac.x),r=Math.round(pac.y);
+    if(r!==TUNNEL&&tile(c,r)==='#')wallHits++;
+    steps++;
+  }
+  if(wallHits)bad.push('walls '+wallHits);
+  if(Math.hypot(pac.x-14,pac.y-23)<1)bad.push('did not move');
+  rebuild();resetActors();
+  wish={x:0,y:-1};
+  for(let i=0;i<60*6;i++){
+    moveOne(pac,8,1/60,false);
+    for(const gh of ghosts){
+      moveOne(gh,6.8,1/60,true);
+      if(tile(Math.round(gh.x),Math.round(gh.y))==='#')bad.push('ghost wall');
+    }
+    if(tile(Math.round(pac.x),Math.round(pac.y))==='#')bad.push('pac wall');
+  }
+  return {ok:!bad.length,bad,pos:[Math.round(pac.x*10)/10,Math.round(pac.y*10)/10],pellets:pellets.length,tunnel:TUNNEL};
+}
 rebuild();resetActors();draw();
-if(q.get('from')==='launcher')setTimeout(start,150);
+if(q.get('from')==='launcher')setTimeout(start,200);
 </script>
 </body>
 </html>

@@ -133,6 +133,13 @@ const palm=new T.Group();palm.add(mesh(new T.CylinderGeometry(.15,.25,4,6),0x8b5
 let lob;function dress(){if(lob)scene.remove(lob);lob=person(SK);lob.position.set(1000,0,0);lob.rotation.y=PI;scene.add(lob)}dress();
 function sw(id,arr,fn,col){const el=$(id);arr.forEach((v,i)=>{const b=document.createElement('button');b.className='sw'+(col?'':' t');if(col)b.style.background='#'+v.toString(16).padStart(6,'0');else b.textContent=v;b.onclick=()=>{fn(v,i);save();dress()};el.appendChild(b)})}
 sw('s0',OUT.map(q=>q.n),(v,i)=>{SK.out=i;SK.c=OUT[i].c});sw('s1',COL,v=>SK.c=v,1);sw('s2',ACC,(v,i)=>SK.acc=i);sw('s3',GUN,v=>SK.gun=v,1);
+if(new URLSearchParams(location.search).get('from')==='launcher'){
+  document.querySelectorAll('#menu h3,#s0,#s1,#s2,#s3').forEach(el=>{el.style.display='none';});
+  const note=document.createElement('p');
+  note.style.cssText='color:#cfd6ff;font-size:14px;margin:8px 0 0';
+  note.textContent='Le skin se règle dans l’Arcade, comme le garage Turbo Foot.';
+  $('menu').insertBefore(note, $('play'));
+}
 // ---------- etat ----------
 const p={x:0,y:0,z:0,vy:0,hp:100,yaw:0,pitch:0,wood:200,ammo:30,g:null},bots=[],keys={};
 let S='lobby',over=false,t=0,fire=false,rmb=false,ads=0,cd=0,rl=0,kick=0,stormR=175,stormT=0,alive=12,kills=0,bm=false,bt=0,gk='',gm=null,chute=false,bx=-230,bz=0;
