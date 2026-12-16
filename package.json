@@ -1,7 +1,7 @@
 {
-  "name": "turbo-foot",
+  "name": "arcade-hub",
   "version": "1.0.0",
-  "description": "Turbo Foot — foot en voiture multijoueur",
+  "description": "Arcade Hub — bibliothèque de jeux solo et en ligne",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

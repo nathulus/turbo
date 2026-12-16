@@ -143,6 +143,9 @@ button:disabled{opacity:.4;cursor:not-allowed}
   .hero h1{font-size:clamp(40px,14vw,72px)}
   .hero p{font-size:15px}
   .library{margin-inline:-4px;padding:12px 10px 10px}
+  .library-head{gap:8px}
+  .lib-tabs{order:3;width:100%;justify-content:stretch}
+  .lib-tabs button{flex:1;justify-content:center}
   .rail{grid-auto-columns:minmax(148px,42vw);gap:10px;padding:4px 4px 10px}
   .tile{aspect-ratio:16/11;border-radius:14px}
   .tile b{font-size:17px}
@@ -330,11 +333,21 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
   background:linear-gradient(90deg,transparent,rgba(7,10,18,.95));
   border-radius:0 16px 16px 0;
 }
-.library-head{display:flex;justify-content:space-between;align-items:center;padding:0 2px}
+.library-head{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;padding:0 2px;flex-wrap:wrap
+}
 .library-head span,.library-head em{
   font-size:11px;font-weight:800;color:#8b97b0;letter-spacing:.12em;text-transform:uppercase;font-style:normal
 }
 .library-head em{color:color-mix(in srgb,var(--accent) 75%,#9aa6bf)}
+.lib-tabs{display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.lib-tabs button{
+  border:0;background:transparent;color:#9aa6bf;border-radius:999px;padding:6px 11px;
+  cursor:pointer;font-weight:800;font-size:11px;letter-spacing:.04em;text-transform:uppercase
+}
+.lib-tabs button:hover{color:var(--text);background:rgba(255,255,255,.06)}
+.lib-tabs button.on{color:#041018;background:linear-gradient(180deg,#fff,#9ec5ff)}
+.library-head .lib-meta{display:inline-flex;align-items:center;gap:10px;margin-left:auto}
 .rail{
   position:relative;
   display:grid;grid-auto-flow:column;grid-auto-columns:minmax(148px,168px);
@@ -935,8 +948,13 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 
     <section class="library">
       <div class="library-head">
-        <span>Sélection</span>
-        <em id="libCount"></em>
+        <span>Bibliothèque</span>
+        <div class="lib-tabs" id="libTabs" role="tablist" aria-label="Catégories">
+          <button type="button" data-cat="all" class="on" role="tab" aria-selected="true">Tous</button>
+          <button type="button" data-cat="online" role="tab" aria-selected="false">En ligne</button>
+          <button type="button" data-cat="solo" role="tab" aria-selected="false">Solo</button>
+        </div>
+        <div class="lib-meta"><em id="libCount"></em></div>
       </div>
       <div class="rail" id="gameList"></div>
     </section>
@@ -1015,15 +1033,16 @@ input:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,transp
 <div class="toast-stack" id="toastStack"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="games.js?v=18"></script>
-<script src="arcade-controls.js?v=3"></script>
-<script src="turbo-meta.js?v=18"></script>
-<script src="turbo-car3d.js?v=15"></script>
-<script src="arcade-hub.js?v=15"></script>
+<script src="lib/games.js?v=19"></script>
+<script src="lib/arcade-controls.js?v=4"></script>
+<script src="lib/turbo-meta.js?v=19"></script>
+<script src="lib/turbo-car3d.js?v=16"></script>
+<script src="lib/arcade-hub.js?v=16"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let selectedId = null; /* jamais de jeu pré-sélectionné à l’arrivée */
+let libCategory = 'all'; /* all | online | solo */
 let pendingLobbyResume = null;
 (function bootParams(){
   const openControls = params.get('controls') === '1';
@@ -1801,9 +1820,22 @@ function renderFeature(){
     <span class="pill soft">Salon</span>
     <span class="pill soft">Multi-jeux</span>
   `;
-  $('libCount').textContent = `${GAMES.length} jeux`;
   document.documentElement.style.setProperty('--accent', g.accent || '#4c9bff');
   document.documentElement.style.setProperty('--accent2', g.accent2 || '#ff9a3c');
+}
+
+function filteredGames(){
+  if (libCategory === 'online') return GAMES.filter((g) => g.online);
+  if (libCategory === 'solo') return GAMES.filter((g) => !g.online);
+  return GAMES.slice();
+}
+
+function updateLibCount(n){
+  const online = GAMES.filter((g) => g.online).length;
+  const solo = GAMES.length - online;
+  if (libCategory === 'online') $('libCount').textContent = `${n} en ligne`;
+  else if (libCategory === 'solo') $('libCount').textContent = `${n} solo`;
+  else $('libCount').textContent = `${GAMES.length} jeux · ${online} en ligne · ${solo} solo`;
 }
 
 function selectGame(id){
@@ -1841,7 +1873,9 @@ function selectGame(id){
 function renderGames(){
   const list = $('gameList');
   list.innerHTML = '';
-  for (const g of GAMES){
+  const games = filteredGames();
+  updateLibCount(games.length);
+  for (const g of games){
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'tile' + (g.id === selectedId ? ' on' : '') + (g.disabled ? ' disabled' : '');
@@ -1849,13 +1883,31 @@ function renderGames(){
     btn.setAttribute('aria-pressed', g.id === selectedId ? 'true' : 'false');
     btn.innerHTML = `
       <img src="${g.cover}" alt="" loading="lazy" decoding="async">
-      <span class="badge ${g.online ? 'onl' : ''}">${g.online ? 'Online' : 'Solo'}</span>
+      <span class="badge ${g.online ? 'onl' : ''}">${g.online ? 'En ligne' : 'Solo'}</span>
       <span class="info"><b>${g.name}</b><small>${g.genre || ''}</small></span>
     `;
     btn.onclick = () => selectGame(g.id);
     list.appendChild(btn);
   }
+  if (!games.length){
+    const empty = document.createElement('div');
+    empty.style.cssText = 'padding:18px 8px;color:#9aa6bf;font-weight:700;font-size:13px;white-space:nowrap';
+    empty.textContent = 'Aucun jeu dans cette catégorie.';
+    list.appendChild(empty);
+  }
 }
+
+$('libTabs')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-cat]');
+  if (!btn) return;
+  libCategory = btn.dataset.cat || 'all';
+  for (const b of $('libTabs').querySelectorAll('button[data-cat]')){
+    const on = b === btn;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  renderGames();
+});
 
 function rememberSettings(){
   const g = currentGame();
