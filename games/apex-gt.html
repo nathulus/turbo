@@ -531,19 +531,36 @@ function canvasTex(draw, w, h) {
   if (renderer) t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   return t;
 }
-function extrudeProfile(points, width) {
+function extrudeProfile(points, width, taper) {
   const shape = new THREE.Shape(points.map((p) => new THREE.Vector2(p[0], p[1])));
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: width,
     bevelEnabled: true,
-    bevelThickness: 0.04,
-    bevelSize: 0.035,
-    bevelSegments: 2,
-    curveSegments: 8,
+    bevelThickness: 0.055,
+    bevelSize: 0.045,
+    bevelSegments: 3,
+    curveSegments: 12,
     steps: 1
   });
   geo.translate(0, 0, -width / 2);
-  geo.rotateY(-Math.PI / 2);
+  /* +PI/2 : profil (nez = x+) → local +Z = avant de la voiture */
+  geo.rotateY(Math.PI / 2);
+  if (taper) {
+    const pos = geo.attributes.position;
+    const z0 = taper.z0 != null ? taper.z0 : 0;
+    const nose = taper.nose != null ? taper.nose : 1;
+    const tail = taper.tail != null ? taper.tail : 1;
+    const mid = taper.mid != null ? taper.mid : 1;
+    for (let i = 0; i < pos.count; i++) {
+      const z = pos.getZ(i);
+      const x = pos.getX(i);
+      let s = mid;
+      if (z > z0) s = mid + (nose - mid) * Math.min(1, (z - z0) / Math.max(0.01, taper.lenF || 1.5));
+      else s = mid + (tail - mid) * Math.min(1, (z0 - z) / Math.max(0.01, taper.lenR || 1.5));
+      pos.setX(i, x * s);
+    }
+    pos.needsUpdate = true;
+  }
   geo.computeVertexNormals();
   return geo;
 }
@@ -556,200 +573,287 @@ function part(g, geo, mat, x, y, z, rx) {
   g.add(m);
   return m;
 }
-/* Silhouettes GT réalistes — profils latéraux + carrosserie multi-pièces (pas Turbo Foot) */
+/* Coupes transversales (loft) — vraie carrosserie 3D, pas un pavé Turbo Foot */
+function cross(hw, y0, y1, y2, flare) {
+  const f = flare || 0;
+  return [
+    [-hw, y0], [-hw - f, y1 * 0.55], [-hw * 0.92 - f, y1], [-hw * 0.55, y2],
+    [0, y2 + 0.02], [hw * 0.55, y2], [hw * 0.92 + f, y1], [hw + f, y1 * 0.55], [hw, y0]
+  ];
+}
 const SHELL = {
   hatch: {
-    w: 1.78, axleF: 1.32, axleR: 1.22, nose: 2.05, tail: -1.88, ride: 0.34, tire: 0.33,
-    body: [[-1.88,.18],[-1.7,.12],[1.45,.12],[2.05,.2],[2.02,.42],[1.55,.52],[.85,.58],[-.2,.72],[-1.05,.9],[-1.55,.88],[-1.82,.62],[-1.88,.32]],
-    hood: [[.55,.52],[1.55,.5],[2.0,.4],[1.55,.58],[.7,.62]],
-    cab: [[-1.05,.86],[-.15,.7],[.55,.62],[.2,1.22],[-.55,1.28],[-1.0,1.12]],
-    glassF: [[.05,.68],[.55,.62],[.2,1.18],[-.15,1.08]],
-    glassR: [[-1.0,.88],[-.35,.8],[-.55,1.22],[-.95,1.08]],
-    spoil: 0.18, spoilLift: 0.95, grille: 0.55, lamp: 'round'
+    w: 1.8, axleF: 1.28, axleR: 1.2, ride: 0.34, tire: 0.33, spoil: 0.16, lamp: 'round',
+    sections: [
+      { z: 2.05, pts: cross(0.55, 0.18, 0.38, 0.42) },
+      { z: 1.55, pts: cross(0.82, 0.14, 0.48, 0.58, 0.04) },
+      { z: 0.85, pts: cross(0.9, 0.12, 0.55, 0.72, 0.06) },
+      { z: 0.15, pts: cross(0.9, 0.12, 0.58, 1.18, 0.02) },
+      { z: -0.55, pts: cross(0.88, 0.12, 0.6, 1.22) },
+      { z: -1.15, pts: cross(0.86, 0.14, 0.55, 1.05) },
+      { z: -1.7, pts: cross(0.78, 0.16, 0.48, 0.72) },
+      { z: -1.95, pts: cross(0.7, 0.18, 0.4, 0.5) }
+    ]
   },
   sedan: {
-    w: 1.86, axleF: 1.42, axleR: 1.38, nose: 2.28, tail: -2.22, ride: 0.34, tire: 0.34,
-    body: [[-2.22,.16],[-2.05,.1],[1.7,.1],[2.28,.2],[2.25,.42],[1.85,.54],[1.05,.6],[.2,.64],[-.9,.72],[-1.7,.78],[-2.1,.68],[-2.22,.36]],
-    hood: [[.35,.58],[1.85,.52],[2.22,.4],[1.85,.6],[.55,.64]],
-    cab: [[-1.35,.74],[-.15,.66],[.45,.62],[.15,1.18],[-.65,1.24],[-1.25,1.08]],
-    glassF: [[-.05,.66],[.45,.62],[.15,1.14],[-.25,1.04]],
-    glassR: [[-1.25,.78],[-.55,.72],[-.7,1.16],[-1.18,1.04]],
-    spoil: 0.08, spoilLift: 0.82, grille: 0.62, lamp: 'rect'
+    w: 1.88, axleF: 1.42, axleR: 1.36, ride: 0.34, tire: 0.34, spoil: 0, lamp: 'rect',
+    sections: [
+      { z: 2.3, pts: cross(0.58, 0.16, 0.36, 0.4) },
+      { z: 1.7, pts: cross(0.86, 0.12, 0.5, 0.58, 0.04) },
+      { z: 0.9, pts: cross(0.94, 0.1, 0.55, 0.7, 0.05) },
+      { z: 0.2, pts: cross(0.94, 0.1, 0.58, 1.16) },
+      { z: -0.6, pts: cross(0.92, 0.1, 0.58, 1.2) },
+      { z: -1.3, pts: cross(0.9, 0.12, 0.55, 1.0) },
+      { z: -1.9, pts: cross(0.86, 0.14, 0.5, 0.7) },
+      { z: -2.3, pts: cross(0.72, 0.16, 0.4, 0.48) }
+    ]
   },
   coupe: {
-    w: 1.94, axleF: 1.38, axleR: 1.34, nose: 2.22, tail: -2.08, ride: 0.3, tire: 0.35,
-    body: [[-2.08,.14],[-1.9,.08],[1.55,.08],[2.22,.18],[2.18,.4],[1.7,.5],[.85,.56],[-.1,.64],[-1.15,.72],[-1.85,.62],[-2.08,.34]],
-    hood: [[.25,.52],[1.7,.48],[2.16,.38],[1.7,.56],[.45,.58]],
-    cab: [[-.95,.68],[-.05,.58],[.45,.54],[.05,1.08],[-.45,1.14],[-.9,1.0]],
-    glassF: [[-.1,.58],[.45,.54],[.05,1.04],[-.25,.96]],
-    glassR: [[-.9,.7],[-.25,.64],[-.45,1.08],[-.85,.96]],
-    spoil: 0.42, spoilLift: 0.88, grille: 0.7, lamp: 'slash'
+    w: 1.96, axleF: 1.36, axleR: 1.32, ride: 0.3, tire: 0.35, spoil: 0.4, lamp: 'slash',
+    sections: [
+      { z: 2.2, pts: cross(0.6, 0.14, 0.34, 0.38) },
+      { z: 1.55, pts: cross(0.9, 0.1, 0.46, 0.55, 0.05) },
+      { z: 0.7, pts: cross(0.98, 0.08, 0.5, 0.62, 0.06) },
+      { z: 0.1, pts: cross(0.96, 0.08, 0.52, 1.08) },
+      { z: -0.55, pts: cross(0.94, 0.1, 0.52, 1.1) },
+      { z: -1.2, pts: cross(0.92, 0.1, 0.5, 0.85) },
+      { z: -1.75, pts: cross(0.88, 0.12, 0.46, 0.62) },
+      { z: -2.1, pts: cross(0.74, 0.14, 0.36, 0.44) }
+    ]
   },
   muscle: {
-    w: 2.02, axleF: 1.48, axleR: 1.46, nose: 2.42, tail: -2.2, ride: 0.32, tire: 0.37,
-    body: [[-2.2,.16],[-2.0,.1],[1.55,.1],[2.42,.22],[2.38,.48],[2.0,.62],[1.15,.68],[.1,.7],[-1.1,.74],[-1.95,.58],[-2.2,.34]],
-    hood: [[.15,.62],[2.0,.6],[2.36,.46],[2.0,.7],[.35,.72]],
-    cab: [[-1.05,.7],[-.15,.66],[.25,.64],[-.1,1.12],[-.55,1.16],[-.95,1.02]],
-    glassF: [[-.2,.66],[.25,.64],[-.1,1.08],[-.4,1.0]],
-    glassR: [[-.95,.72],[-.35,.68],[-.55,1.12],[-.9,1.0]],
-    spoil: 0.22, spoilLift: 0.86, grille: 0.78, lamp: 'round', scoop: true
+    w: 2.04, axleF: 1.48, axleR: 1.46, ride: 0.32, tire: 0.37, spoil: 0.22, lamp: 'round', scoop: true,
+    sections: [
+      { z: 2.4, pts: cross(0.7, 0.16, 0.42, 0.48) },
+      { z: 1.7, pts: cross(0.98, 0.1, 0.55, 0.68, 0.06) },
+      { z: 0.8, pts: cross(1.02, 0.1, 0.58, 0.72, 0.08) },
+      { z: 0.05, pts: cross(1.0, 0.1, 0.58, 1.08) },
+      { z: -0.7, pts: cross(0.98, 0.1, 0.56, 1.1) },
+      { z: -1.4, pts: cross(0.96, 0.12, 0.52, 0.8) },
+      { z: -1.95, pts: cross(0.92, 0.14, 0.48, 0.58) },
+      { z: -2.25, pts: cross(0.78, 0.16, 0.38, 0.46) }
+    ]
   },
   wedge: {
-    w: 2.06, axleF: 1.36, axleR: 1.4, nose: 2.35, tail: -2.0, ride: 0.26, tire: 0.34,
-    body: [[-2.0,.12],[-1.8,.06],[1.15,.06],[2.35,.14],[2.3,.32],[1.85,.42],[.7,.48],[-.55,.58],[-1.45,.64],[-1.95,.48],[-2.0,.28]],
-    hood: [[.2,.42],[1.85,.4],[2.28,.3],[1.85,.48],[.45,.5]],
-    cab: [[-.55,.52],[.35,.44],[.75,.4],[.35,.92],[.0,.98],[-.4,.9]],
-    glassF: [[.15,.44],[.75,.4],[.35,.9],[.05,.86]],
-    glassR: [[-.45,.56],[-.05,.5],[.0,.94],[-.35,.86]],
-    spoil: 0.55, spoilLift: 0.78, grille: 0.82, lamp: 'blade'
+    w: 2.08, axleF: 1.34, axleR: 1.4, ride: 0.26, tire: 0.34, spoil: 0.55, lamp: 'blade',
+    sections: [
+      { z: 2.35, pts: cross(0.5, 0.12, 0.28, 0.32) },
+      { z: 1.6, pts: cross(0.88, 0.08, 0.38, 0.48, 0.05) },
+      { z: 0.7, pts: cross(1.02, 0.06, 0.42, 0.55, 0.07) },
+      { z: 0.15, pts: cross(1.02, 0.06, 0.44, 0.92) },
+      { z: -0.5, pts: cross(1.0, 0.08, 0.46, 0.96) },
+      { z: -1.15, pts: cross(0.96, 0.08, 0.44, 0.78) },
+      { z: -1.7, pts: cross(0.9, 0.1, 0.4, 0.55) },
+      { z: -2.05, pts: cross(0.72, 0.12, 0.32, 0.4) }
+    ]
   },
   hyper: {
-    w: 2.12, axleF: 1.4, axleR: 1.42, nose: 2.48, tail: -1.98, ride: 0.24, tire: 0.33,
-    body: [[-1.98,.1],[-1.75,.04],[1.0,.04],[2.48,.12],[2.42,.28],[2.0,.36],[.55,.42],[-.7,.5],[-1.55,.56],[-1.95,.4],[-1.98,.22]],
-    hood: [[.15,.36],[2.0,.32],[2.42,.24],[2.0,.4],[.35,.42]],
-    cab: [[-.4,.44],[.45,.36],[.85,.32],[.4,.8],[.1,.86],[-.25,.78]],
-    glassF: [[.2,.36],[.85,.32],[.4,.78],[.1,.74]],
-    glassR: [[-.35,.48],[.05,.42],[.1,.8],[-.22,.74]],
-    spoil: 0.48, spoilLift: 0.72, grille: 0.9, lamp: 'blade', diffuser: true
+    w: 2.14, axleF: 1.4, axleR: 1.42, ride: 0.24, tire: 0.33, spoil: 0.48, lamp: 'blade', diffuser: true,
+    sections: [
+      { z: 2.48, pts: cross(0.48, 0.1, 0.24, 0.28) },
+      { z: 1.7, pts: cross(0.9, 0.06, 0.34, 0.42, 0.06) },
+      { z: 0.75, pts: cross(1.05, 0.04, 0.38, 0.48, 0.08) },
+      { z: 0.2, pts: cross(1.04, 0.04, 0.4, 0.82) },
+      { z: -0.45, pts: cross(1.02, 0.06, 0.42, 0.86) },
+      { z: -1.1, pts: cross(0.96, 0.06, 0.4, 0.7) },
+      { z: -1.65, pts: cross(0.88, 0.08, 0.36, 0.5) },
+      { z: -2.0, pts: cross(0.7, 0.1, 0.28, 0.36) }
+    ]
   }
 };
-function buildWheel(tireR, width, dark, chrome, brake) {
+function loftGeometry(sections) {
+  /* sections ordonnées du nez (z+) vers la queue (z-) */
+  const rings = sections.length;
+  const segs = sections[0].pts.length;
+  const pos = [];
+  const idx = [];
+  for (let r = 0; r < rings; r++) {
+    const s = sections[r];
+    for (let i = 0; i < segs; i++) {
+      const p = s.pts[i];
+      pos.push(p[0], p[1], s.z);
+    }
+  }
+  for (let r = 0; r < rings - 1; r++) {
+    for (let i = 0; i < segs - 1; i++) {
+      const a = r * segs + i;
+      const b = a + 1;
+      const c = a + segs;
+      const d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const addCap = (ring, outward) => {
+    const mid = pos.length / 3;
+    let cx = 0, cy = 0;
+    for (let i = 0; i < segs; i++) {
+      cx += sections[ring].pts[i][0];
+      cy += sections[ring].pts[i][1];
+    }
+    cx /= segs; cy /= segs;
+    pos.push(cx, cy, sections[ring].z);
+    for (let i = 0; i < segs - 1; i++) {
+      const a = ring * segs + i;
+      const b = a + 1;
+      if (outward) idx.push(mid, a, b);
+      else idx.push(mid, b, a);
+    }
+  };
+  addCap(0, true);
+  addCap(rings - 1, false);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+function buildWheel(tireR, width, chrome, brake) {
   const pivot = new THREE.Group();
   const spin = new THREE.Group();
-  const tire = new THREE.Mesh(new THREE.CylinderGeometry(tireR, tireR, width, 36), paintMat(0x0a0b0d, { roughness: 0.92, metalness: 0.05 }));
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(tireR, tireR, width, 40), paintMat(0x090a0c, { roughness: 0.94, metalness: 0.04 }));
   tire.rotation.z = Math.PI / 2;
-  const sidewall = new THREE.Mesh(new THREE.TorusGeometry(tireR * 0.78, tireR * 0.14, 10, 28), paintMat(0x15171c, { roughness: 0.85, metalness: 0 }));
-  sidewall.rotation.y = Math.PI / 2;
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(tireR * 0.58, tireR * 0.58, width * 0.55, 28), chrome);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(tireR * 0.62, tireR * 0.62, width * 0.48, 32), chrome);
   rim.rotation.z = Math.PI / 2;
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(tireR * 0.18, tireR * 0.18, width * 0.7, 16), paintMat(0x2a2d34, { roughness: 0.35, metalness: 0.85 }));
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(tireR * 0.16, tireR * 0.16, width * 0.62, 16), paintMat(0x2c3038, { roughness: 0.3, metalness: 0.9 }));
   hub.rotation.z = Math.PI / 2;
-  const disc = new THREE.Mesh(new THREE.CylinderGeometry(tireR * 0.42, tireR * 0.42, width * 0.12, 24), brake);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(tireR * 0.45, tireR * 0.45, 0.04, 24), brake);
   disc.rotation.z = Math.PI / 2;
-  disc.position.x = width * 0.12;
-  for (let s = 0; s < 5; s++) {
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(width * 0.12, tireR * 0.95, 0.045), chrome);
-    spoke.rotation.x = (s / 5) * Math.PI * 2;
+  disc.position.x = width * 0.18;
+  for (let s = 0; s < 6; s++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.04, tireR * 1.05, 0.05), chrome);
+    spoke.rotation.x = (s / 6) * Math.PI * 2;
     spin.add(spoke);
   }
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(tireR * 0.62, 0.025, 8, 32), chrome);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(tireR * 0.68, 0.028, 8, 36), chrome);
   lip.rotation.y = Math.PI / 2;
-  spin.add(tire, sidewall, rim, hub, disc, lip);
+  spin.add(tire, rim, hub, disc, lip);
   pivot.add(spin);
   pivot.userData.spin = spin;
   return pivot;
 }
+function paintTex(color) {
+  return canvasTex((g, w, h) => {
+    const hex = '#' + (color >>> 0).toString(16).padStart(6, '0');
+    g.fillStyle = hex;
+    g.fillRect(0, 0, w, h);
+    const gl = g.createLinearGradient(0, 0, w, h);
+    gl.addColorStop(0, 'rgba(255,255,255,0.22)');
+    gl.addColorStop(0.45, 'rgba(255,255,255,0)');
+    gl.addColorStop(1, 'rgba(0,0,0,0.18)');
+    g.fillStyle = gl;
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1200; i++) {
+      g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)';
+      g.fillRect(Math.random() * w, Math.random() * h, 1, 1);
+    }
+  }, 256, 256);
+}
 function buildMesh(spec) {
   const b = SHELL[spec.body] || SHELL.coupe;
   const g = new THREE.Group();
-  const paint = paintMat(spec.color, { roughness: 0.14, metalness: 0.62, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.45 });
-  const dark = paintMat(0x0c0d10, { roughness: 0.78, metalness: 0.1 });
-  const glass = paintMat(0x0a1822, { transparent: true, opacity: 0.55, roughness: 0.02, metalness: 0.08, envMapIntensity: 1.85 });
-  const accent = paintMat(spec.accent, { roughness: 0.28, metalness: 0.35, clearcoat: 0.55 });
-  const chrome = paintMat(0xeef3f8, { roughness: 0.08, metalness: 0.96, envMapIntensity: 1.5 });
-  const lamp = paintMat(0xfff6e4, { emissive: 0xffefc8, roughness: 0.22, metalness: 0.15 });
-  const lampGlass = paintMat(0xdde8f5, { transparent: true, opacity: 0.72, roughness: 0.08, metalness: 0.2, envMapIntensity: 1.4 });
-  const tail = paintMat(0xff1424, { emissive: 0xff0818, roughness: 0.22, metalness: 0.1 });
-  const brake = paintMat(0xb01018, { roughness: 0.45, metalness: 0.55 });
-  const carbon = paintMat(0x14161a, { roughness: 0.4, metalness: 0.55 });
-  const bodyW = b.w * 0.92;
-  const shell = part(g, extrudeProfile(b.body, bodyW), paint, 0, 0, 0);
-  shell.scale.x = 1;
-  part(g, extrudeProfile(b.hood, bodyW * 0.88), paint, 0, 0.01, 0);
-  part(g, extrudeProfile(b.cab, bodyW * 0.72), paint, 0, 0.01, 0);
-  part(g, extrudeProfile(b.glassF, bodyW * 0.68), glass, 0, 0.02, 0.01);
-  part(g, extrudeProfile(b.glassR, bodyW * 0.66), glass, 0, 0.02, -0.01);
-  /* bas de caisse / seuil */
-  part(g, new THREE.BoxGeometry(b.w * 1.02, 0.1, (b.nose - b.tail) * 0.72), dark, 0, 0.16, (b.nose + b.tail) * 0.05);
-  part(g, new THREE.BoxGeometry(b.w * 0.98, 0.06, (b.nose - b.tail) * 0.55), carbon, 0, 0.12, (b.nose + b.tail) * 0.02);
-  /* face avant : grille + bouclier */
-  const grilleW = b.w * b.grille;
-  part(g, new THREE.BoxGeometry(grilleW, 0.28, 0.12), dark, 0, 0.34, b.nose - 0.02);
-  part(g, new THREE.BoxGeometry(grilleW * 0.92, 0.06, 0.04), accent, 0, 0.42, b.nose + 0.02);
-  part(g, new THREE.BoxGeometry(b.w * 0.9, 0.1, 0.28), paint, 0, 0.22, b.nose - 0.18);
-  part(g, new THREE.BoxGeometry(b.w * 0.72, 0.05, 0.18), carbon, 0, 0.18, b.nose + 0.02);
-  for (let i = -2; i <= 2; i++) {
-    part(g, new THREE.BoxGeometry(grilleW * 0.12, 0.22, 0.03), chrome, i * grilleW * 0.18, 0.34, b.nose + 0.03);
+  const paint = paintMat(spec.color, { roughness: 0.28, metalness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.12, envMapIntensity: 1.15 });
+  const dark = paintMat(0x0b0c0f, { roughness: 0.8, metalness: 0.12 });
+  const glass = paintMat(0x0a1822, { transparent: true, opacity: 0.55, roughness: 0.04, metalness: 0.2, envMapIntensity: 1.6 });
+  const accent = paintMat(spec.accent, { roughness: 0.3, metalness: 0.35, clearcoat: 0.5, envMapIntensity: 1.1 });
+  const chrome = paintMat(0xe8eef6, { roughness: 0.12, metalness: 0.92, envMapIntensity: 1.3 });
+  const lamp = paintMat(0xfff5e2, { emissive: 0xffecc0, roughness: 0.22, metalness: 0.2 });
+  const tail = paintMat(0xff1220, { emissive: 0xff0a14, roughness: 0.28, metalness: 0.15 });
+  const brake = paintMat(0xa80e16, { roughness: 0.42, metalness: 0.6 });
+  const carbon = paintMat(0x121418, { roughness: 0.38, metalness: 0.58 });
+  const nose = b.sections[0].z;
+  const tailZ = b.sections[b.sections.length - 1].z;
+  const roofY = Math.max(...b.sections.flatMap((s) => s.pts.map((p) => p[1])));
+  const shell = part(g, loftGeometry(b.sections), paint, 0, 0, 0);
+  shell.material.side = THREE.DoubleSide;
+  /* vitrage habitacle */
+  const wind = part(g, new THREE.BoxGeometry(b.w * 0.55, roofY * 0.38, 0.05), glass, 0, roofY * 0.72, nose * 0.22);
+  wind.rotation.x = -0.55;
+  const rearWin = part(g, new THREE.BoxGeometry(b.w * 0.5, roofY * 0.34, 0.05), glass, 0, roofY * 0.7, tailZ + 0.55);
+  rearWin.rotation.x = 0.5;
+  for (const x of [-1, 1]) {
+    part(g, new THREE.BoxGeometry(0.04, roofY * 0.28, Math.abs(nose - tailZ) * 0.28), glass, x * b.w * 0.38, roofY * 0.68, 0.05);
   }
-  /* feux avant selon style */
+  part(g, new THREE.BoxGeometry(b.w * 0.98, 0.08, (nose - tailZ) * 0.68), dark, 0, 0.13, (nose + tailZ) * 0.04);
+  part(g, new THREE.BoxGeometry(b.w * 0.94, 0.05, (nose - tailZ) * 0.5), carbon, 0, 0.09, 0.02);
+  /* avant */
+  part(g, new THREE.BoxGeometry(b.w * 0.72, 0.24, 0.1), dark, 0, 0.36, nose - 0.02);
+  part(g, new THREE.BoxGeometry(b.w * 0.5, 0.045, 0.04), accent, 0, 0.44, nose + 0.03);
+  part(g, new THREE.BoxGeometry(b.w * 0.65, 0.05, 0.16), carbon, 0, 0.17, nose - 0.04);
+  for (let i = -2; i <= 2; i++) part(g, new THREE.BoxGeometry(0.03, 0.18, 0.025), chrome, i * b.w * 0.09, 0.36, nose + 0.03);
   for (const x of [-1, 1]) {
     if (b.lamp === 'round') {
-      const head = part(g, new THREE.SphereGeometry(0.12, 16, 12), lamp, x * b.w * 0.32, 0.46, b.nose + 0.04);
-      head.scale.set(1.15, 0.85, 0.55);
-      part(g, new THREE.SphereGeometry(0.07, 12, 10), lampGlass, x * b.w * 0.44, 0.4, b.nose + 0.02).scale.set(1.1, 0.8, 0.5);
+      const h = part(g, new THREE.SphereGeometry(0.11, 18, 14), lamp, x * b.w * 0.28, 0.45, nose + 0.04);
+      h.scale.set(1.2, 0.78, 0.48);
     } else if (b.lamp === 'rect') {
-      part(g, new THREE.BoxGeometry(0.34, 0.1, 0.08), lamp, x * b.w * 0.3, 0.48, b.nose + 0.03);
-      part(g, new THREE.BoxGeometry(0.14, 0.06, 0.06), lampGlass, x * b.w * 0.46, 0.42, b.nose + 0.02);
+      part(g, new THREE.BoxGeometry(0.34, 0.09, 0.06), lamp, x * b.w * 0.28, 0.47, nose + 0.04);
     } else if (b.lamp === 'slash') {
-      const slash = part(g, new THREE.BoxGeometry(0.42, 0.08, 0.07), lamp, x * b.w * 0.3, 0.46, b.nose + 0.03);
-      slash.rotation.z = x * 0.28;
-      part(g, new THREE.BoxGeometry(0.12, 0.05, 0.05), accent, x * b.w * 0.48, 0.38, b.nose + 0.01);
+      const s = part(g, new THREE.BoxGeometry(0.42, 0.065, 0.055), lamp, x * b.w * 0.28, 0.45, nose + 0.04);
+      s.rotation.z = x * 0.3;
     } else {
-      const blade = part(g, new THREE.BoxGeometry(0.55, 0.05, 0.06), lamp, x * b.w * 0.28, 0.42, b.nose + 0.04);
-      blade.rotation.z = x * 0.18;
-      part(g, new THREE.BoxGeometry(0.18, 0.04, 0.05), lampGlass, x * b.w * 0.46, 0.36, b.nose + 0.02);
+      const s = part(g, new THREE.BoxGeometry(0.52, 0.04, 0.045), lamp, x * b.w * 0.26, 0.4, nose + 0.05);
+      s.rotation.z = x * 0.18;
     }
-    /* rétroviseurs */
-    const mir = part(g, new THREE.BoxGeometry(0.18, 0.08, 0.12), paint, x * b.w * 0.48, 0.72, 0.42);
-    mir.rotation.y = x * 0.25;
-    part(g, new THREE.BoxGeometry(0.14, 0.05, 0.02), chrome, x * b.w * 0.5, 0.72, 0.48);
-    /* ailes */
-    part(g, new THREE.BoxGeometry(0.08, 0.22, (b.nose - b.tail) * 0.5), paint, x * b.w * 0.475, 0.42, 0.05);
+    const mir = part(g, new THREE.BoxGeometry(0.16, 0.07, 0.11), paint, x * b.w * 0.42, 0.82, 0.32);
+    mir.rotation.y = x * 0.28;
+    part(g, new THREE.BoxGeometry(0.1, 0.04, 0.015), chrome, x * b.w * 0.44, 0.82, 0.38);
   }
-  /* passages de roue (arcs) */
-  for (const x of [-1, 1]) for (const z of [b.axleF, -b.axleR]) {
-    const arch = part(g, new THREE.TorusGeometry(0.42, 0.06, 8, 18, Math.PI), dark, x * b.w * 0.42, b.ride + 0.02, z);
-    arch.rotation.y = Math.PI / 2;
-    arch.rotation.z = x > 0 ? 0 : Math.PI;
-  }
-  /* arrière */
-  part(g, new THREE.BoxGeometry(b.w * 0.88, 0.22, 0.22), paint, 0, 0.38, b.tail + 0.12);
-  part(g, new THREE.BoxGeometry(b.w * 0.82, 0.08, 0.08), dark, 0, 0.28, b.tail + 0.02);
+  /* ——— face arrière GT (vue principale) ——— */
+  part(g, new THREE.BoxGeometry(b.w * 0.78, 0.28, 0.22), paint, 0, 0.4, tailZ + 0.14);
+  part(g, new THREE.BoxGeometry(b.w * 0.72, 0.06, 0.18), paint, 0, 0.58, tailZ + 0.28);
+  part(g, new THREE.BoxGeometry(b.w * 0.68, 0.12, 0.08), dark, 0, 0.32, tailZ + 0.02);
+  /* feux encastrés */
   for (const x of [-1, 1]) {
+    part(g, new THREE.BoxGeometry(0.42, 0.14, 0.06), dark, x * b.w * 0.28, 0.52, tailZ + 0.04);
     if (b.lamp === 'blade' || b.lamp === 'slash') {
-      part(g, new THREE.BoxGeometry(0.42, 0.06, 0.05), tail, x * b.w * 0.28, 0.52, b.tail + 0.01);
+      part(g, new THREE.BoxGeometry(0.38, 0.055, 0.04), tail, x * b.w * 0.28, 0.54, tailZ + 0.01);
     } else {
-      part(g, new THREE.BoxGeometry(0.32, 0.1, 0.06), tail, x * b.w * 0.3, 0.54, b.tail + 0.01);
+      part(g, new THREE.BoxGeometry(0.32, 0.1, 0.045), tail, x * b.w * 0.28, 0.54, tailZ + 0.01);
+      part(g, new THREE.BoxGeometry(0.12, 0.06, 0.04), paintMat(0xffaa20, { emissive: 0xff8800, roughness: 0.2, metalness: 0 }), x * b.w * 0.38, 0.5, tailZ + 0.01);
     }
   }
-  part(g, new THREE.BoxGeometry(b.w * 0.55, 0.04, 0.04), tail, 0, 0.5, b.tail + 0.01);
-  if (b.diffuser) {
-    part(g, new THREE.BoxGeometry(b.w * 0.7, 0.12, 0.28), carbon, 0, 0.2, b.tail + 0.08);
-    for (let i = -2; i <= 2; i++) part(g, new THREE.BoxGeometry(0.04, 0.14, 0.26), dark, i * 0.18, 0.2, b.tail + 0.08);
+  part(g, new THREE.BoxGeometry(b.w * 0.42, 0.04, 0.03), tail, 0, 0.48, tailZ + 0.01);
+  /* plaque */
+  part(g, new THREE.BoxGeometry(0.42, 0.1, 0.02), paintMat(0xf4f0e4, { roughness: 0.55, metalness: 0.1 }), 0, 0.34, tailZ);
+  part(g, new THREE.BoxGeometry(0.36, 0.03, 0.015), dark, 0, 0.34, tailZ - 0.01);
+  if (b.diffuser || b.spoil > 0.2) {
+    part(g, new THREE.BoxGeometry(b.w * 0.7, 0.14, 0.3), carbon, 0, 0.17, tailZ + 0.1);
+    for (let i = -2; i <= 2; i++) part(g, new THREE.BoxGeometry(0.035, 0.15, 0.26), dark, i * 0.16, 0.17, tailZ + 0.1);
   }
-  for (const x of [-0.22, 0.22]) {
-    part(g, new THREE.CylinderGeometry(0.045, 0.05, 0.08, 12), chrome, x, 0.22, b.tail - 0.02).rotation.x = Math.PI / 2;
+  for (const x of [-0.26, 0.26]) {
+    part(g, new THREE.CylinderGeometry(0.05, 0.055, 0.1, 14), chrome, x, 0.18, tailZ - 0.03).rotation.x = Math.PI / 2;
   }
   if (b.scoop) {
-    part(g, new THREE.BoxGeometry(0.55, 0.08, 0.45), dark, 0, 0.72, 0.55);
-    part(g, new THREE.BoxGeometry(0.48, 0.04, 0.2), accent, 0, 0.76, 0.45);
+    part(g, new THREE.BoxGeometry(0.52, 0.07, 0.4), dark, 0, 0.7, 0.65);
+    part(g, new THREE.BoxGeometry(0.45, 0.03, 0.16), accent, 0, 0.75, 0.55);
   }
-  /* aileron */
-  if (b.spoil > 0.12) {
-    const wingY = b.spoilLift + b.spoil * 0.35;
-    part(g, new THREE.BoxGeometry(b.w * 0.95, 0.04, 0.32), accent, 0, wingY, b.tail + 0.18);
-    part(g, new THREE.BoxGeometry(b.w * 0.9, 0.03, 0.08), dark, 0, wingY + 0.03, b.tail + 0.05);
+  if (b.spoil > 0.08) {
+    const wingY = 1.05 + b.spoil * 0.25;
+    part(g, new THREE.BoxGeometry(b.w * 0.92, 0.035, 0.3), accent, 0, wingY, tailZ + 0.25);
+    part(g, new THREE.BoxGeometry(b.w * 0.86, 0.02, 0.06), dark, 0, wingY + 0.025, tailZ + 0.1);
     for (const x of [-1, 1]) {
-      part(g, new THREE.BoxGeometry(0.05, b.spoil * 0.7 + 0.18, 0.08), accent, x * b.w * 0.38, wingY - b.spoil * 0.35, b.tail + 0.18);
+      part(g, new THREE.BoxGeometry(0.045, 0.22 + b.spoil * 0.35, 0.06), accent, x * b.w * 0.36, wingY - 0.12 - b.spoil * 0.15, tailZ + 0.25);
+      part(g, new THREE.BoxGeometry(0.08, 0.12, 0.04), carbon, x * b.w * 0.44, wingY, tailZ + 0.22);
     }
   }
-  /* toit / antenne discrète */
-  part(g, new THREE.SphereGeometry(0.035, 10, 8), dark, 0, b.cab[3][1] + 0.02, (b.cab[0][0] + b.cab[1][0]) * 0.5);
-  /* roues */
+  /* ailes / passages de roue plus marqués */
+  for (const x of [-1, 1]) {
+    part(g, new THREE.BoxGeometry(0.1, 0.28, 0.9), paint, x * b.w * 0.46, 0.42, b.axleF * 0.15);
+    for (const z of [b.axleF, -b.axleR]) {
+      const arch = part(g, new THREE.TorusGeometry(b.tire + 0.08, 0.055, 8, 20, Math.PI), paint, x * b.w * 0.44, b.ride + 0.02, z);
+      arch.rotation.y = Math.PI / 2;
+      arch.rotation.z = x > 0 ? 0 : Math.PI;
+    }
+  }
   const wheels = [];
-  const positions = [
-    [-1, b.axleF, true], [1, b.axleF, true],
-    [-1, -b.axleR, false], [1, -b.axleR, false]
-  ];
-  for (const [sx, z, front] of positions) {
-    const wheel = buildWheel(b.tire, front ? 0.28 : 0.32, dark, chrome, brake);
-    wheel.position.set(sx * b.w * 0.45, b.ride, z);
+  for (const [sx, z, front] of [[-1, b.axleF, true], [1, b.axleF, true], [-1, -b.axleR, false], [1, -b.axleR, false]]) {
+    const wheel = buildWheel(b.tire, front ? 0.28 : 0.32, chrome, brake);
+    wheel.position.set(sx * b.w * 0.48, b.ride, z);
     wheel.userData.front = front;
     g.add(wheel);
     wheels.push(wheel);
   }
   g.userData.wheels = wheels;
-  g.userData.len = b.nose - b.tail;
+  g.userData.len = nose - tailZ;
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
@@ -924,8 +1028,8 @@ function updateCamera(dt) {
   if (!race) return;
   const me = race.cars[0];
   const spd = clamp(me.speed / me.spec.vmax, 0, 1);
-  const dist = 8.2 + spd * 1.6;
-  const height = 2.85 + spd * 0.45;
+  const dist = 7.4 + spd * 1.4;
+  const height = 2.35 + spd * 0.35;
   const y = me.roadY || 0;
   const yaw = me.yaw + (me.steer || 0) * 0.08;
   const tx = me.x - Math.sin(yaw) * dist;
@@ -1042,9 +1146,9 @@ function grassTexture() {
 }
 function addScenery(track) {
   const n = 130;
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.5, 4.2, 8), paintMat(0x4a2f1a, { roughness: 0.92, metalness: 0 }), n);
-  const crowns = new THREE.InstancedMesh(new THREE.SphereGeometry(1.9, 10, 8), paintMat(0x176832, { roughness: 0.86, metalness: 0 }), n);
-  const crowns2 = new THREE.InstancedMesh(new THREE.SphereGeometry(1.35, 8, 6), paintMat(0x1f7a3c, { roughness: 0.84, metalness: 0 }), n);
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.48, 5.2, 8), paintMat(0x3f2816, { roughness: 0.92, metalness: 0 }), n);
+  const crowns = new THREE.InstancedMesh(new THREE.ConeGeometry(2.1, 5.4, 9), paintMat(0x145a2c, { roughness: 0.88, metalness: 0 }), n);
+  const crowns2 = new THREE.InstancedMesh(new THREE.ConeGeometry(1.55, 3.6, 8), paintMat(0x1c6e36, { roughness: 0.86, metalness: 0 }), n);
   const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.12, 8.4, 8), paintMat(0xc8c4ba, { roughness: 0.4, metalness: 0.45 }), 48);
   const lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 12, 10), paintMat(0xfff1c8, { emissive: 0xffdfa0, roughness: 0.28, metalness: 0 }), 48);
   const tires = new THREE.InstancedMesh(new THREE.TorusGeometry(0.42, 0.16, 8, 16), paintMat(0x111214, { roughness: 0.9, metalness: 0 }), 60);
@@ -1059,12 +1163,12 @@ function addScenery(track) {
     dummy.scale.set(s, 0.9 + (i % 4) * 0.1, s);
     dummy.updateMatrix();
     trunks.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = seg.ay + 5.6;
-    dummy.scale.set(s, s * (0.9 + (i % 3) * 0.12), s);
+    dummy.position.y = seg.ay + 5.8;
+    dummy.scale.set(s, s * (0.95 + (i % 3) * 0.1), s);
     dummy.updateMatrix();
     crowns.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = seg.ay + 6.8;
-    dummy.scale.set(s * 0.75, s * 0.7, s * 0.75);
+    dummy.position.y = seg.ay + 7.6;
+    dummy.scale.set(s * 0.72, s * 0.65, s * 0.72);
     dummy.updateMatrix();
     crowns2.setMatrixAt(i, dummy.matrix);
   }
@@ -1249,6 +1353,7 @@ function buildGarageFloor() {
   return floor;
 }
 
+let garageLight = null;
 function showMenu() {
   state = 'menu';
   race = null;
@@ -1261,12 +1366,24 @@ function showMenu() {
     const o = world.children.pop();
     world.remove(o);
   }
-  scene.fog = new THREE.Fog(0x0a0c12, 18, 55);
-  scene.background = new THREE.Color(0x0a0c12);
+  scene.fog = new THREE.Fog(0x12151c, 14, 42);
+  scene.background = new THREE.Color(0x12151c);
+  if (!garageLight) {
+    garageLight = new THREE.PointLight(0xfff2df, 1.6, 28, 2);
+    garageLight.position.set(2.5, 5.5, 3);
+    scene.add(garageLight);
+    const g2 = new THREE.PointLight(0xa8c4ff, 0.7, 24, 2);
+    g2.position.set(-3, 3.5, -2);
+    g2.name = 'garageFill';
+    scene.add(g2);
+  }
+  garageLight.visible = true;
+  const fill = scene.getObjectByName('garageFill');
+  if (fill) fill.visible = true;
   if (preview) preview.visible = true;
-  camera.position.set(6.4, 2.55, 6.8);
-  camera.lookAt(0, 0.75, 0);
-  camera.fov = 42;
+  camera.position.set(5.8, 2.2, 6.2);
+  camera.lookAt(0, 0.7, 0);
+  camera.fov = 40;
   camera.updateProjectionMatrix();
   refreshPreview();
 }
@@ -1315,6 +1432,9 @@ function startRace() {
   if (audio && audio.ctx.state === 'suspended') audio.ctx.resume();
   scene.background = new THREE.Color(0x7eafd4);
   scene.fog = new THREE.Fog(0xa8cbe8, 280, 1050);
+  if (garageLight) garageLight.visible = false;
+  const fill = scene.getObjectByName('garageFill');
+  if (fill) fill.visible = false;
   const track = makeTrack(trackId);
   const skill = [0.86, 0.95, 1.03][wantDiff];
   const pool = CARS.filter((c) => c.id !== CARS[selected].id).slice().sort((a, b) => a.vmax - b.vmax);
@@ -1386,7 +1506,7 @@ function boot() {
   if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
   if (THREE.ACESFilmicToneMapping) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.22;
+    renderer.toneMappingExposure = 1.05;
   }
   document.body.insertBefore(renderer.domElement, document.body.firstChild);
   scene = new THREE.Scene();

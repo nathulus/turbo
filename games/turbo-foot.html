@@ -313,6 +313,11 @@ const _hitN = new THREE.Vector3();
 const _hitRel = new THREE.Vector3();
 const _tmpV = V(), _tmpV2 = V(), _tmpV3 = V(), _tmpQ = new THREE.Quaternion();
 const HIT_RANGE2 = (R + 3.4) * (R + 3.4);
+/* Hitbox un peu plus large que le mesh : les voitures se bloquent au contact, sans se traverser */
+const CAR_HIT = V(1.16, 0.64, 2.12);
+const DEMO_SPEED = 36; /* ~130 km/h : il faut le boost, comme le supersonic Rocket League */
+const WRECK_TIME = 3;
+const CAR_BROAD2 = 6.2 * 6.2;
 
 /* ---------- rendu (léger : pas d’ombres ni de bloom) ---------- */
 const LOW_FX = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -1068,7 +1073,7 @@ const LOOK_B2 = {shape:'fleche', paint:0x2b86ff, accent:0xf2f4f8, decal:'stripe'
 const LOOK_O2 = {shape:'bloc', paint:0xff9a3c, accent:0x15171d, decal:'twin', rims:'spokes', rimColor:0x6b7280, spoiler:'high', flag:'none', country:'none', hat:'none', front:'none', flame:0xffa020, goal:'classique'};
 function makeCar(look, team){
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body); scene.add(g);
-  return { mesh:g, body, ...buildCar(body, look, team), p:V(), v:V(), q:new THREE.Quaternion(), yaw:0, boost:33, ground:true, n:V(0,1,0), fwd:V(0,0,1), climb:false, jumps:0, air:0, flip:0, flipAxis:V(), held:false, steer:0, name:'' };
+  return { mesh:g, body, ...buildCar(body, look, team), p:V(), v:V(), q:new THREE.Quaternion(), yaw:0, boost:33, ground:true, n:V(0,1,0), fwd:V(0,0,1), climb:false, jumps:0, air:0, flip:0, flipAxis:V(), held:false, steer:0, name:'', wreck:0 };
 }
 const player = makeCar(config, 0x2388ff), bot = makeCar(BOT_LOOK, 0xff8a20);
 const cars = [player, bot, makeCar(LOOK_B2, 0x2388ff), makeCar(LOOK_O2, 0xff8a20)];
@@ -1138,7 +1143,7 @@ function carForTeam(body, cfg, team){
   return buildCar(body, teamLook(cfg, team), teamGlow(team));
 }
 function mkTarget(){
-  return {p:V(), v:V(), q:new THREE.Quaternion(), yaw:0, boost:33, ground:true, flame:false, steer:0, n:V(0,1,0), fwd:V(0,0,1), flip:0, flipAxis:V(), jumps:0, air:0};
+  return {p:V(), v:V(), q:new THREE.Quaternion(), yaw:0, boost:33, ground:true, flame:false, steer:0, n:V(0,1,0), fwd:V(0,0,1), flip:0, flipAxis:V(), jumps:0, air:0, wreck:0};
 }
 const netTarget = { ready:false, cars:[mkTarget(), mkTarget(), mkTarget(), mkTarget()], ball:{p:V(), v:V(), vis:true}, pads:null };
 try { if (localStorage.getItem('turbofoot-pseudo')) $('pseudo').value = localStorage.getItem('turbofoot-pseudo'); } catch(e){}
@@ -1150,7 +1155,7 @@ function myPseudo(){
 function setActiveCars(n){
   activeCars = n;
   netPlayers = n;
-  for (let i = 0; i < cars.length; i++) cars[i].mesh.visible = i < n;
+  for (let i = 0; i < cars.length; i++) cars[i].mesh.visible = i < n && !(cars[i].wreck > 0);
 }
 function wsUrl(){
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -1366,6 +1371,7 @@ function onNet(msg, fromSlot){
     if (state !== 'play') return;
     const s = msg.slot != null ? msg.slot|0 : fromSlot|0;
     if (s === mySlot || botSlots.has(s) || s < 0 || s >= netPlayers || !msg.c) return;
+    if (cars[s].wreck > 0) return;
     unpackCar(cars[s], msg.c);
     if (!Number.isFinite(cars[s].p.x) || !Number.isFinite(cars[s].p.y) || !Number.isFinite(cars[s].p.z)) return;
     cars[s].p.x = clamp(cars[s].p.x, -W - 8, W + 8);
@@ -1427,7 +1433,8 @@ function packCar(c){
     r2(c.yaw), Math.round(c.boost), c.ground ? 1 : 0, c.flame.visible ? 1 : 0, r2(c.steer),
     r2(c.n.x), r2(c.n.y), r2(c.n.z),
     r2(c.fwd.x), r2(c.fwd.y), r2(c.fwd.z),
-    r2(c.flip), r2(c.flipAxis.x), r2(c.flipAxis.y), r2(c.flipAxis.z), c.jumps|0, r2(c.air)
+    r2(c.flip), r2(c.flipAxis.x), r2(c.flipAxis.y), r2(c.flipAxis.z), c.jumps|0, r2(c.air),
+    r2(c.wreck || 0)
   ];
 }
 function readCar(dst, d){
@@ -1437,6 +1444,7 @@ function readCar(dst, d){
   dst.ground = !!d[12]; dst.flame = !!d[13]; dst.steer = d[14];
   dst.n.set(d[15], d[16], d[17]); dst.fwd.set(d[18], d[19], d[20]);
   dst.flip = d[21]; dst.flipAxis.set(d[22], d[23], d[24]); dst.jumps = d[25]; dst.air = d[26];
+  dst.wreck = d.length > 27 ? d[27] : 0;
 }
 function unpackCar(c, d){
   if (!d) return;
@@ -1446,6 +1454,8 @@ function unpackCar(c, d){
     c.ground = !!d[12]; c.flame.visible = !!d[13]; c.steer = d[14];
     c.n.set(d[15], d[16], d[17]); c.fwd.set(d[18], d[19], d[20]);
     c.flip = d[21]; c.flipAxis.set(d[22], d[23], d[24]); c.jumps = d[25]; c.air = d[26];
+    c.wreck = d.length > 27 ? d[27] : 0;
+    if (c.mesh) c.mesh.visible = !(c.wreck > 0);
     return;
   }
   c.p.set(d.p[0],d.p[1],d.p[2]); c.v.set(d.v[0],d.v[1],d.v[2]);
@@ -1453,6 +1463,8 @@ function unpackCar(c, d){
   c.flame.visible = !!d.flame; c.steer = d.steer;
   c.n.set(d.n[0],d.n[1],d.n[2]); c.fwd.set(d.fwd[0],d.fwd[1],d.fwd[2]);
   c.flip = d.flip; c.flipAxis.set(d.flipAxis[0],d.flipAxis[1],d.flipAxis[2]); c.jumps = d.jumps; c.air = d.air;
+  c.wreck = d.wreck || 0;
+  if (c.mesh) c.mesh.visible = !(c.wreck > 0);
 }
 function packSnap(extra){
   return {
@@ -1481,6 +1493,12 @@ function applyNetEvt(msg){
     el.className = ''; void el.offsetWidth; el.className = 'goal';
     el.innerHTML = `<span style="color:${who ? '#ffa040' : '#4c9bff'}">${who ? 'BUT ORANGE !' : 'BUT !'}</span><small>Tir à ${msg.spd|0} km/h · ${score[0]} - ${score[1]}</small>`;
     $('flash').style.background = who ? '#ff8a20' : '#2388ff';
+    return;
+  }
+  if (msg.kind === 'wreck'){
+    const slot = msg.slot|0;
+    if (cars[slot]) wreckCar(cars[slot], true);
+    if (netTarget.cars[slot]) netTarget.cars[slot].wreck = WRECK_TIME;
     return;
   }
   if (msg.kind === 'msg'){
@@ -1525,7 +1543,9 @@ function blendCar(c, t, k, copyFlame){
   c.yaw = t.yaw; c.boost = t.boost; c.ground = t.ground; c.steer = t.steer;
   c.n.copy(t.n); c.fwd.copy(t.fwd);
   c.flip = t.flip; c.flipAxis.copy(t.flipAxis); c.jumps = t.jumps; c.air = t.air;
-  if (copyFlame) c.flame.visible = t.flame;
+  c.wreck = t.wreck || 0;
+  if (c.mesh) c.mesh.visible = !(c.wreck > 0);
+  if (copyFlame) c.flame.visible = t.flame && !(c.wreck > 0);
 }
 function guestNetStep(dt){
   if (!netTarget.ready) return;
@@ -1545,13 +1565,29 @@ function guestNetStep(dt){
 
   /* jeu : le joineur possède SA voiture (plus de conflit serveur) */
   if (state === 'play'){
-    drive(cars[mySlot], playerInput(), dt);
-    for (const pad of pads){
-      if (pad.wait > 0) continue;
-      const car = cars[mySlot];
-      if (car.boost < 100 && car.p.y < 2.5 && Math.hypot(car.p.x-pad.x, car.p.z-pad.z) < (pad.big?3:2.2)){
-        car.boost = pad.big ? 100 : Math.min(100, car.boost+12);
-        pad.wait = pad.big ? 10 : 4; pad.mesh.visible = false;
+    const mine = cars[mySlot];
+    const tw = netTarget.cars[mySlot].wreck || 0;
+    if (tw > 0){
+      if (!(mine.wreck > 0)) wreckCar(mine, true);
+      mine.wreck = tw;
+      mine.v.set(0,0,0);
+      if (mine.mesh) mine.mesh.visible = false;
+    } else if (mine.wreck > 0){
+      const t = netTarget.cars[mySlot];
+      mine.p.copy(t.p); mine.v.copy(t.v); mine.q.copy(t.q);
+      mine.yaw = t.yaw; mine.n.copy(t.n); mine.fwd.copy(t.fwd);
+      mine.ground = t.ground; mine.boost = t.boost; mine.flip = 0;
+      mine.wreck = 0;
+      if (mine.mesh) mine.mesh.visible = true;
+    }
+    if (!(mine.wreck > 0)){
+      drive(mine, playerInput(), dt);
+      for (const pad of pads){
+        if (pad.wait > 0) continue;
+        if (mine.boost < 100 && mine.p.y < 2.5 && Math.hypot(mine.p.x-pad.x, mine.p.z-pad.z) < (pad.big?3:2.2)){
+          mine.boost = pad.big ? 100 : Math.min(100, mine.boost+12);
+          pad.wait = pad.big ? 10 : 4; pad.mesh.visible = false;
+        }
       }
     }
   }
@@ -1560,6 +1596,10 @@ function guestNetStep(dt){
     if (i === mySlot) continue;
     const err = cars[i].p.distanceToSquared(netTarget.cars[i].p);
     blendCar(cars[i], netTarget.cars[i], err > 100 ? 1 : k, true);
+  }
+  if (state === 'play'){
+    collideCars(netPlayers, mySlot, false);
+    tickWrecks(dt, netPlayers, false);
   }
   ball.p.lerp(netTarget.ball.p, k);
   ball.v.lerp(netTarget.ball.v, k);
@@ -1683,7 +1723,7 @@ function doJoin(){
 }
 function sendGuestPose(){
   /* Uniquement en jeu actif — pas pendant but / compte à rebours (sinon TP écrasé) */
-  if (state !== 'play') return;
+  if (state !== 'play' || (cars[mySlot] && cars[mySlot].wreck > 0)) return;
   toHost({ type:'pose', slot: mySlot, c: packCar(cars[mySlot]) });
 }
 /* ---------- effets ---------- */
@@ -1763,6 +1803,7 @@ function explode(at, color, style='classique'){
   blast.rings.forEach(ring => { ring.material.color.set(color); ring.position.copy(at); });
   blast.ball.position.copy(at); blast.light.position.copy(at); blast.light.position.z += back*6;
   for (const car of cars){
+    if (car.wreck > 0) continue;
     _tmpV.copy(car.p).sub(at);
     const d = _tmpV.length();
     if (d < 45 && d > 0.01){ car.v.addScaledVector(_tmpV.multiplyScalar(1/d), 38*(1-d/45)); car.v.y += 16*(1-d/45); car.p.y += .3; car.ground = false; car.n.copy(UP); }
@@ -2017,6 +2058,7 @@ refresh();
 
 /* ---------- adversaire ---------- */
 function botInput(car = bot, team = 1){
+  if (car.wreck > 0) return {throttle:0, steer:0, roll:0, jump:false, boost:false, drift:false};
   const skill = [{speed:.4,boost:false,lead:.1},{speed:.55,boost:false,lead:.2}][diff] || {speed:.55,boost:false,lead:.2};
   const goalZ = team ? -L : L; /* orange attaque -Z, bleu attaque +Z */
   const dist = car.p.distanceTo(ball.p);
@@ -2060,6 +2102,11 @@ function land(car, n){
 }
 
 function drive(car, inp, dt){
+  if (car.wreck > 0){
+    car.v.set(0,0,0);
+    if (car.flame) car.flame.visible = false;
+    return;
+  }
   const pressed = inp.jump && !car.held; car.held = inp.jump;
   _driveNose.set(0,0,1).applyQuaternion(car.q);
   const boosting = inp.boost && car.boost > 0;
@@ -2179,7 +2226,189 @@ function posts(){
 }
 
 let lastTouch = null, touchWait = 0;
+
+const _obbA = [V(), V(), V()], _obbB = [V(), V(), V()];
+const _obbT = V(), _obbAxis = V(), _obbN = V();
+function carAxes(car, out){
+  out[0].set(1,0,0).applyQuaternion(car.q);
+  out[1].set(0,1,0).applyQuaternion(car.q);
+  out[2].set(0,0,1).applyQuaternion(car.q);
+}
+function obbRadius(axes, axis){
+  return CAR_HIT.x * Math.abs(axes[0].dot(axis))
+    + CAR_HIT.y * Math.abs(axes[1].dot(axis))
+    + CAR_HIT.z * Math.abs(axes[2].dot(axis));
+}
+/* SAT 3D : pénétration + normale qui pousse A hors de B. null si séparées. */
+function obbHit(a, b){
+  carAxes(a, _obbA); carAxes(b, _obbB);
+  _obbT.copy(b.p).sub(a.p);
+  let minPen = Infinity, nx = 0, ny = 1, nz = 0;
+  const test = axis => {
+    const lenSq = axis.lengthSq();
+    if (lenSq < 1e-10) return true;
+    axis.multiplyScalar(1 / Math.sqrt(lenSq));
+    const dist = _obbT.dot(axis);
+    const pen = obbRadius(_obbA, axis) + obbRadius(_obbB, axis) - Math.abs(dist);
+    if (pen <= 0) return false;
+    if (pen < minPen){
+      minPen = pen;
+      const s = dist < 0 ? 1 : -1;
+      nx = axis.x * s; ny = axis.y * s; nz = axis.z * s;
+    }
+    return true;
+  };
+  for (let i = 0; i < 3; i++) if (!test(_obbAxis.copy(_obbA[i]))) return null;
+  for (let i = 0; i < 3; i++) if (!test(_obbAxis.copy(_obbB[i]))) return null;
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++){
+    _obbAxis.copy(_obbA[i]).cross(_obbB[j]);
+    if (!test(_obbAxis)) return null;
+  }
+  _obbN.set(nx, ny, nz);
+  return minPen;
+}
+/* Même surface : on sépare dans le plan des voitures, sinon le SAT 3D pousse en hauteur */
+function obbHitPlanar(a, b){
+  carAxes(a, _obbA); carAxes(b, _obbB);
+  _obbT.copy(b.p).sub(a.p);
+  let minPen = Infinity, nx = 0, ny = 0, nz = 1;
+  const test = axis => {
+    const lenSq = axis.lengthSq();
+    if (lenSq < 1e-10) return true;
+    axis.multiplyScalar(1 / Math.sqrt(lenSq));
+    const dist = _obbT.dot(axis);
+    const pen = obbRadius(_obbA, axis) + obbRadius(_obbB, axis) - Math.abs(dist);
+    if (pen <= 0) return false;
+    if (pen < minPen){
+      minPen = pen;
+      const s = dist < 0 ? 1 : -1;
+      nx = axis.x * s; ny = axis.y * s; nz = axis.z * s;
+    }
+    return true;
+  };
+  if (!test(_obbAxis.copy(_obbA[0]))) return null;
+  if (!test(_obbAxis.copy(_obbA[2]))) return null;
+  if (!test(_obbAxis.copy(_obbB[0]))) return null;
+  if (!test(_obbAxis.copy(_obbB[2]))) return null;
+  _obbN.set(nx, ny, nz);
+  if (_obbN.lengthSq() < 1e-8) _obbN.set(0,0,1);
+  else _obbN.normalize();
+  return minPen;
+}
+function keepCarInArena(car){
+  const near = field(car.p);
+  if (near.d < RIDE) car.p.addScaledVector(near.n, RIDE - near.d);
+  if (Math.abs(car.p.z) > L) bounds(car.p, car.v, RIDE, 0);
+}
+function wreckCar(car, fromNet){
+  if (!car || car.wreck > 0) return;
+  car.wreck = WRECK_TIME;
+  car.v.set(0,0,0);
+  if (car.flame) car.flame.visible = false;
+  if (car.mesh) car.mesh.visible = false;
+  burst(car.p, 42, 18, 0xffb040, .75, 10);
+  burst(car.p, 22, 12, 0xffffff, .55, 2);
+  if (!fromNet && netMode === 'host'){
+    toAll({ type:'evt', kind:'wreck', slot: cars.indexOf(car) });
+    pushSnap();
+  }
+}
+function respawnWrecked(car, i, n){
+  placeCarKickoff(car, i, n, 0);
+  car.wreck = 0;
+  if (car.mesh) car.mesh.visible = i < n;
+  if (netTarget.cars[i]){
+    const t = netTarget.cars[i];
+    t.p.copy(car.p); t.v.copy(car.v); t.q.copy(car.q); t.yaw = car.yaw;
+    t.wreck = 0; t.boost = car.boost; t.ground = true;
+  }
+}
+function tickWrecks(dt, n, respawn){
+  for (let i = 0; i < n; i++){
+    const car = cars[i];
+    if (!(car.wreck > 0)) continue;
+    car.wreck -= dt;
+    if (car.mesh) car.mesh.visible = false;
+    if (car.wreck <= 0){
+      if (respawn) respawnWrecked(car, i, n);
+      else car.wreck = 0.001; /* le joineur attend le respawn de l’hôte */
+    }
+  }
+}
+function showWreckHud(){
+  if (state !== 'play' || paused) return;
+  const car = me();
+  if (car.wreck > 0){
+    $('msg').className = '';
+    $('msg').textContent = 'CASSÉ ! ' + Math.max(1, Math.ceil(car.wreck));
+  } else if (($('msg').textContent || '').indexOf('CASSÉ') === 0){
+    $('msg').textContent = '';
+  }
+}
+function collidePair(a, b, nPlayers, selfOnly, allowDemo){
+  if (a.wreck > 0 || b.wreck > 0) return false;
+  const dx = a.p.x - b.p.x, dy = a.p.y - b.p.y, dz = a.p.z - b.p.z;
+  if (dx*dx + dy*dy + dz*dz > CAR_BROAD2) return false;
+  const pen = (a.n.dot(b.n) > 0.6 ? obbHitPlanar(a, b) : obbHit(a, b));
+  if (pen == null) return false;
+
+  if (allowDemo){
+    const ia = cars.indexOf(a), ib = cars.indexOf(b);
+    if (teamOf(ia, nPlayers) !== teamOf(ib, nPlayers)){
+      const speedA = a.v.length(), speedB = b.v.length();
+      let smashed = false;
+      if (speedA >= DEMO_SPEED){ wreckCar(b); smashed = true; }
+      if (speedB >= DEMO_SPEED){ wreckCar(a); smashed = true; }
+      if (smashed) return true;
+    }
+  }
+
+  const sep = pen + 0.04;
+  if (selfOnly) a.p.addScaledVector(_obbN, sep);
+  else {
+    a.p.addScaledVector(_obbN, sep * 0.5);
+    b.p.addScaledVector(_obbN, -sep * 0.5);
+  }
+  const rel = _tmpV.copy(a.v).sub(b.v).dot(_obbN);
+  if (rel < 0){
+    const bounce = 1.22;
+    if (selfOnly) a.v.addScaledVector(_obbN, -rel * bounce);
+    else {
+      const j = -rel * bounce * 0.5;
+      a.v.addScaledVector(_obbN, j);
+      b.v.addScaledVector(_obbN, -j);
+    }
+    if (rel < -7){
+      _tmpV2.copy(a.p).add(b.p).multiplyScalar(0.5);
+      burst(_tmpV2, Math.min(18, Math.floor(-rel)), 8 - rel * 0.25, 0xffe0a0, .35, 0);
+    }
+  }
+  keepCarInArena(a);
+  if (!selfOnly) keepCarInArena(b);
+  return true;
+}
+function collideCars(n, onlySlot, allowDemo){
+  const demo = allowDemo !== false;
+  if (onlySlot != null){
+    const meCar = cars[onlySlot];
+    if (meCar.wreck > 0) return;
+    for (let pass = 0; pass < 3; pass++){
+      for (let j = 0; j < n; j++){
+        if (j === onlySlot) continue;
+        collidePair(meCar, cars[j], n, true, demo && pass === 0);
+      }
+    }
+    return;
+  }
+  for (let pass = 0; pass < 4; pass++){
+    for (let i = 0; i < n; i++){
+      for (let j = i + 1; j < n; j++) collidePair(cars[i], cars[j], n, false, demo && pass === 0);
+    }
+  }
+}
+
 function hitBall(car){
+  if (car.wreck > 0) return;
   const dx = ball.p.x - car.p.x, dy = ball.p.y - car.p.y, dz = ball.p.z - car.p.z;
   if (dx*dx + dy*dy + dz*dz > HIT_RANGE2) return;
 
@@ -2242,21 +2471,10 @@ function step(dt){
     else if (botSlots.has(i)) inp = botInput(cars[i], teamOf(i, n));
     else inp = remoteInputs[i] || EMPTY_INP;
     drive(cars[i], inp, dt);
-    if (i === mySlot && cars[i].ground && cars[i].n.y < .9) track('wall', dt);
+    if (i === mySlot && cars[i].wreck <= 0 && cars[i].ground && cars[i].n.y < .9) track('wall', dt);
   }
-  for (let i = 0; i < n; i++){
-    for (let j = i + 1; j < n; j++){
-      const a = cars[i], b = cars[j];
-      _tmpV.copy(a.p).sub(b.p);
-      const gap = _tmpV.length();
-      if (gap < 3 && gap > 0){
-        _tmpV.multiplyScalar(1 / gap);
-        a.p.addScaledVector(_tmpV, (3-gap)/2); b.p.addScaledVector(_tmpV, -(3-gap)/2);
-        const rel = _tmpV2.copy(a.v).sub(b.v).dot(_tmpV);
-        if (rel < 0){ a.v.addScaledVector(_tmpV, -rel*.7); b.v.addScaledVector(_tmpV, rel*.7); }
-      }
-    }
-  }
+  collideCars(n);
+  tickWrecks(dt, n, true);
   ball.v.y -= G*.8*dt;
   ball.v.multiplyScalar(1 - .08*dt);
   if (ball.v.length() > 65) ball.v.setLength(65);
@@ -2274,6 +2492,7 @@ function step(dt){
     if (pad.wait > 0){ pad.wait -= dt; pad.mesh.visible = pad.wait <= 0; continue; }
     for (let i = 0; i < n; i++){
       const car = cars[i];
+      if (car.wreck > 0) continue;
       if (car.boost < 100 && car.p.y < 2.5 && Math.hypot(car.p.x-pad.x, car.p.z-pad.z) < (pad.big?3:2.2)){
         if (!remoteOwned.has(i)){
           if (car === me()) track('pads');
@@ -2304,9 +2523,10 @@ function placeCarKickoff(car, i, n, off){
   car.air = 0;
   car.held = false;
   car.steer = 0;
+  car.wreck = 0;
   if (car.flame) car.flame.visible = false;
   if (car.body) car.body.quaternion.identity();
-  if (car.mesh){ car.mesh.position.copy(car.p); car.mesh.quaternion.copy(car.q); }
+  if (car.mesh){ car.mesh.visible = true; car.mesh.position.copy(car.p); car.mesh.quaternion.copy(car.q); }
 }
 function kickoff(){
   ball.p.set(0,R,0); ball.v.set(0,0,0);
@@ -2322,7 +2542,7 @@ function kickoff(){
     const t = netTarget.cars[i], c = cars[i];
     t.p.copy(c.p); t.v.copy(c.v); t.q.copy(c.q); t.yaw = c.yaw; t.boost = c.boost;
     t.ground = true; t.flame = false; t.steer = 0;
-    t.n.copy(c.n); t.fwd.copy(c.fwd); t.flip = 0; t.flipAxis.set(0,0,0); t.jumps = 0; t.air = 0;
+    t.n.copy(c.n); t.fwd.copy(c.fwd); t.flip = 0; t.flipAxis.set(0,0,0); t.jumps = 0; t.air = 0; t.wreck = 0;
   }
   netTarget.ball.p.copy(ball.p); netTarget.ball.v.set(0,0,0); netTarget.ball.vis = true;
   pads.forEach(p => { p.wait = 0; p.mesh.visible = true; });
@@ -2540,12 +2760,13 @@ const camPos = V(0,8,-48), camLook = V(), _camWant = V(), _camLook = V(), _camDi
 let _hudBoost = -1, _hudSpd = -1, _hudClock = '', _hudScore = '';
 function draw(dt){
   if (state === 'menu'){ drawShowroom(dt); return; }
+  showWreckHud();
   const drawn = netMode === 'solo' ? 2 : netPlayers;
   const nowMs = performance.now();
   for (let ci = 0; ci < drawn; ci++){
     const car = cars[ci];
     car.mesh.position.copy(car.p); car.mesh.quaternion.copy(car.q);
-    if (paused) continue;
+    if (paused || car.wreck > 0) continue;
     for (const cloth of [car.flag, car.country]) if (cloth) cloth.rotation.y = .9 + Math.sin(nowMs/90)*.15;
     _tmpV.set(0,0,1).applyQuaternion(car.q);
     const roll = car.v.dot(_tmpV)*dt/.5;
